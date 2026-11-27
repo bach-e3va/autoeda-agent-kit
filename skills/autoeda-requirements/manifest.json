@@ -1,0 +1,28 @@
+{
+  "id": "autoeda-requirements",
+  "name": "autoeda-requirements",
+  "version": "1.0.0",
+  "description": "Conduct structured electronics engineering definition, requirements management, traceability, quality checks, and FSD generation in AutoEDA via MCP.",
+  "mcpMinVersion": "0.7.0",
+  "publishedAt": "2026-11-27",
+  "changelog": "Versión inicial validada para entrevista de ingeniería, system_definition, trazabilidad, calidad REQ-Q001..REQ-Q014 y FSD.",
+  "skill": "SKILL.md",
+  "agentGuide": "AGENTS.md",
+  "files": [
+    "SKILL.md",
+    "AGENTS.md",
+    "manifest.json",
+    "references/fsd-structure.md",
+    "references/interview-methodology.md",
+    "references/requirement-writing.md",
+    "references/verification-methods.md",
+    "references/requirement-quality.md"
+  ],
+  "references": [
+    "references/fsd-structure.md",
+    "references/interview-methodology.md",
+    "references/requirement-writing.md",
+    "references/verification-methods.md",
+    "references/requirement-quality.md"
+  ]
+}

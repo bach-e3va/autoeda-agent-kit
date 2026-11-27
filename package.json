@@ -1,0 +1,22 @@
+{
+  "name": "@autoeda/agent-kit",
+  "version": "1.0.0",
+  "description": "Official distribution, installation, and update kit for AutoEDA AI agent skills and remote MCP setup.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bach-e3va/autoeda-agent-kit.git"
+  },
+  "homepage": "https://autoeda.pages.dev/mcp",
+  "scripts": {
+    "build:catalog": "node scripts/build-catalog.mjs",
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test scripts/install.test.mjs",
+    "install:autoeda": "node scripts/install.mjs"
+  }
+}

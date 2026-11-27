@@ -1,0 +1,16 @@
+# Changelog
+
+Todos los cambios notables de **AutoEDA Agent Kit** se documentan en este archivo.
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
+
+## [1.0.0] - 2026-11-27
+
+### Added
+- Publicación inicial oficial de `bach-e3va/autoeda-agent-kit`.
+- Skills completos conforme al estándar [Agent Skills](https://agentskills.io/):
+  - `autoeda-mcp` `1.2.0` (conexión MCP remota por Streamable HTTP + OAuth 2.1 PKCE S256 + guías multi-cliente).
+  - `autoeda-requirements` `1.0.0` (definición de producto, entrevista continua, requisitos 3D, trazabilidad, calidad `REQ-Q001..REQ-Q014` y FSD con 5 referencias).
+- Catálogo versionado `catalog.json` (esquema v2) con inventario completo de archivos, bytes y hashes SHA-256.
+- Instalador cross-platform idempotente `scripts/install.mjs` (Node.js ESM sin dependencias externas) con subcomandos `install`, `update`, `status`, `verify`, `rollback` y `uninstall`.
+- Manifiesto y reglas de plugin para Google Antigravity (`plugins/antigravity/`) y guías por cliente en `installers/`.
+- Validación automatizada (`scripts/validate.mjs`) y suite de pruebas (`scripts/install.test.mjs`) en GitHub Actions (Linux y Windows) + workflow de release.

@@ -1,0 +1,141 @@
+{
+  "version": 2,
+  "kitVersion": "1.0.0",
+  "updatedAt": "2026-11-27",
+  "repositoryUrl": "https://github.com/bach-e3va/autoeda-agent-kit",
+  "releaseTag": "v1.0.0",
+  "mcp": {
+    "url": "https://autoeda-api.bachencode2.workers.dev/mcp",
+    "transport": "streamable-http",
+    "auth": "oauth2",
+    "pkce": "S256",
+    "dynamicClientRegistration": true,
+    "minVersion": "0.7.0"
+  },
+  "skills": [
+    {
+      "id": "autoeda-mcp",
+      "name": "autoeda-mcp",
+      "version": "1.2.0",
+      "description": "Connect an external AI agent to AutoEDA via remote MCP (Streamable HTTP + OAuth 2.1) and manage AutoEDA Agent Skills.",
+      "skillPath": "skills/autoeda-mcp/SKILL.md",
+      "manifestPath": "skills/autoeda-mcp/manifest.json",
+      "agentGuidePath": "skills/autoeda-mcp/AGENTS.md",
+      "mcpMinVersion": "0.7.0",
+      "publishedAt": "2026-11-27",
+      "changelog": "Distribución oficial vía bach-e3va/autoeda-agent-kit, soporte nativo de agy mcp add, rutas actualizadas de Agent Skills y catálogo v2 con hashes completos.",
+      "sha256": "453332ad99bc96b5f1ef03d10712f1f313955d7e94b16073f15e0be9b1637f66",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "url": "skills/autoeda-mcp/SKILL.md",
+          "sha256": "453332ad99bc96b5f1ef03d10712f1f313955d7e94b16073f15e0be9b1637f66",
+          "bytes": 8633
+        },
+        {
+          "path": "AGENTS.md",
+          "url": "skills/autoeda-mcp/AGENTS.md",
+          "sha256": "d8c44f17897c23885aa54031e0e8bef2e842f26c46d61b74efc0898d592ea00c",
+          "bytes": 1957
+        },
+        {
+          "path": "manifest.json",
+          "url": "skills/autoeda-mcp/manifest.json",
+          "sha256": "d593ad58b6d518a60bf3e4cbf34770aa2de6f1fafe8fbf925f282b6c48789dc7",
+          "bytes": 725
+        }
+      ],
+      "references": []
+    },
+    {
+      "id": "autoeda-requirements",
+      "name": "autoeda-requirements",
+      "version": "1.0.0",
+      "description": "Conduct structured electronics engineering definition, requirements management, traceability, quality checks, and FSD generation in AutoEDA via MCP.",
+      "skillPath": "skills/autoeda-requirements/SKILL.md",
+      "manifestPath": "skills/autoeda-requirements/manifest.json",
+      "agentGuidePath": "skills/autoeda-requirements/AGENTS.md",
+      "mcpMinVersion": "0.7.0",
+      "publishedAt": "2026-11-27",
+      "changelog": "Versión inicial validada para entrevista de ingeniería, system_definition, trazabilidad, calidad REQ-Q001..REQ-Q014 y FSD.",
+      "sha256": "fc93bb81dd7866abac5cf0b567e7f7da870ed4c9ce27c1605b42756e8bbe830b",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "url": "skills/autoeda-requirements/SKILL.md",
+          "sha256": "fc93bb81dd7866abac5cf0b567e7f7da870ed4c9ce27c1605b42756e8bbe830b",
+          "bytes": 7168
+        },
+        {
+          "path": "AGENTS.md",
+          "url": "skills/autoeda-requirements/AGENTS.md",
+          "sha256": "156ac19176236b2d17e5f866a648284496393454fcfd602e7490dcfec0878f19",
+          "bytes": 837
+        },
+        {
+          "path": "manifest.json",
+          "url": "skills/autoeda-requirements/manifest.json",
+          "sha256": "cdd6c70c3b59c31662165bd1199e4acf2179aeb7b3748f1f9a03f8651143ec69",
+          "bytes": 1011
+        },
+        {
+          "path": "references/fsd-structure.md",
+          "url": "skills/autoeda-requirements/references/fsd-structure.md",
+          "sha256": "d7aeae4781266d56225608a811cd2c78707a94991e90b3e332560107ef800016",
+          "bytes": 2789
+        },
+        {
+          "path": "references/interview-methodology.md",
+          "url": "skills/autoeda-requirements/references/interview-methodology.md",
+          "sha256": "7092d5c4255e1262c31383746b4c3fd5bd7b71c45d8c7982ef04977e29f793cb",
+          "bytes": 1951
+        },
+        {
+          "path": "references/requirement-writing.md",
+          "url": "skills/autoeda-requirements/references/requirement-writing.md",
+          "sha256": "351597090c4b31e8b5241a77e985875277b6a205759fe60994e3c0009f9a358a",
+          "bytes": 1881
+        },
+        {
+          "path": "references/verification-methods.md",
+          "url": "skills/autoeda-requirements/references/verification-methods.md",
+          "sha256": "9356b5ff76d6adfcdf649db964b79da3b1c357bd0b362615903420f061834b1a",
+          "bytes": 1894
+        },
+        {
+          "path": "references/requirement-quality.md",
+          "url": "skills/autoeda-requirements/references/requirement-quality.md",
+          "sha256": "2c0ea6ce7f0b7f2dc98a49a9088f2ddf71bdaadb455d71d53b190549d5b59f52",
+          "bytes": 2059
+        }
+      ],
+      "references": [
+        {
+          "path": "references/fsd-structure.md",
+          "url": "skills/autoeda-requirements/references/fsd-structure.md",
+          "sha256": "d7aeae4781266d56225608a811cd2c78707a94991e90b3e332560107ef800016"
+        },
+        {
+          "path": "references/interview-methodology.md",
+          "url": "skills/autoeda-requirements/references/interview-methodology.md",
+          "sha256": "7092d5c4255e1262c31383746b4c3fd5bd7b71c45d8c7982ef04977e29f793cb"
+        },
+        {
+          "path": "references/requirement-writing.md",
+          "url": "skills/autoeda-requirements/references/requirement-writing.md",
+          "sha256": "351597090c4b31e8b5241a77e985875277b6a205759fe60994e3c0009f9a358a"
+        },
+        {
+          "path": "references/verification-methods.md",
+          "url": "skills/autoeda-requirements/references/verification-methods.md",
+          "sha256": "9356b5ff76d6adfcdf649db964b79da3b1c357bd0b362615903420f061834b1a"
+        },
+        {
+          "path": "references/requirement-quality.md",
+          "url": "skills/autoeda-requirements/references/requirement-quality.md",
+          "sha256": "2c0ea6ce7f0b7f2dc98a49a9088f2ddf71bdaadb455d71d53b190549d5b59f52"
+        }
+      ]
+    }
+  ]
+}

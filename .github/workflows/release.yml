@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Validate, Package & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify tag matches package.json version
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          PKG_VER="$(node -p "require('./package.json').version")"
+          if [ "$TAG_VER" != "$PKG_VER" ]; then
+            echo "Tag version ($TAG_VER) does not match package.json ($PKG_VER)"
+            exit 1
+          fi
+
+      - name: Validate & Test
+        run: |
+          node scripts/validate.mjs
+          node --test scripts/install.test.mjs
+
+      - name: Package distribution bundles
+        run: |
+          mkdir -p dist/autoeda-agent-kit dist/autoeda-antigravity-plugin
+          cp -r README.md AGENTS.md CHANGELOG.md LICENSE package.json catalog.json skills installers scripts docs dist/autoeda-agent-kit/
+          cp -r plugins/antigravity/* dist/autoeda-antigravity-plugin/
+          cp -r skills dist/autoeda-antigravity-plugin/skills
+          tar -czf "dist/autoeda-agent-kit-${GITHUB_REF_NAME}.tar.gz" -C dist autoeda-agent-kit
+          (cd dist/autoeda-agent-kit && zip -rq "../autoeda-agent-kit-${GITHUB_REF_NAME}.zip" .)
+          (cd dist/autoeda-antigravity-plugin && zip -rq "../autoeda-antigravity-plugin-${GITHUB_REF_NAME}.zip" .)
+          (cd dist && sha256sum autoeda-agent-kit-*.tar.gz autoeda-agent-kit-*.zip autoeda-antigravity-plugin-*.zip > checksums.txt)
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            echo "Release ${GITHUB_REF_NAME} already exists."
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              "dist/autoeda-agent-kit-${GITHUB_REF_NAME}.tar.gz" \
+              "dist/autoeda-agent-kit-${GITHUB_REF_NAME}.zip" \
+              "dist/autoeda-antigravity-plugin-${GITHUB_REF_NAME}.zip" \
+              "dist/checksums.txt" \
+              --verify-tag \
+              --generate-notes \
+              --title "AutoEDA Agent Kit ${GITHUB_REF_NAME}"
+          fi

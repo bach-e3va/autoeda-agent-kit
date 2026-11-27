@@ -1,0 +1,22 @@
+{
+  "id": "autoeda-mcp",
+  "name": "autoeda-mcp",
+  "version": "1.2.0",
+  "description": "Connect an external AI agent to AutoEDA via remote MCP (Streamable HTTP + OAuth 2.1) and manage AutoEDA Agent Skills.",
+  "mcpMinVersion": "0.7.0",
+  "publishedAt": "2026-11-27",
+  "changelog": "Distribución oficial vía bach-e3va/autoeda-agent-kit, soporte nativo de agy mcp add, rutas actualizadas de Agent Skills y catálogo v2 con hashes completos.",
+  "skill": "SKILL.md",
+  "agentGuide": "AGENTS.md",
+  "files": [
+    "SKILL.md",
+    "AGENTS.md",
+    "manifest.json"
+  ],
+  "references": [],
+  "mcp": {
+    "url": "https://autoeda-api.bachencode2.workers.dev/mcp",
+    "transport": "streamable-http",
+    "auth": "oauth2"
+  }
+}
