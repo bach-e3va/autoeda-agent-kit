@@ -41,8 +41,8 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-mcp/manifest.json",
-          "sha256": "d593ad58b6d518a60bf3e4cbf34770aa2de6f1fafe8fbf925f282b6c48789dc7",
-          "bytes": 725
+          "sha256": "0d756525210897c0d7f92bdfefef1ed1fa40a61d24bbf7721188896a6778bdd4",
+          "bytes": 709
         }
       ],
       "references": []

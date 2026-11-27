@@ -8,11 +8,7 @@
   "changelog": "Distribución oficial vía bach-e3va/autoeda-agent-kit, soporte nativo de agy mcp add, rutas actualizadas de Agent Skills y catálogo v2 con hashes completos.",
   "skill": "SKILL.md",
   "agentGuide": "AGENTS.md",
-  "files": [
-    "SKILL.md",
-    "AGENTS.md",
-    "manifest.json"
-  ],
+  "files": ["SKILL.md", "AGENTS.md", "manifest.json"],
   "references": [],
   "mcp": {
     "url": "https://autoeda-api.bachencode2.workers.dev/mcp",
