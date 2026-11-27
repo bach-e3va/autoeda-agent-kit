@@ -2,22 +2,22 @@
 
 ## Rutas verificadas
 
-- **Skills globales:** `~/.config/opencode/skills/` o `~/.agents/skills/`
+- **Skills globales:** `~/.config/opencode/skills/` (preferida si usas `install.mjs`) o `~/.agents/skills/` (compatible también con `npx skills --all`). Evita duplicar el mismo Skill en ambas rutas.
 - **Skills por workspace:** `<workspace>/.opencode/skills/` o `<workspace>/.agents/skills/`
-- **Configuración MCP:** `opencode.jsonc` / `opencode.json` (esquema `mcp.servers`)
+- **Configuración MCP:** `~/.config/opencode/opencode.jsonc` / `opencode.json` (o en `<workspace>`). Soporta comentarios JSONC (`//`, `/* */`) y tanto la ruta escrita por `opencode mcp add` (`mcp.autoeda`) como el bloque estándar (`mcp.servers.autoeda`).
 
 ## Procedimiento
 
 ### 1. Instalar Skills
 
 ```bash
-npx --yes skills@latest add bach-e3va/autoeda-agent-kit --agent opencode --copy -g -y
+node scripts/install.mjs install --client opencode
 ```
 
-O con el instalador verificado:
+O con `npx skills` (recuerda eliminar copias previas en otra ruta para no duplicar Skills):
 
 ```bash
-node scripts/install.mjs install --client opencode
+npx --yes skills@latest add bach-e3va/autoeda-agent-kit --agent opencode --copy -g -y
 ```
 
 ### 2. Registrar MCP remoto y completar OAuth 2.1
@@ -28,21 +28,14 @@ opencode mcp auth autoeda
 opencode mcp list
 ```
 
-Formato equivalente en `opencode.jsonc`:
+> **Nota sobre formato MCP en OpenCode:** `opencode mcp add` escribe `{ "mcp": { "autoeda": { "type": "remote", "url": "..." } } }`. Tanto `verify` como `install` y `uninstall` reconocen ese formato y `mcp.servers.autoeda`. Si quieres unificar manualmente hacia `mcp.servers.autoeda`, ejecuta `node scripts/install.mjs install --client opencode --migrate`.
 
-```json
-{
-  "mcp": {
-    "servers": {
-      "autoeda": {
-        "type": "remote",
-        "url": "https://autoeda-api.bachencode2.workers.dev/mcp"
-      }
-    }
-  }
-}
-```
+> **Nota sobre `expiresAt: 1970-01-21`:** AutoEDA devuelve `expires_in: 86400` segundos conforme a RFC 6749; algunas versiones de OpenCode muestran ese campo como milisegundos epoch. No afecta el flujo PKCE/OAuth 2.1; si alguna llamada responde `401`, ejecuta `opencode mcp auth autoeda`.
 
 ### 3. Verificar
 
-Verifica herramientas con `list_projects`, `agent_permissions` y `list_tasks`.
+```bash
+node scripts/install.mjs verify --client opencode --check-remote
+```
+
+Y comprueba herramientas con `list_projects`, `agent_permissions` y `list_tasks`.

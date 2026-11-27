@@ -31,6 +31,124 @@ export function sha256Buffer(buffer) {
   return createHash('sha256').update(buffer).digest('hex');
 }
 
+export function stripJsonc(raw) {
+  const source = String(raw).replace(/^\uFEFF/, '');
+  let noComments = '';
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < source.length; i += 1) {
+    const ch = source[i];
+    const next = source[i + 1];
+
+    if (inString) {
+      noComments += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      noComments += ch;
+      continue;
+    }
+
+    if (ch === '/' && next === '/') {
+      i += 1;
+      while (i + 1 < source.length && source[i + 1] !== '\n') {
+        i += 1;
+      }
+      continue;
+    }
+
+    if (ch === '/' && next === '*') {
+      i += 1;
+      let closed = false;
+      while (i + 1 < source.length) {
+        i += 1;
+        if (source[i] === '*' && source[i + 1] === '/') {
+          i += 1;
+          closed = true;
+          break;
+        }
+      }
+      if (!closed) {
+        throw new SyntaxError('Unterminated block comment in JSONC');
+      }
+      continue;
+    }
+
+    noComments += ch;
+  }
+
+  // Strip trailing commas outside string literals
+  let out = '';
+  inString = false;
+  escaped = false;
+  for (let i = 0; i < noComments.length; i += 1) {
+    const ch = noComments[i];
+    if (inString) {
+      out += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      out += ch;
+      continue;
+    }
+    if (ch === ',') {
+      let j = i + 1;
+      while (j < noComments.length && /\s/.test(noComments[j])) {
+        j += 1;
+      }
+      if (noComments[j] === '}' || noComments[j] === ']') {
+        continue;
+      }
+    }
+    out += ch;
+  }
+
+  return out;
+}
+
+function parseJsoncObject(raw, configPath) {
+  const cleanJson = stripJsonc(raw);
+  if (cleanJson.trim() === '') {
+    return {};
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(cleanJson);
+  } catch (err) {
+    throw new InstallerError(
+      'INVALID_MCP_CONFIG',
+      `Existing JSON config at ${configPath} is invalid and was NOT overwritten: ${err.message}`,
+      { configPath },
+    );
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new InstallerError(
+      'INVALID_MCP_CONFIG',
+      `Root of ${configPath} must be a JSON object.`,
+      { configPath },
+    );
+  }
+  return parsed;
+}
+
 export function compareSemver(a, b) {
   const parse = (v) => {
     const clean = String(v).trim().replace(/^v/, '').split('-')[0];
@@ -135,7 +253,16 @@ export function getClientProfile(client, options = {}) {
         mcpContainerPath: ['servers'],
         mcpEntry: (url) => ({ type: 'http', url }),
       };
-    case 'opencode':
+    case 'opencode': {
+      const jsoncPath =
+        scope === 'workspace'
+          ? path.join(workspaceDir, 'opencode.jsonc')
+          : path.join(homeDir, '.config', 'opencode', 'opencode.jsonc');
+      const jsonPath =
+        scope === 'workspace'
+          ? path.join(workspaceDir, 'opencode.json')
+          : path.join(homeDir, '.config', 'opencode', 'opencode.json');
+      const mcpConfigPath = !fs.existsSync(jsoncPath) && fs.existsSync(jsonPath) ? jsonPath : jsoncPath;
       return {
         client,
         scope,
@@ -143,14 +270,19 @@ export function getClientProfile(client, options = {}) {
           scope === 'workspace'
             ? path.join(workspaceDir, '.opencode', 'skills')
             : path.join(homeDir, '.config', 'opencode', 'skills'),
-        mcpConfigPath:
-          scope === 'workspace'
-            ? path.join(workspaceDir, 'opencode.jsonc')
-            : path.join(homeDir, '.config', 'opencode', 'opencode.jsonc'),
+        alternateSkillDirs: [
+          path.join(homeDir, '.agents', 'skills'),
+          path.join(workspaceDir, '.agents', 'skills'),
+          path.join(homeDir, '.config', 'opencode', 'skills'),
+          path.join(workspaceDir, '.opencode', 'skills'),
+        ],
+        mcpConfigPath,
         mcpFormat: 'json',
         mcpContainerPath: ['mcp', 'servers'],
+        mcpLegacyContainerPaths: [['mcp']],
         mcpEntry: (url) => ({ type: 'remote', url }),
       };
+    }
     default:
       if (WEB_ONLY_CLIENTS.includes(client)) {
         throw new InstallerError(
@@ -419,6 +551,38 @@ function installSkillsToDisk({
   };
 }
 
+function collectCandidateSkillDirs(profile, options = {}) {
+  const homeDir = options.homeDir ?? os.homedir();
+  const workspaceDir = options.workspaceDir ?? process.cwd();
+  const baseDirs = new Set([
+    ...(profile.alternateSkillDirs ?? []),
+    path.join(homeDir, '.agents', 'skills'),
+    path.join(workspaceDir, '.agents', 'skills'),
+  ]);
+  baseDirs.delete(path.resolve(profile.skillsDir));
+  return [...baseDirs].map((dir) => path.resolve(dir));
+}
+
+function detectDuplicateSkills(profile, selectedSkills, options = {}) {
+  const primaryDir = path.resolve(profile.skillsDir);
+  const duplicates = [];
+  for (const skill of selectedSkills) {
+    const primarySkill = path.join(primaryDir, skill.id);
+    if (!fs.existsSync(primarySkill)) continue;
+    const altPaths = [];
+    for (const candidateDir of collectCandidateSkillDirs(profile, options)) {
+      const altSkill = path.join(candidateDir, skill.id);
+      if (altSkill !== primarySkill && fs.existsSync(altSkill)) {
+        altPaths.push(altSkill);
+      }
+    }
+    if (altPaths.length > 0) {
+      duplicates.push({ id: skill.id, primaryPath: primarySkill, duplicatePaths: altPaths });
+    }
+  }
+  return duplicates;
+}
+
 function getNested(obj, pathKeys) {
   let curr = obj;
   for (const k of pathKeys) {
@@ -444,7 +608,7 @@ function ensureNestedObject(obj, pathKeys, configPath) {
   return curr;
 }
 
-function mergeJsonMcpConfig(profile, mcpUrl, dryRun) {
+function mergeJsonMcpConfig(profile, mcpUrl, dryRun, options = {}) {
   const configPath = profile.mcpConfigPath;
   let parsed = {};
   let existed = false;
@@ -453,46 +617,65 @@ function mergeJsonMcpConfig(profile, mcpUrl, dryRun) {
   if (fs.existsSync(configPath)) {
     existed = true;
     originalRaw = fs.readFileSync(configPath, 'utf8');
-    const cleanJson = originalRaw.replace(/^\uFEFF/, '');
-    if (cleanJson.trim() !== '') {
-      try {
-        parsed = JSON.parse(cleanJson);
-      } catch (err) {
-        throw new InstallerError(
-          'INVALID_MCP_CONFIG',
-          `Existing JSON config at ${configPath} is invalid and was NOT overwritten: ${err.message}`,
-          { configPath },
-        );
-      }
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new InstallerError(
-          'INVALID_MCP_CONFIG',
-          `Root of ${configPath} must be a JSON object.`,
-          { configPath },
-        );
-      }
-    }
+    parsed = parseJsoncObject(originalRaw, configPath);
   }
 
   const desiredEntry = profile.mcpEntry(mcpUrl);
   const existingContainer = getNested(parsed, profile.mcpContainerPath);
   const existingAutoeda = existingContainer?.autoeda;
-  if (existingAutoeda && JSON.stringify(existingAutoeda) === JSON.stringify(desiredEntry)) {
+  const legacyPaths = profile.mcpLegacyContainerPaths ?? [];
+  const legacyHit = legacyPaths
+    .map((pathKeys) => ({ pathKeys, container: getNested(parsed, pathKeys) }))
+    .find(
+      ({ container }) =>
+        container &&
+        Object.prototype.hasOwnProperty.call(container, 'autoeda') &&
+        container.autoeda &&
+        typeof container.autoeda === 'object',
+    );
+
+  const migrate = Boolean(options.migrate);
+
+  if (
+    existingAutoeda &&
+    JSON.stringify(existingAutoeda) === JSON.stringify(desiredEntry) &&
+    (!migrate || !legacyHit)
+  ) {
     return {
       configPath,
       status: 'unchanged',
+      variant: 'canonical',
       preservedServers: Object.keys(existingContainer).filter((k) => k !== 'autoeda'),
+    };
+  }
+
+  if (
+    !migrate &&
+    !existingAutoeda &&
+    legacyHit &&
+    (legacyHit.container.autoeda.url === mcpUrl || legacyHit.container.autoeda.serverUrl === mcpUrl)
+  ) {
+    return {
+      configPath,
+      status: 'unchanged',
+      variant: 'legacy',
+      preservedServers: Object.keys(legacyHit.container).filter((k) => k !== 'autoeda'),
     };
   }
 
   const container = ensureNestedObject(parsed, profile.mcpContainerPath, configPath);
   container.autoeda = desiredEntry;
+  let migratedFromLegacy = false;
+  if (migrate && legacyHit && legacyHit.container !== container) {
+    delete legacyHit.container.autoeda;
+    migratedFromLegacy = true;
+  }
   const nextRaw = `${JSON.stringify(parsed, null, 2)}\n`;
 
   if (dryRun) {
     return {
       configPath,
-      status: existed ? 'would-update' : 'would-create',
+      status: migratedFromLegacy ? 'would-migrate' : existed ? 'would-update' : 'would-create',
       preservedServers: Object.keys(container).filter((k) => k !== 'autoeda'),
     };
   }
@@ -508,7 +691,7 @@ function mergeJsonMcpConfig(profile, mcpUrl, dryRun) {
   return {
     configPath,
     backupPath,
-    status: existed ? 'updated' : 'created',
+    status: migratedFromLegacy ? 'migrated' : existed ? 'updated' : 'created',
     preservedServers: Object.keys(container).filter((k) => k !== 'autoeda'),
   };
 }
@@ -587,41 +770,74 @@ function removeAutoedaFromMcpConfig(profile, dryRun) {
     return { configPath, status: 'removed' };
   }
 
-  let parsed;
-  try {
-    parsed = JSON.parse(originalRaw);
-  } catch (err) {
-    throw new InstallerError(
-      'INVALID_MCP_CONFIG',
-      `Invalid JSON at ${configPath}: ${err.message}`,
-    );
-  }
-  const container = getNested(parsed, profile.mcpContainerPath);
-  if (!container || !Object.prototype.hasOwnProperty.call(container, 'autoeda')) {
+  const parsed = parseJsoncObject(originalRaw, configPath);
+  const targets = [profile.mcpContainerPath, ...(profile.mcpLegacyContainerPaths ?? [])];
+  const matchedContainers = targets
+    .map((pathKeys) => getNested(parsed, pathKeys))
+    .filter((c) => c && Object.prototype.hasOwnProperty.call(c, 'autoeda'));
+
+  if (matchedContainers.length === 0) {
     return { configPath, status: 'not-present' };
   }
   if (dryRun) return { configPath, status: 'would-remove' };
   fs.writeFileSync(`${configPath}.autoeda.bak`, originalRaw, 'utf8');
-  delete container.autoeda;
+  for (const c of matchedContainers) {
+    delete c.autoeda;
+  }
   fs.writeFileSync(configPath, `${JSON.stringify(parsed, null, 2)}\n`, 'utf8');
   return { configPath, status: 'removed' };
 }
 
-async function checkRemoteMcp(mcpUrl) {
+async function checkRemoteMcp(mcpUrl, selectedSkills = [], fetchImpl = fetch) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch(mcpUrl, {
+    const response = await fetchImpl(mcpUrl, {
       method: 'GET',
       signal: controller.signal,
     });
     const wwwAuth = response.headers.get('www-authenticate') ?? '';
-    return {
+    const result = {
       reachable: true,
       status: response.status,
       oauthProtected: response.status === 401 && wwwAuth.toLowerCase().includes('bearer'),
+      setupUrl: null,
+      mcpVersion: null,
     };
+
+    try {
+      const setupUrl = new URL('/api/v1/mcp/setup', mcpUrl).toString();
+      const setupResp = await fetchImpl(setupUrl, {
+        method: 'GET',
+        signal: controller.signal,
+      });
+      if (setupResp.ok) {
+        const setupJson = await setupResp.json();
+        result.setupUrl = setupUrl;
+        if (setupJson && typeof setupJson.mcpVersion === 'string') {
+          result.mcpVersion = setupJson.mcpVersion;
+          for (const skill of selectedSkills) {
+            if (compareSemver(setupJson.mcpVersion, skill.mcpMinVersion) < 0) {
+              throw new InstallerError(
+                'INCOMPATIBLE_MCP_VERSION',
+                `Remote server MCP version ${setupJson.mcpVersion} is older than required ${skill.mcpMinVersion} for skill '${skill.id}'.`,
+                { skillId: skill.id, required: skill.mcpMinVersion, actual: setupJson.mcpVersion },
+              );
+            }
+          }
+        }
+      }
+    } catch (err) {
+      if (err instanceof InstallerError) {
+        throw err;
+      }
+    }
+
+    return result;
   } catch (err) {
+    if (err instanceof InstallerError) {
+      throw err;
+    }
     throw new InstallerError(
       'MCP_UNREACHABLE',
       `Failed to reach remote MCP endpoint ${mcpUrl}: ${err.message}`,
@@ -676,12 +892,23 @@ function verifyInstalled({ profile, catalog, selectedSkills, skillsOnly }) {
           raw.includes('[mcp_servers.autoeda]') && raw.includes(catalog.mcp.url);
       } else {
         try {
-          const parsed = JSON.parse(raw.replace(/^\uFEFF/, ''));
+          const parsed = parseJsoncObject(raw, profile.mcpConfigPath);
           const container = getNested(parsed, profile.mcpContainerPath);
-          const entry = container?.autoeda;
-          mcpConfigured = Boolean(entry && (entry.url === catalog.mcp.url || entry.serverUrl === catalog.mcp.url));
+          let entry = container?.autoeda;
+          if (!entry && Array.isArray(profile.mcpLegacyContainerPaths)) {
+            for (const legacyPath of profile.mcpLegacyContainerPaths) {
+              const legacyContainer = getNested(parsed, legacyPath);
+              if (legacyContainer?.autoeda) {
+                entry = legacyContainer.autoeda;
+                break;
+              }
+            }
+          }
+          mcpConfigured = Boolean(
+            entry && (entry.url === catalog.mcp.url || entry.serverUrl === catalog.mcp.url),
+          );
         } catch {
-          issues.push(`Invalid JSON in ${profile.mcpConfigPath}`);
+          issues.push(`Invalid JSON/JSONC in ${profile.mcpConfigPath}`);
           mcpConfigured = false;
         }
       }
@@ -719,6 +946,11 @@ export async function runInstaller(options) {
 
   if (command === 'status') {
     const managed = readManagedState(profile.skillsDir);
+    const duplicateSkills = detectDuplicateSkills(profile, selectedSkills, options);
+    const warnings = duplicateSkills.map(
+      (dup) =>
+        `Duplicate copies of '${dup.id}' found outside '${profile.skillsDir}': ${dup.duplicatePaths.join(', ')}`,
+    );
     return {
       ok: true,
       command,
@@ -727,6 +959,8 @@ export async function runInstaller(options) {
       mcpConfigPath: profile.mcpConfigPath,
       kitVersion: catalog.kitVersion,
       installedState: managed,
+      duplicateSkills,
+      warnings,
       availableUpdates: Object.entries(managed?.skills ?? {})
         .filter(([id, info]) => {
           const cat = catalog.skills.find((s) => s.id === id);
@@ -747,7 +981,9 @@ export async function runInstaller(options) {
       selectedSkills,
       skillsOnly: Boolean(options.skillsOnly),
     });
-    const remoteResult = options.checkRemote ? await checkRemoteMcp(catalog.mcp.url) : null;
+    const remoteResult = options.checkRemote
+      ? await checkRemoteMcp(catalog.mcp.url, selectedSkills, options.fetchImpl)
+      : null;
     return {
       ok: true,
       command,
@@ -836,7 +1072,9 @@ export async function runInstaller(options) {
     mcpResult =
       profile.mcpFormat === 'toml'
         ? mergeTomlMcpConfig(profile, catalog.mcp.url, Boolean(options.dryRun))
-        : mergeJsonMcpConfig(profile, catalog.mcp.url, Boolean(options.dryRun));
+        : mergeJsonMcpConfig(profile, catalog.mcp.url, Boolean(options.dryRun), {
+            migrate: Boolean(options.migrate),
+          });
   }
 
   return {
@@ -905,6 +1143,9 @@ function parseCliArgs(argv) {
       case '--force':
         opts.force = true;
         break;
+      case '--migrate':
+        opts.migrate = true;
+        break;
       case '--json':
         opts.json = true;
         break;
@@ -938,6 +1179,7 @@ Options:
   --check-remote
   --dry-run
   --force
+  --migrate
   --json`);
       process.exit(0);
     }
@@ -953,6 +1195,11 @@ Options:
       }
       if (result.mcp && !result.mcp.skipped) {
         console.log(`  MCP (${result.mcp.status}) -> ${result.mcp.configPath}`);
+      }
+      if (Array.isArray(result.warnings)) {
+        for (const w of result.warnings) {
+          console.warn(`  Warning: ${w}`);
+        }
       }
       if (result.nextHumanStep) {
         console.log(`  Next step (human): ${result.nextHumanStep}`);

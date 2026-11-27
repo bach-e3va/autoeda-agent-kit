@@ -3,6 +3,17 @@
 Todos los cambios notables de **AutoEDA Agent Kit** se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.0.2] - 2026-11-27
+
+### Fixed
+- Soporte JSONC completo (comentarios `//`, `/* */` y comas finales) en `scripts/install.mjs` al leer, verificar o desinstalar configuraciones como `opencode.jsonc`.
+- Detección automática de `opencode.json` si no existe `opencode.jsonc`, y compatibilidad de `verify`, `install`, `--migrate` y `uninstall` tanto con `mcp.servers.autoeda` como con el formato legacy `mcp.autoeda` escrito por `opencode mcp add`.
+
+### Added
+- `verify --check-remote` consulta también `/api/v1/mcp/setup` y valida `mcpVersion >= mcpMinVersion` de cada Skill.
+- `status` advierte copias duplicadas de Skills entre rutas globales y de workspace (por ejemplo `~/.agents/skills/` y `~/.config/opencode/skills/`).
+- Documentación de diagnóstico en `README.md` e `installers/opencode/README.md` sobre `expires_in` vs `1970-01-21` en OpenCode.
+
 ## [1.0.1] - 2026-11-27
 
 ### Fixed

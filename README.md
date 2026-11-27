@@ -6,7 +6,7 @@ Distribución oficial, instalador y catálogo versionado de **Agent Skills** y c
 - **Página de instalación MCP:** https://autoeda.pages.dev/mcp
 - **Servidor MCP remoto oficial:** `https://autoeda-api.bachencode2.workers.dev/mcp`
 - **Transporte y autenticación:** Streamable HTTP · OAuth 2.1 con PKCE (`S256`) y Dynamic Client Registration (DCR)
-- **Versión del Agent Kit:** `1.0.1`
+- **Versión del Agent Kit:** `1.0.2`
 
 ---
 
@@ -144,6 +144,7 @@ node scripts/install.mjs uninstall --client <cliente>
 | `LOCAL_MODIFICATIONS_DETECTED` al actualizar | Editaste localmente un archivo de skill gestionado por AutoEDA | Revisa tus cambios; usa `--force` si deseas sobrescribirlos o `rollback` tras actualizar si necesitas recuperar el respaldo. |
 | Cliente sin Node.js (`node` no encontrado) | Entorno mínimo sin runtime Node.js | Usa el CLI nativo del cliente (`agy mcp add`, `claude mcp add`, `codex mcp add`, `opencode mcp add`), copia las carpetas de `skills/` manualmente o usa el deep link de Cursor/VS Code desde https://autoeda.pages.dev/mcp. |
 | Permiso insuficiente en AutoEDA (`read` en vez de `propose`/`edit`) | Autorización de solo lectura en el proyecto | Pide al propietario del proyecto ajustar el permiso del agente en AutoEDA (`Proyecto > Agentes IA`). Nunca intentes elevar permisos desde el cliente. |
+| Token OAuth mostrado con fecha `1970-01-21` en OpenCode | Peculiaridad visual de OpenCode al interpretar `expires_in` (`86400` s, RFC 6749 estándar) como milisegundos | No es un error del servidor MCP; si el token vence tras 24 h o falla con `401`, ejecuta `opencode mcp auth autoeda`. |
 
 ---
 

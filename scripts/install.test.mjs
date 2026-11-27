@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { InstallerError, runInstaller, sha256Buffer } from './install.mjs';
+import { InstallerError, runInstaller, sha256Buffer, stripJsonc } from './install.mjs';
 
 const KIT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -287,5 +287,118 @@ describe('AutoEDA Agent Kit installer', () => {
         }),
       (err) => err instanceof InstallerError && err.code === 'INCOMPLETE_SKILL',
     );
+  });
+
+  it('supports JSONC comments/trailing commas, OpenCode mcp.autoeda legacy verify/migrate/uninstall, remote version check, and duplicate skill warnings', async () => {
+    const homeDir = path.join(tmpRoot, 'home-opencode');
+    const opencodeJsonc = path.join(homeDir, '.config', 'opencode', 'opencode.jsonc');
+    fs.mkdirSync(path.dirname(opencodeJsonc), { recursive: true });
+    fs.writeFileSync(
+      opencodeJsonc,
+      `// OpenCode config with comments and trailing commas\n{\n  /* Legacy mcp.<name> written by opencode mcp add */\n  "mcp": {\n    "autoeda": {\n      "type": "remote",\n      "url": "https://autoeda-api.bachencode2.workers.dev/mcp",\n    },\n    "other": { "type": "remote", "url": "https://other.example/mcp" },\n  },\n}\n`,
+      'utf8',
+    );
+
+    // stripJsonc preserves // inside string URLs
+    const stripped = JSON.parse(stripJsonc(fs.readFileSync(opencodeJsonc, 'utf8')));
+    assert.equal(stripped.mcp.autoeda.url, 'https://autoeda-api.bachencode2.workers.dev/mcp');
+
+    // install preserves legacy mcp.autoeda without duplicating into mcp.servers
+    const res = await runInstaller({
+      command: 'install',
+      client: 'opencode',
+      homeDir,
+      kitRoot: KIT_ROOT,
+    });
+    assert.equal(res.mcp.status, 'unchanged');
+    assert.equal(res.mcp.variant, 'legacy');
+
+    // verify passes on legacy mcp.autoeda + --check-remote checks /api/v1/mcp/setup mcpVersion
+    const verified = await runInstaller({
+      command: 'verify',
+      client: 'opencode',
+      homeDir,
+      kitRoot: KIT_ROOT,
+      checkRemote: true,
+      fetchImpl: async (url) => {
+        if (String(url).endsWith('/api/v1/mcp/setup')) {
+          return new Response(JSON.stringify({ mcpVersion: '0.8.1' }), { status: 200 });
+        }
+        return new Response('Unauthorized', {
+          status: 401,
+          headers: { 'www-authenticate': 'Bearer realm="AutoEDA"' },
+        });
+      },
+    });
+    assert.equal(verified.ok, true);
+    assert.equal(verified.mcpConfigured, true);
+    assert.equal(verified.remote.oauthProtected, true);
+    assert.equal(verified.remote.mcpVersion, '0.8.1');
+
+    // Rejects remote server older than skill.mcpMinVersion
+    await assert.rejects(
+      () =>
+        runInstaller({
+          command: 'verify',
+          client: 'opencode',
+          homeDir,
+          kitRoot: KIT_ROOT,
+          checkRemote: true,
+          fetchImpl: async (url) => {
+            if (String(url).endsWith('/api/v1/mcp/setup')) {
+              return new Response(JSON.stringify({ mcpVersion: '0.5.0' }), { status: 200 });
+            }
+            return new Response('Unauthorized', { status: 401 });
+          },
+        }),
+      (err) => err instanceof InstallerError && err.code === 'INCOMPATIBLE_MCP_VERSION',
+    );
+
+    // Duplicate skill copy in ~/.agents/skills produces warning in status
+    const dupDir = path.join(homeDir, '.agents', 'skills', 'autoeda-mcp');
+    fs.mkdirSync(dupDir, { recursive: true });
+    fs.writeFileSync(path.join(dupDir, 'SKILL.md'), '# dup', 'utf8');
+    const st = await runInstaller({
+      command: 'status',
+      client: 'opencode',
+      homeDir,
+      kitRoot: KIT_ROOT,
+    });
+    assert.equal(st.duplicateSkills.length, 1);
+    assert.match(st.warnings[0], /Duplicate copies of 'autoeda-mcp'/);
+
+    // --migrate moves mcp.autoeda -> mcp.servers.autoeda while preserving other servers
+    const migrated = await runInstaller({
+      command: 'install',
+      client: 'opencode',
+      homeDir,
+      kitRoot: KIT_ROOT,
+      migrate: true,
+    });
+    assert.equal(migrated.mcp.status, 'migrated');
+    const migratedJson = JSON.parse(fs.readFileSync(opencodeJsonc, 'utf8'));
+    assert.equal(migratedJson.mcp.autoeda, undefined);
+    assert.equal(migratedJson.mcp.servers.autoeda.url, 'https://autoeda-api.bachencode2.workers.dev/mcp');
+    assert.ok(migratedJson.mcp.other);
+
+    // Also verifies existing opencode.json when opencode.jsonc is absent, and uninstall removes both shapes
+    const wsDir = path.join(tmpRoot, 'ws-opencode');
+    const wsJson = path.join(wsDir, 'opencode.json');
+    fs.mkdirSync(wsDir, { recursive: true });
+    fs.writeFileSync(
+      wsJson,
+      JSON.stringify({ mcp: { autoeda: { type: 'remote', url: 'https://autoeda-api.bachencode2.workers.dev/mcp' } } }),
+      'utf8',
+    );
+    const removed = await runInstaller({
+      command: 'uninstall',
+      client: 'opencode',
+      scope: 'workspace',
+      homeDir,
+      workspaceDir: wsDir,
+      kitRoot: KIT_ROOT,
+    });
+    assert.equal(removed.mcp.configPath, wsJson);
+    assert.equal(removed.mcp.status, 'removed');
   });
 });
