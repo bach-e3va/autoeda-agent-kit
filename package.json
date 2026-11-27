@@ -1,6 +1,6 @@
 {
   "name": "@autoeda/agent-kit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official distribution, installation, and update kit for AutoEDA AI agent skills and remote MCP setup.",
   "license": "MIT",
   "type": "module",

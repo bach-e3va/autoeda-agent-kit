@@ -3,6 +3,11 @@
 Todos los cambios notables de **AutoEDA Agent Kit** se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.0.1] - 2026-11-27
+
+### Fixed
+- Tolerancia a UTF-8 BOM (`\uFEFF`) en archivos JSON MCP existentes de Windows al ejecutar `scripts/install.mjs`.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added

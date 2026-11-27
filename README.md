@@ -6,7 +6,7 @@ Distribución oficial, instalador y catálogo versionado de **Agent Skills** y c
 - **Página de instalación MCP:** https://autoeda.pages.dev/mcp
 - **Servidor MCP remoto oficial:** `https://autoeda-api.bachencode2.workers.dev/mcp`
 - **Transporte y autenticación:** Streamable HTTP · OAuth 2.1 con PKCE (`S256`) y Dynamic Client Registration (DCR)
-- **Versión del Agent Kit:** `1.0.0`
+- **Versión del Agent Kit:** `1.0.1`
 
 ---
 

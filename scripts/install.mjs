@@ -453,9 +453,10 @@ function mergeJsonMcpConfig(profile, mcpUrl, dryRun) {
   if (fs.existsSync(configPath)) {
     existed = true;
     originalRaw = fs.readFileSync(configPath, 'utf8');
-    if (originalRaw.trim() !== '') {
+    const cleanJson = originalRaw.replace(/^\uFEFF/, '');
+    if (cleanJson.trim() !== '') {
       try {
-        parsed = JSON.parse(originalRaw);
+        parsed = JSON.parse(cleanJson);
       } catch (err) {
         throw new InstallerError(
           'INVALID_MCP_CONFIG',
@@ -675,7 +676,7 @@ function verifyInstalled({ profile, catalog, selectedSkills, skillsOnly }) {
           raw.includes('[mcp_servers.autoeda]') && raw.includes(catalog.mcp.url);
       } else {
         try {
-          const parsed = JSON.parse(raw);
+          const parsed = JSON.parse(raw.replace(/^\uFEFF/, ''));
           const container = getNested(parsed, profile.mcpContainerPath);
           const entry = container?.autoeda;
           mcpConfigured = Boolean(entry && (entry.url === catalog.mcp.url || entry.serverUrl === catalog.mcp.url));

@@ -60,6 +60,19 @@ describe('AutoEDA Agent Kit installer', () => {
       url: 'https://autoeda-api.bachencode2.workers.dev/mcp',
     });
 
+    // Handles Windows UTF-8 BOM cleanly on existing JSON config
+    const bomConfig = path.join(tmpRoot, 'bom_mcp_config.json');
+    fs.writeFileSync(bomConfig, `\uFEFF{"mcpServers":{"keep":{"command":"node"}}}`, 'utf8');
+    const bomRes = await runInstaller({
+      command: 'install',
+      client: 'antigravity',
+      homeDir,
+      configPath: bomConfig,
+      kitRoot: KIT_ROOT,
+    });
+    assert.equal(bomRes.mcp.status, 'updated');
+    assert.deepEqual(bomRes.mcp.preservedServers, ['keep']);
+
     // Idempotent re-run
     const second = await runInstaller({
       command: 'install',
