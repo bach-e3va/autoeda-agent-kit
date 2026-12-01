@@ -1,0 +1,19 @@
+{
+  "id": "autoeda-pin-assignment",
+  "name": "autoeda-pin-assignment",
+  "displayName": "AutoEDA Pin Assignment & Validation",
+  "version": "1.0.0",
+  "description": "Investigate IC pin capabilities from official manufacturer datasheets, define physical component instances and signals, generate and validate pin matrices (PIN-001..PIN-018), and run 3-way KiCad/EasyEDA CAD sync via AutoEDA MCP.",
+  "mcpMinVersion": "0.7.0",
+  "publishedAt": "2026-12-01",
+  "changelog": "Initial release of AutoEDA Pin Assignment skill covering verifiable pin_profile provenance, component_instance identity, deterministic validation PIN-001..PIN-018, and 3-way KiCad/EasyEDA CAD synchronization.",
+  "skill": "SKILL.md",
+  "agentGuide": "AGENTS.md",
+  "files": [
+    "SKILL.md",
+    "AGENTS.md",
+    "manifest.json",
+    "references/pin-validation-and-provenance.md"
+  ],
+  "references": ["references/pin-validation-and-provenance.md"]
+}
