@@ -1,11 +1,12 @@
 {
   "id": "autoeda-requirements",
   "name": "autoeda-requirements",
-  "version": "1.0.0",
-  "description": "Conduct structured electronics engineering definition, requirements management, traceability, quality checks, and FSD generation in AutoEDA via MCP.",
+  "displayName": "AutoEDA Requirements & FSD",
+  "version": "1.1.0",
+  "description": "Conduct structured electronics engineering product definition, system modeling, requirements authoring, traceability, quality checks, domain-pack interviews, and FSD generation in AutoEDA via MCP.",
   "mcpMinVersion": "0.7.0",
-  "publishedAt": "2026-11-27",
-  "changelog": "Versión inicial validada para entrevista de ingeniería, system_definition, trazabilidad, calidad REQ-Q001..REQ-Q014 y FSD.",
+  "publishedAt": "2026-12-01",
+  "changelog": "Adopta metodología define incremental, system-models.md para electrónica, modelo completo de trazabilidad entre módulos y 8 Domain Packs bajo demanda sin auto-aprobación.",
   "skill": "SKILL.md",
   "agentGuide": "AGENTS.md",
   "files": [
@@ -16,13 +17,33 @@
     "references/interview-methodology.md",
     "references/requirement-writing.md",
     "references/verification-methods.md",
-    "references/requirement-quality.md"
+    "references/requirement-quality.md",
+    "references/system-models.md",
+    "references/traceability-model.md",
+    "references/domains/battery-portable.md",
+    "references/domains/iot-rf-low-power.md",
+    "references/domains/motor-drive-robotics.md",
+    "references/domains/industrial-24v-plc.md",
+    "references/domains/audio-precision-analog.md",
+    "references/domains/usb-pd-power-delivery.md",
+    "references/domains/medical-safety-isolated.md",
+    "references/domains/automotive-12v-24v.md"
   ],
   "references": [
     "references/fsd-structure.md",
     "references/interview-methodology.md",
     "references/requirement-writing.md",
     "references/verification-methods.md",
-    "references/requirement-quality.md"
+    "references/requirement-quality.md",
+    "references/system-models.md",
+    "references/traceability-model.md",
+    "references/domains/battery-portable.md",
+    "references/domains/iot-rf-low-power.md",
+    "references/domains/motor-drive-robotics.md",
+    "references/domains/industrial-24v-plc.md",
+    "references/domains/audio-precision-analog.md",
+    "references/domains/usb-pd-power-delivery.md",
+    "references/domains/medical-safety-isolated.md",
+    "references/domains/automotive-12v-24v.md"
   ]
 }

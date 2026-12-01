@@ -22,7 +22,14 @@ function listSkillDirs() {
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
 
-  const preferredOrder = ['autoeda-mcp', 'autoeda-requirements'];
+  const preferredOrder = [
+    'autoeda-mcp',
+    'autoeda-requirements',
+    'autoeda-architecture',
+    'autoeda-power',
+    'autoeda-components',
+    'autoeda-review',
+  ];
   return entries.sort((a, b) => {
     const idxA = preferredOrder.indexOf(a);
     const idxB = preferredOrder.indexOf(b);
@@ -72,6 +79,7 @@ export function generateCatalogObject() {
     return {
       id: manifest.id,
       name: manifest.name,
+      ...(manifest.displayName ? { displayName: manifest.displayName } : {}),
       version: manifest.version,
       description: manifest.description,
       skillPath: `skills/${skillId}/SKILL.md`,

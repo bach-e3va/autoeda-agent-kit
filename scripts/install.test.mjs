@@ -39,8 +39,11 @@ describe('AutoEDA Agent Kit installer', () => {
       homeDir,
       kitRoot: KIT_ROOT,
     });
+    const catalog = JSON.parse(fs.readFileSync(path.join(KIT_ROOT, 'catalog.json'), 'utf8'));
+    const expectedSkillCount = catalog.skills.length;
+    assert.ok(expectedSkillCount >= 2);
     assert.equal(first.ok, true);
-    assert.equal(first.skills.installed.length, 2);
+    assert.equal(first.skills.installed.length, expectedSkillCount);
     assert.equal(first.mcp.status, 'updated');
     assert.deepEqual(first.mcp.preservedServers, ['blender']);
 
@@ -91,7 +94,7 @@ describe('AutoEDA Agent Kit installer', () => {
     });
     assert.equal(verified.ok, true);
     assert.equal(verified.mcpConfigured, true);
-    assert.equal(verified.verifiedSkills.length, 2);
+    assert.equal(verified.verifiedSkills.length, expectedSkillCount);
   });
 
   it('merges TOML for Codex without adding static bearer tokens and supports claude-code, cursor, vscode, opencode', async () => {

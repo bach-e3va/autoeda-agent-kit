@@ -1,0 +1,14 @@
+{
+  "id": "autoeda-components",
+  "name": "autoeda-components",
+  "displayName": "AutoEDA Components & AML",
+  "version": "1.0.0",
+  "description": "Manage electronic parts selection, ActiveBOM/AML alternates, lifecycle/NRND risk, electrical/thermal derating, and supplier tracking in AutoEDA via MCP.",
+  "mcpMinVersion": "0.7.0",
+  "publishedAt": "2026-12-01",
+  "changelog": "Initial release of AutoEDA Components & AML skill covering MPN verification, ActiveBOM alternates, electrical/thermal derating, and component-to-architecture traceability.",
+  "skill": "SKILL.md",
+  "agentGuide": "AGENTS.md",
+  "files": ["SKILL.md", "AGENTS.md", "manifest.json", "references/selection-and-aml.md"],
+  "references": ["references/selection-and-aml.md"]
+}
