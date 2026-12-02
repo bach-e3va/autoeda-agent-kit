@@ -1,8 +1,8 @@
 {
   "name": "autoeda",
   "displayName": "AutoEDA",
-  "version": "1.1.0",
-  "description": "Connect external AI agents to AutoEDA remote MCP (Streamable HTTP + OAuth 2.1) for electronics engineering requirements, traceability, and FSD workflows.",
+  "version": "1.2.0",
+  "description": "Connect external AI agents to AutoEDA remote MCP (MCP 2026-07-28, Streamable HTTP + OAuth 2.1 CIMD/DCR) for electronics requirements, architecture, power, BOM, pinout, and FSD workflows.",
   "author": {
     "name": "AutoEDA",
     "url": "https://autoeda.pages.dev/mcp"

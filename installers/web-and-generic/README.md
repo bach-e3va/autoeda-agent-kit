@@ -7,9 +7,11 @@ Los clientes web no disponen de sistema de archivos local ni CLI para instalar c
 1. Abre **Customize > Connectors** y añade un conector remoto con URL:
    `https://autoeda-api.bachencode2.workers.dev/mcp`
 2. Completa el flujo OAuth 2.1 con tu cuenta de Google en AutoEDA.
-3. Para ingeniería de requisitos, `system_definition` y FSD, adjunta en el Proyecto de Claude o conversación:
-   - `skills/autoeda-requirements/SKILL.md`
-   - Los archivos de `skills/autoeda-requirements/references/` que apliquen a tu etapa.
+3. Adjunta en el Proyecto o conversación de tu agente los archivos `SKILL.md` (y sus `references/`) de `skills/` según tu flujo:
+   - `autoeda-mcp` (conexión remota MCP y permisos)
+   - `autoeda-requirements` (`system_definition`, requisitos y FSD)
+   - `autoeda-architecture`, `autoeda-power`, `autoeda-components`, `autoeda-pin-assignment` (modelado y diseño electrónico)
+   - `autoeda-review` (auditorías y revisión de compuerta)
 
 ## ChatGPT (web)
 
@@ -20,7 +22,7 @@ Los clientes web no disponen de sistema de archivos local ni CLI para instalar c
 ## Cliente MCP genérico
 
 Requisitos mínimos del cliente:
-- Soporte de transporte **Streamable HTTP** (`/mcp`).
-- Soporte de **OAuth 2.1 con PKCE `S256`** y **Dynamic Client Registration** (`/oauth/register`) o descubrimiento RFC 9728/8414 (`/.well-known/oauth-protected-resource/mcp`).
+- Soporte de protocolo **MCP `2026-07-28`** y transporte **Streamable HTTP** (`/mcp`).
+- Soporte de **OAuth 2.1 con PKCE `S256`**, **Client ID Metadata Documents (CIMD)** o **Dynamic Client Registration** (`/oauth/register`), y descubrimiento RFC 9728/8414 (`/.well-known/oauth-protected-resource/mcp`).
 
 Descarga los Skills completos desde `catalog.json` verificando los hashes SHA-256 declarados antes de usarlos.

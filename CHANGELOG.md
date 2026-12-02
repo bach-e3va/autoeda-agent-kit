@@ -3,6 +3,25 @@
 Todos los cambios notables de **AutoEDA Agent Kit** se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-02
+
+### Changed
+- Alineación completa con **AutoEDA v1.2.0** y la modernización del servidor MCP remoto bajo especificación **MCP `2026-07-28`** (Streamable HTTP oficial, salidas estructuradas `outputSchema`/`structuredContent`, paginación y OAuth 2.1 con **CIMD** + **DCR** + PKCE `S256`).
+- Catálogo actualizado a **7 Skills oficiales** y **42 herramientas MCP**:
+  - `autoeda-mcp` `1.4.0`
+  - `autoeda-requirements` `1.2.0`
+  - `autoeda-architecture` `1.1.0`
+  - `autoeda-power` `1.0.0`
+  - `autoeda-components` `1.1.0`
+  - `autoeda-pin-assignment` `1.1.0`
+  - `autoeda-review` `1.1.0`
+- Actualización de `plugins/antigravity/plugin.json`, `scripts/build-catalog.mjs`, `README.md`, `AGENTS.md`, `docs/DEVELOPING_SKILLS.md` e `installers/web-and-generic/README.md`.
+
+## [1.1.0] - 2026-12-01
+
+### Added
+- Expansión inicial de Skills de dominio (`autoeda-architecture`, `autoeda-power`, `autoeda-components`, `autoeda-pin-assignment`, `autoeda-review`) sincronizada desde `bach-e3va/autoeda`.
+
 ## [1.0.2] - 2026-11-27
 
 ### Fixed

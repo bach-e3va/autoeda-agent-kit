@@ -1,6 +1,6 @@
 # Desarrollo y publicación de nuevos Skills de AutoEDA
 
-Este documento describe el flujo oficial para añadir nuevos Skills (por ejemplo, futuros módulos de ingeniería como componentes, arquitectura, alimentación o BOM) sin modificar el instalador ni rediseñar la distribución.
+Este documento describe el flujo oficial para añadir o actualizar Skills (por ejemplo, requisitos, arquitectura, alimentación, componentes, asignación de pines o revisión de compuerta) sin modificar el instalador ni rediseñar la distribución.
 
 ## Regla de oro
 
@@ -11,7 +11,7 @@ La fuente de verdad editable de los Skills vive en `bach-e3va/autoeda` (`apps/we
 ## Pasos para incorporar un nuevo Skill
 
 1. **Verificar soporte real en el backend MCP (`bach-e3va/autoeda`):**
-   - Comprobar en `packages/shared/src/mcp.ts` (`MCP_TOOL_NAMES`) y `apps/api/src/mcp/tools/` que todas las herramientas necesarias están registradas y probadas.
+   - Comprobar en `packages/shared/src/mcp.ts` (`MCP_TOOL_CATALOG` / `MCP_TOOL_NAMES`) y `apps/api/src/mcp/tools/` que todas las herramientas necesarias están registradas, documentadas con su `outputSchema` y probadas.
    - Comprobar los contratos en `docs/agents/contracts.md` y `packages/schemas/`.
 2. **Crear el directorio del Skill en `apps/web/public/skills/<skill-id>/`:**
    - `SKILL.md` con frontmatter conforme a [agentskills.io](https://agentskills.io/specification) (`name` igual al directorio, `description` <= 1024 chars, `license: MIT`, `compatibility`, `metadata.version`).

@@ -8,7 +8,7 @@ license: MIT
 compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # AutoEDA Requirements & Functional Specification (FSD)
@@ -42,12 +42,12 @@ After **every relevant user answer**, run this loop before moving on:
 
 ## 3. System Models, Dimensions & Traceability
 
-- **`system_definition`** (unique per project): define product scope, environment, operating modes, external electrical/mechanical/communications interfaces, constraints, assumptions, and open questions. See [references/system-models.md](references/system-models.md) for electronics modeling patterns (never impose L0/L1/L2 firmware layers onto hardware blocks).
+- **`system_definition`** (unique per project): define product scope, environment, operating modes, external electrical/mechanical/communications interfaces, constraints (`constraints[]` optionally supports `targetComponentId`, `targetInstanceId`, `forbiddenPins`, `requiredPins` for deterministic `PIN-015` validation), assumptions, and open questions. See [references/system-models.md](references/system-models.md) for electronics modeling patterns (never impose L0/L1/L2 firmware layers onto hardware blocks).
 - **`requirement`** (3D taxonomy + lifecycle):
   - `level`: `user_need | system | subsystem`
   - `nature`: `functional | performance | interface | electrical | environmental | mechanical | safety | regulatory | constraint`
   - `discipline`: `system | hardware | firmware | power | mechanical | rf | manufacturing`
-  - Always attach explicit `provenance` (`user`, `derived`, `technical_doc`, `standard`, `assumption`) and choose an appropriate engineering verification method (`analysis`, `simulation`, `inspection`, `test`, `review` — do not force physical lab tests when a datasheet/calculation proof suffices).
+  - Always attach explicit `provenance` (`user`, `derived`, `technical_doc`, `standard`, `assumption`) and choose an exact `verificationMethod` (`analysis`, `test`, `inspection`, or `demonstration` — never use unsupported values such as `simulation` or `review`; do not force physical lab tests when an `analysis` or `inspection` suffices).
 - **Lifecycle separation:** `state` (specification approval) != `implementationStatus` (design progress) != `verification.status` (evidence proof).
 - **Traceability graph:** follow [references/traceability-model.md](references/traceability-model.md) using AutoEDA relations rather than manual spreadsheet flags.
 - **Domain Packs (optional, on-demand):** load only matching packs under `references/domains/` to surface domain edge cases, safety margins, and verification checklists during the interview. **Never inject requirements or architecture decisions from a domain pack without explicit user confirmation.**
@@ -68,7 +68,7 @@ After **every relevant user answer**, run this loop before moving on:
 
 - [references/interview-methodology.md](references/interview-methodology.md) — staged interview protocol and persistence rules
 - [references/requirement-writing.md](references/requirement-writing.md) — atomic requirements, 3D taxonomy, and provenance rules
-- [references/verification-methods.md](references/verification-methods.md) — selecting `analysis`, `simulation`, `inspection`, `test`, `review`
+- [references/verification-methods.md](references/verification-methods.md) — selecting `analysis`, `test`, `inspection`, `demonstration`
 - [references/requirement-quality.md](references/requirement-quality.md) — `REQ-Q001..REQ-Q014` backend checks vs semantic review
 - [references/fsd-structure.md](references/fsd-structure.md) — 16-section FSD output & baseline lifecycle
 - [references/system-models.md](references/system-models.md) — electronics & hardware system modeling

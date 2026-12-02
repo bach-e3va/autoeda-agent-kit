@@ -28,6 +28,7 @@ function listSkillDirs() {
     'autoeda-architecture',
     'autoeda-power',
     'autoeda-components',
+    'autoeda-pin-assignment',
     'autoeda-review',
   ];
   return entries.sort((a, b) => {
@@ -109,8 +110,10 @@ export function generateCatalogObject() {
     mcp: {
       url: MCP_URL,
       transport: 'streamable-http',
-      auth: 'oauth2',
+      protocolVersion: '2026-07-28',
+      auth: 'oauth2.1',
       pkce: 'S256',
+      clientIdMetadataDocuments: true,
       dynamicClientRegistration: true,
       minVersion: MCP_MIN_VERSION,
     },

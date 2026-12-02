@@ -5,8 +5,8 @@ Distribución oficial, instalador y catálogo versionado de **Agent Skills** y c
 - **Aplicación web:** https://autoeda.pages.dev
 - **Página de instalación MCP:** https://autoeda.pages.dev/mcp
 - **Servidor MCP remoto oficial:** `https://autoeda-api.bachencode2.workers.dev/mcp`
-- **Transporte y autenticación:** Streamable HTTP · OAuth 2.1 con PKCE (`S256`) y Dynamic Client Registration (DCR)
-- **Versión del Agent Kit:** `1.0.2`
+- **Protocolo y transporte:** MCP `2026-07-28` · Streamable HTTP · OAuth 2.1 con PKCE (`S256`), Client ID Metadata Documents (CIMD) y Dynamic Client Registration (DCR)
+- **Versión del Agent Kit:** `1.2.0`
 
 ---
 
@@ -25,10 +25,15 @@ Usa el repositorio https://github.com/bach-e3va/autoeda-agent-kit para instalar 
 ## Qué obtiene el agente al instalar AutoEDA
 
 1. **Skills oficiales completos (estándar [Agent Skills](https://agentskills.io/)):**
-   - **`autoeda-mcp` (`1.2.0`)**: conexión segura al MCP remoto, reglas por cliente, verificación de herramientas y gobernanza.
-   - **`autoeda-requirements` (`1.0.0`)**: metodología completa de definición de producto (`system_definition`), redacción y calidad de requisitos (`REQ-Q001..REQ-Q014`), trazabilidad y FSD (`references/` incluidas).
+   - **`autoeda-mcp` (`1.4.0`)**: conexión segura al MCP remoto (`MCP 2026-07-28`, OAuth 2.1 CIMD + DCR), reglas por cliente, verificación de herramientas y gobernanza.
+   - **`autoeda-requirements` (`1.2.0`)**: metodología completa de definición de producto (`system_definition`), entrevista continua, calidad (`REQ-Q001..REQ-Q014`), trazabilidad, evaluación de riesgos FMEA y FSD (`references/` incluidas).
+   - **`autoeda-architecture` (`1.1.0`)**: modelado de arquitectura electrónica, bloques funcionales, puertos, buses/ICD, traducción de nivel y verificaciones ERC (`ARC-001..ARC-013`).
+   - **`autoeda-power` (`1.0.0`)**: árboles de alimentación, fuentes, reguladores, perfiles de carga, eficiencia/disipación térmica, secuenciación y comprobaciones `PWR-001..PWR-022`.
+   - **`autoeda-components` (`1.1.0`)**: catálogo electrónico, ActiveBOM/AML, ciclo de vida/NRND, derating eléctrico/térmico y proveedores.
+   - **`autoeda-pin-assignment` (`1.1.0`)**: investigación de pines en datasheets oficiales, instancias físicas, señales, matriz de pines (`PIN-001..PIN-018`) y sincronización CAD (KiCad / EasyEDA).
+   - **`autoeda-review` (`1.1.0`)**: revisiones independientes de compuerta inter-módulo (requisitos, arquitectura, alimentación, componentes, pinout, riesgos y documentación).
 2. **Conexión al servidor MCP remoto (`https://autoeda-api.bachencode2.workers.dev/mcp`):**
-   - 29 herramientas MCP oficiales de AutoEDA sobre Cloudflare Workers + D1.
+   - **42 herramientas MCP** oficiales de AutoEDA (protocolo `2026-07-28`, `@modelcontextprotocol/server`, salidas estructuradas con `outputSchema` y paginación/resúmenes) sobre Cloudflare Workers + D1.
    - **No** instala ni ejecuta ningún servidor MCP local ni da acceso directo a la base de datos.
 
 ---
@@ -88,7 +93,7 @@ Si eres un agente ejecutando la instalación, sigue exactamente este orden (ver 
      - `agent_permissions`
      - `list_tasks` (`onlyMine: true`)
      - `get_fsd_context` / `check_fsd_readiness` (si hay proyecto autorizado para definición de producto)
-8. **Confirma qué Skills están disponibles:** comprueba que tanto `autoeda-mcp` como `autoeda-requirements` (y sus 5 archivos en `references/`) son legibles en la ruta del cliente.
+8. **Confirma qué Skills están disponibles:** comprueba que los 7 Skills oficiales (`autoeda-mcp`, `autoeda-requirements`, `autoeda-architecture`, `autoeda-power`, `autoeda-components`, `autoeda-pin-assignment`, `autoeda-review`) y sus archivos `references/` son legibles en la ruta del cliente.
 9. **Informa al usuario el resultado real:** enumera únicamente lo verificado, el proyecto/permiso autorizado y cualquier acción pendiente del usuario.
 
 > **Nota crítica:** Instalar AutoEDA **no** otorga permiso para modificar proyectos. No modifiques entidades, tareas ni permisos de proyecto por iniciativa propia durante la instalación.

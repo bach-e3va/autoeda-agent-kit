@@ -23,6 +23,6 @@
 
 ## 3. MCP Usage Notes
 
-- Use `list_entities` (`type: "component"`) and `get_entity` to inspect MPN, manufacturer, category, footprint, ratings, and notes.
-- Link components to `architecture_block`, `power_rail`, or `requirement` entities via `create_relation` (or inside `create_proposal`) to expose BOM impact when specs change.
-- For bulk field cleanup under explicit `edit` permission, use `batch_update_components` conservatively and verify diffs afterward.
+- Use `list_entities` (`type: "component"`), `get_entity`, and `get_bom` to inspect MPN, `variant`, manufacturer, category, footprint, `lifecycleStatus` (`active`, `nrnd`, `eol`, `obsolete`, `unknown`), `ratings`, `provenance`, and BOM checks (`BOM-001..BOM-005`).
+- Link components to `architecture` (`kind: "block"`), `power` (`kind: "power_rail"`), or `requirement` entities via `create_relation` (or inside `create_proposal` using `tempId` / `$<tempId>`) to expose BOM impact when specs change.
+- For bulk field cleanup under explicit `edit` permission, use `batch_update_components` (supports `variant`, `lifecycleStatus`, `ratings`, `provenance`) conservatively and verify diffs afterward.

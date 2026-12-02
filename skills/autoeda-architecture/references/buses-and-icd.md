@@ -4,13 +4,13 @@
 
 ## 1. Block & Port Modeling Checklist
 
-- Every hardware block (`architecture_block`) should identify:
+- Every hardware block (`type: "architecture"`, `data.kind: "block"`) should identify:
   - Functional role (Controller, Sensor/AFE, Power Stage, Transceiver, Isolation Barrier, Connector/Test).
   - Supply rail reference matching a rail in Alimentación (`get_power_budget`).
   - Explicit ports for power, ground/reference domain, digital buses, analog signals, and external connectors.
 - Each port should specify:
   - Name matching schematic/datasheet naming (`I2C1_SDA/SCL`, `SPI2`, `CAN_FD`, `AIN0_DIFF`, `USB_DP/DM`).
-  - Signal class / bus protocol and direction (`in`, `out`, `bidirectional`, `power`).
+  - Signal class / bus protocol and exact direction enum (`in`, `out`, `inout`, `power_in`, `power_out`).
   - Nominal I/O or signal voltage domain (`1.8 V`, `3.3 V`, `5 V`, `24 V`) to enable deterministic voltage-compatibility ERC checks.
 
 ## 2. ICD Contract Completeness by Bus Type
@@ -27,5 +27,5 @@
 
 1. **Cross-voltage connections:** Insert an explicit level shifter block, open-drain pull-up justification, or resistor divider where valid, rather than silencing the mismatch.
 2. **Dangling / single-ended ports:** Connect external ports to explicit connector blocks or mark unused optional interfaces clearly.
-3. **Orphan blocks without traceability:** Attach at least one `implements` / `supports` relation to a requirement (`REQ-*`) or power rail (`PWR-*`) via `create_relation` or `create_proposal`.
+3. **Orphan blocks without traceability:** Attach at least one `implements` / `related_to` relation to a requirement (`REQ-*`) or power rail (`PWR-*`) via `create_relation` or `create_proposal`.
 4. **Isolation boundaries:** Keep isolated grounds separated in block descriptions and connection metadata, documenting creepage/clearance requirements.

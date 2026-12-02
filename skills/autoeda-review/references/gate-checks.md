@@ -4,7 +4,7 @@
 
 ## 1. Severity Taxonomy
 
-- **Blocker:** Direct conflict between modules, safety/isolation violation, impossible power budget, missing `Vin_min`/`Vin_max` margin, unapproved/provisional assumption treated as final baseline, or critical deterministic error (`REQ-Q*`, `ARC-*`, `PWR-*`).
+- **Blocker:** Direct conflict between modules, safety/isolation violation, impossible power budget, missing `Vin_min`/`Vin_max` margin, unapproved/provisional assumption treated as final baseline, or critical deterministic error (`REQ-Q*`, `ARC-*`, `PWR-*`, `PIN-*`, `XMOD-*`).
 - **Warning:** Weak traceability (`orphan` critical blocks/reqs), missing second-source AML on long-lead/sole-source parts, missing edge-case mode in power budget, or verification method misaligned with metric.
 - **Observation:** Editorial clarity improvements, non-critical naming normalization, or optional test-point / bring-up convenience suggestions.
 
@@ -14,8 +14,8 @@
 |---|---|
 | **Spec <-> Architecture** | Every functional/interface requirement in `get_fsd_context` traces to >= 1 block/connection in `get_architecture_overview` via `list_relations`. |
 | **Architecture <-> Power** | Every active block voltage domain in `get_architecture_overview` maps to an existing rail in `get_power_budget` within tolerance and thermal headroom. |
-| **Power / Spec <-> Components** | Critical ICs, FETs, capacitors, and protectors in `list_entities` (`component`) satisfy `Vin_max`, surge, temperature range, and active lifecycle. |
-| **Verification Discipline** | No requirement claims `implementationStatus: "verified"` without non-empty `verification.evidence` and a valid `method` (`analysis`, `simulation`, `inspection`, `test`, `review`). |
+| **Power / Spec <-> Components** | Critical ICs, FETs, capacitors, and protectors in `list_entities` (`component`) satisfy `ratings`, surge, temperature range, and `lifecycleStatus: "active"`; `get_bom` confirms availability. |
+| **Verification Discipline** | No requirement claims `verification.status: "passed"` without non-empty `verification.evidence` and a valid `verificationMethod` (`analysis`, `test`, `inspection`, `demonstration`). |
 | **Domain Pack Risks** | When applicable, check domain criteria in `autoeda-requirements/references/domains/` (battery, RF, motor, 24 V PLC, audio, USB-PD, medical, automotive). |
 
 ## 3. Proposal Review Pattern
