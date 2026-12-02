@@ -441,21 +441,21 @@
       "id": "autoeda-pin-assignment",
       "name": "autoeda-pin-assignment",
       "displayName": "AutoEDA Pin Assignment & Validation",
-      "version": "1.0.0",
-      "description": "Investigate IC pin capabilities from official manufacturer datasheets, define physical component instances and signals, generate and validate pin matrices (PIN-001..PIN-018), and run 3-way KiCad/EasyEDA CAD sync via AutoEDA MCP.",
+      "version": "1.0.2",
+      "description": "Investigate IC pin capabilities from official manufacturer datasheets, define physical component instances and signals, generate and validate pin matrices (PIN-001..PIN-018, pin-rules-2.0.0), and run 3-way KiCad/EasyEDA CAD sync via AutoEDA MCP.",
       "skillPath": "skills/autoeda-pin-assignment/SKILL.md",
       "manifestPath": "skills/autoeda-pin-assignment/manifest.json",
       "agentGuidePath": "skills/autoeda-pin-assignment/AGENTS.md",
       "mcpMinVersion": "0.7.0",
       "publishedAt": "2026-12-01",
-      "changelog": "Initial release of AutoEDA Pin Assignment skill covering verifiable pin_profile provenance, component_instance identity, deterministic validation PIN-001..PIN-018, and 3-way KiCad/EasyEDA CAD synchronization.",
-      "sha256": "792ac2caf66cc8880c69d115d25ae470870e1e898aa9b30ded23a913cf55c38b",
+      "changelog": "1.0.2: pin-rules-2.0.0 — signal.electricalClass, alternate-function exclusivity/resourceKey, restriction enforcement (hard_forbid/require_waiver/advisory), gpioMatrixProtocols + matrixCapable and atomic SIG-NNN codes.",
+      "sha256": "b26ed3b7668ca036415ecb64196677394844ce80ecc72ee83e7428e0dc56e43e",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-pin-assignment/SKILL.md",
-          "sha256": "792ac2caf66cc8880c69d115d25ae470870e1e898aa9b30ded23a913cf55c38b",
-          "bytes": 3531
+          "sha256": "b26ed3b7668ca036415ecb64196677394844ce80ecc72ee83e7428e0dc56e43e",
+          "bytes": 5355
         },
         {
           "path": "AGENTS.md",
@@ -466,21 +466,21 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-pin-assignment/manifest.json",
-          "sha256": "03a80f210a1268e7466aee24eb387f965f9e1db1f6179d811dc8d9c10a40a1cb",
-          "bytes": 925
+          "sha256": "cad44c30999a8e4fbc97bb0f0e9226a55139f974d85b66317e54147fc9580144",
+          "bytes": 953
         },
         {
           "path": "references/pin-validation-and-provenance.md",
           "url": "skills/autoeda-pin-assignment/references/pin-validation-and-provenance.md",
-          "sha256": "8a36f2a2343ac73d0fb1e585772cee12908e8189f90062a5944cdeafc3960a8d",
-          "bytes": 2844
+          "sha256": "f8002742e12897831fa23c7730e42da3bc5371fd83aa5e7cca5bf6965b902f55",
+          "bytes": 3932
         }
       ],
       "references": [
         {
           "path": "references/pin-validation-and-provenance.md",
           "url": "skills/autoeda-pin-assignment/references/pin-validation-and-provenance.md",
-          "sha256": "8a36f2a2343ac73d0fb1e585772cee12908e8189f90062a5944cdeafc3960a8d"
+          "sha256": "f8002742e12897831fa23c7730e42da3bc5371fd83aa5e7cca5bf6965b902f55"
         }
       ]
     }
