@@ -2,13 +2,13 @@
 name: autoeda-firmware
 description: >-
   Model embedded firmware architecture (components, drivers, interfaces, RTOS/bare-metal
-  tasks, hierarchical FSMs, and HIL/unit test cases), run FW-001..FW-012 checks,
-  parse ESP-IDF manifests/configs, and record external build runs via AutoEDA MCP.
+  tasks, hierarchical FSMs, and HIL/unit test cases), run FW-001..FW-016 checks,
+  export HW-FW contracts, parse ESP-IDF manifests/configs, and record external build runs via AutoEDA MCP.
 license: MIT
 compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # AutoEDA Embedded Firmware & ESP-IDF Governance
@@ -25,9 +25,9 @@ Model embedded software architecture cleanly on top of verified Pinout, Architec
 
 1. **Software Architecture & Drivers (`fw_component`, `fw_interface`):** Separate `application`, `subsystem`, `module`, `service`, `middleware`, `driver`, and `support` components. Always link drivers to `pinout` (`signalIds`, `instanceId`) and `components` (`componentId`) via `hardwareBindings` instead of copying raw GPIO numbers into firmware docs.
 2. **Concurrency, Memory & FSM (`fw_task`, `fw_state_machine`):** Declare `executionKind` (`rtos_task`, `isr`, `bare_metal_loop`, `timer_callback`), priorities, periods, WCET, stack budgets, shared resources, synchronization primitives, and deterministic initial/error/recovery states.
-3. **ESP-IDF Integration (`import_espidf_artifact`):** Parse `CMakeLists.txt`, `idf_component.yml`, and `sdkconfig` deterministically (`createProposal: true` proposes `fw_component` updates without overwriting confirmed architecture).
+3. **ESP-IDF Integration (`export_firmware_contract`, `import_espidf_artifact`):** Export the deterministic HW-FW contract (`autoeda-hw-contract.v1.json`, `include/autoeda_board_pins.h`, Kconfig/sdkconfig fragments) with `export_firmware_contract`, and parse `CMakeLists.txt`, `idf_component.yml`, and `sdkconfig` with `import_espidf_artifact` (`createProposal: true` proposes `fw_component` updates without overwriting confirmed architecture). Inspect any hardware/GPIO diff queues read-only with `list_sync_diffs`.
 4. **Traceability & External Build Evidence (`fw_test_case`, `record_firmware_build_run`):** Link firmware tests (`unit`, `integration`, `hil`, `static_analysis`, `timing`) to firmware requirements and record external CI/ESP-IDF build/test outcomes transparently.
-5. **Revalidation (`request_firmware_revalidation`, `validate_project`):** Flag affected integrations and linked requirements whenever Pinout assignments, power modes, or hardware selections change; inspect `FW-001..FW-012` and `XMOD-012..XMOD-014`.
+5. **Revalidation (`request_firmware_revalidation`, `validate_project`):** Flag affected integrations and linked requirements whenever Pinout assignments, power modes, or hardware selections change; inspect `FW-001..FW-016` and `XMOD-012..XMOD-016`.
 
 ## 3. Hard Boundaries
 
