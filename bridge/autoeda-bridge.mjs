@@ -498,7 +498,7 @@ var MCP_TOOL_LIST = MCP_TOOL_NAMES.map((name) => ({
 }));
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "1.5.0";
+var APP_VERSION = "1.5.1";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js
