@@ -11,22 +11,21 @@ AutoEDA splits quality assurance into two complementary layers.
 | `REQ-Q003` | `error` | Unresolved blocking `openQuestions` |
 | `REQ-Q004` | `error` | Missing or duplicate active requirement `code` |
 | `REQ-Q005` | `error` | Broken or cyclic `parentId` hierarchy |
-| `REQ-Q006` | `error` / `warning` | Missing `acceptance` or `verificationMethod` (`error` for `En revisión`/`Aprobado`/`Verificado`) |
-| `REQ-Q007` | `error` | `Verificado` or `verification.status = passed` without `result` and `evidence` |
+| `REQ-Q006` | `error` / `warning` | Missing `acceptance` or `verificationMethod` (`error` for `En revisión`/`Aprobado`) |
+| `REQ-Q007` | `error` | `verification.status = passed` without `verificationMethod`, `result` and `evidence`, or `waived` without justification |
 | `REQ-Q008` | `error` | `Aprobado` requirement with `provenance.kind = assumption` |
 | `REQ-Q009` | `warning` | Missing `level`, `nature`, or `discipline` |
 | `REQ-Q010` | `warning` | Missing structured `provenance` |
 | `REQ-Q011` | `warning` | Provisional constraints, assumptions, or external interfaces |
-| `REQ-Q012` | `warning` | `user_need` without derived requirements, or orphan system/subsystem requirements |
+| `REQ-Q012` | `warning` | `stakeholder_need` / `stakeholder_requirement` without derived requirements, or orphan system/subsystem requirements |
 | `REQ-Q013` | `warning` | Heuristic detection of multiple clauses/semicolons (requires semantic review) |
 | `REQ-Q014` | `info` | Traceability coverage summary or Power verification failures |
+| `REQ-Q015` | `error` / `warning` | Conflicting quantitative bounds across specs/requirements (`error` if physically contradictory) |
+| `REQ-Q016` | `warning` | Missing persisted semantic review or stale semantic review after requirement edit (`requirementVersion < version`) |
+| `REQ-Q017` | `warning` | Active `system` or `subsystem` requirement not allocated/implemented by design artifacts (`related_to` excluded) |
+| `REQ-Q018` | `warning` / `error` | Stakeholder validation / formal verification gaps or stale verification records |
 
-## 2. Semantic Review (Agent + Human)
+## 2. Semantic Review (Agent + Human via `record_semantic_review`)
 
-The backend never claims a semantic `PASS`. During review, check for:
-- **Ambiguity:** vague words ("fast", "reliable", "compact", "user-friendly", "low cost").
-- **Atomicity:** one requirement per verifiable behavior or constraint; split combined requirements.
-- **Contradictions:** e.g., ultra-low cost ceiling conflicting with automotive temperature grade and IP68 enclosure.
-- **Completeness:** missing fault modes, startup/brownout behavior, ESD/EMC, or calibration requirements.
-
-Present semantic findings clearly as **observations/proposals** for the human engineer to decide.
+Evaluate requirements against the 9 ISO/IEC/IEEE 29148 quality characteristics (`necessary`, `appropriate`, `unambiguous`, `complete`, `singular`, `feasible`, `verifiable`, `correct`, `conforming`).
+Persist observations using `record_semantic_review` (`outcome: "observed" | "pending"` for agents; only human engineers may record `"approved"` or `"rejected"`). Reviews automatically flag `isStale: true` if the requirement version increases afterward.

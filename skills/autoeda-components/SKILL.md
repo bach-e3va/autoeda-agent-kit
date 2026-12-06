@@ -3,10 +3,10 @@ name: autoeda-components
 description: >-
   Manage electronic parts selection, ActiveBOM/AML alternates, lifecycle/NRND risk,
   electrical/thermal derating, and supplier tracking in AutoEDA via MCP.
-license: UNLICENSED
+license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
-  author: autoeda
+  author: AutoEDA
   version: "1.1.0"
 ---
 

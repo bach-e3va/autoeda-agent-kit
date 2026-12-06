@@ -62,19 +62,19 @@
       "mcpMinVersion": "0.7.0",
       "publishedAt": "2026-12-02",
       "changelog": "1.2.0: soporte de restricciones tipadas en `system_definition.constraints[]` (`targetComponentId`, `targetInstanceId`, `forbiddenPins`, `requiredPins`) para verificación determinista `PIN-015`.",
-      "sha256": "55e970b691ae4fcdca364b6a2ac3bedc8d525cb253178435bb5b9c6b1843e8bb",
+      "sha256": "ccdcf04547fbbac489ca8c958c6010c466961f5b8216fd30cb74c5a1ca383540",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-requirements/SKILL.md",
-          "sha256": "55e970b691ae4fcdca364b6a2ac3bedc8d525cb253178435bb5b9c6b1843e8bb",
-          "bytes": 7206
+          "sha256": "ccdcf04547fbbac489ca8c958c6010c466961f5b8216fd30cb74c5a1ca383540",
+          "bytes": 8533
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-requirements/AGENTS.md",
-          "sha256": "156ac19176236b2d17e5f866a648284496393454fcfd602e7490dcfec0878f19",
-          "bytes": 837
+          "sha256": "1e47a2abd445e9b212e3d92344a077364e116680e21a8acf455319f0d927ec2a",
+          "bytes": 1131
         },
         {
           "path": "manifest.json",
@@ -85,32 +85,32 @@
         {
           "path": "references/fsd-structure.md",
           "url": "skills/autoeda-requirements/references/fsd-structure.md",
-          "sha256": "d7aeae4781266d56225608a811cd2c78707a94991e90b3e332560107ef800016",
-          "bytes": 2789
+          "sha256": "312f3d4347b79911dabd37770346d0193e9f0813246f1c4c647d45761638ffbc",
+          "bytes": 3401
         },
         {
           "path": "references/interview-methodology.md",
           "url": "skills/autoeda-requirements/references/interview-methodology.md",
-          "sha256": "7092d5c4255e1262c31383746b4c3fd5bd7b71c45d8c7982ef04977e29f793cb",
-          "bytes": 1951
+          "sha256": "645939bfbdb1adc48f51a3d9476d4653c471c5a90cf1c3ee30bad2270914aab6",
+          "bytes": 2140
         },
         {
           "path": "references/requirement-writing.md",
           "url": "skills/autoeda-requirements/references/requirement-writing.md",
-          "sha256": "351597090c4b31e8b5241a77e985875277b6a205759fe60994e3c0009f9a358a",
-          "bytes": 1881
+          "sha256": "3d3c726a492f1628da7b9e1fd0af40d21d052703db14e38dcd5cda12c590bcbe",
+          "bytes": 2505
         },
         {
           "path": "references/verification-methods.md",
           "url": "skills/autoeda-requirements/references/verification-methods.md",
-          "sha256": "9356b5ff76d6adfcdf649db964b79da3b1c357bd0b362615903420f061834b1a",
-          "bytes": 1894
+          "sha256": "1dc62d70ba4577028e2cc896f6be8d7ed8e619966fb56094d4d446a6574ee98a",
+          "bytes": 2064
         },
         {
           "path": "references/requirement-quality.md",
           "url": "skills/autoeda-requirements/references/requirement-quality.md",
-          "sha256": "2c0ea6ce7f0b7f2dc98a49a9088f2ddf71bdaadb455d71d53b190549d5b59f52",
-          "bytes": 2059
+          "sha256": "bbe929c5ea44888377acd9340a2aadc14662eb1cbc5e467cb1bbda2ff1f47ba7",
+          "bytes": 2559
         },
         {
           "path": "references/system-models.md",
@@ -121,8 +121,8 @@
         {
           "path": "references/traceability-model.md",
           "url": "skills/autoeda-requirements/references/traceability-model.md",
-          "sha256": "637d9b4920cd5017fb15f14a37ad26efae588e766cbd5620358f7bdeb57f78be",
-          "bytes": 2516
+          "sha256": "d4becdb6584a3c219e9639373b46e066a9ec18976199feffa34734d3a75bc22c",
+          "bytes": 2765
         },
         {
           "path": "references/domains/battery-portable.md",
@@ -177,27 +177,27 @@
         {
           "path": "references/fsd-structure.md",
           "url": "skills/autoeda-requirements/references/fsd-structure.md",
-          "sha256": "d7aeae4781266d56225608a811cd2c78707a94991e90b3e332560107ef800016"
+          "sha256": "312f3d4347b79911dabd37770346d0193e9f0813246f1c4c647d45761638ffbc"
         },
         {
           "path": "references/interview-methodology.md",
           "url": "skills/autoeda-requirements/references/interview-methodology.md",
-          "sha256": "7092d5c4255e1262c31383746b4c3fd5bd7b71c45d8c7982ef04977e29f793cb"
+          "sha256": "645939bfbdb1adc48f51a3d9476d4653c471c5a90cf1c3ee30bad2270914aab6"
         },
         {
           "path": "references/requirement-writing.md",
           "url": "skills/autoeda-requirements/references/requirement-writing.md",
-          "sha256": "351597090c4b31e8b5241a77e985875277b6a205759fe60994e3c0009f9a358a"
+          "sha256": "3d3c726a492f1628da7b9e1fd0af40d21d052703db14e38dcd5cda12c590bcbe"
         },
         {
           "path": "references/verification-methods.md",
           "url": "skills/autoeda-requirements/references/verification-methods.md",
-          "sha256": "9356b5ff76d6adfcdf649db964b79da3b1c357bd0b362615903420f061834b1a"
+          "sha256": "1dc62d70ba4577028e2cc896f6be8d7ed8e619966fb56094d4d446a6574ee98a"
         },
         {
           "path": "references/requirement-quality.md",
           "url": "skills/autoeda-requirements/references/requirement-quality.md",
-          "sha256": "2c0ea6ce7f0b7f2dc98a49a9088f2ddf71bdaadb455d71d53b190549d5b59f52"
+          "sha256": "bbe929c5ea44888377acd9340a2aadc14662eb1cbc5e467cb1bbda2ff1f47ba7"
         },
         {
           "path": "references/system-models.md",
@@ -207,7 +207,7 @@
         {
           "path": "references/traceability-model.md",
           "url": "skills/autoeda-requirements/references/traceability-model.md",
-          "sha256": "637d9b4920cd5017fb15f14a37ad26efae588e766cbd5620358f7bdeb57f78be"
+          "sha256": "d4becdb6584a3c219e9639373b46e066a9ec18976199feffa34734d3a75bc22c"
         },
         {
           "path": "references/domains/battery-portable.md",
@@ -263,13 +263,13 @@
       "mcpMinVersion": "0.7.0",
       "publishedAt": "2026-12-02",
       "changelog": "1.1.0: integración con `validate_project` (`XMOD-001..006`) y modo `detail: summary` por defecto en `get_architecture_overview`.",
-      "sha256": "b9d9f254ad0a72fec36a4cda804a182cc3120948be34bcafea4db27559d7332f",
+      "sha256": "3178f0b53d408ab19996dc1d8beae2fc50ba30e479b885e219fef2dfb84fb96b",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-architecture/SKILL.md",
-          "sha256": "b9d9f254ad0a72fec36a4cda804a182cc3120948be34bcafea4db27559d7332f",
-          "bytes": 2986
+          "sha256": "3178f0b53d408ab19996dc1d8beae2fc50ba30e479b885e219fef2dfb84fb96b",
+          "bytes": 2979
         },
         {
           "path": "AGENTS.md",
@@ -310,13 +310,13 @@
       "mcpMinVersion": "0.7.0",
       "publishedAt": "2026-12-01",
       "changelog": "Initial release of AutoEDA Power Budget & Rails skill for worst-case power tree modeling, thermal derating, sequencing, and PWR-001..PWR-022 validation.",
-      "sha256": "e2fab8a4e1219ccdb063eba72e8a2ff28d2a8e0ebb9a9646fc3460b16ffdd197",
+      "sha256": "7554ddc5e8973c49c66f804b560a900cf6758803b0c31563f2325824a86f7f35",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-power/SKILL.md",
-          "sha256": "e2fab8a4e1219ccdb063eba72e8a2ff28d2a8e0ebb9a9646fc3460b16ffdd197",
-          "bytes": 2480
+          "sha256": "7554ddc5e8973c49c66f804b560a900cf6758803b0c31563f2325824a86f7f35",
+          "bytes": 2473
         },
         {
           "path": "AGENTS.md",
@@ -357,13 +357,13 @@
       "mcpMinVersion": "0.7.0",
       "publishedAt": "2026-12-02",
       "changelog": "1.1.0: uso explícito de `lifecycleStatus` (`active|nrnd|eol|obsolete`), `ratings`, `provenance` y comprobación `get_bom` (`BOM-001..005`).",
-      "sha256": "1f2918364456acf3be78127f83dbbd20c28223f6dd616cb3694f3ffb3ce61da8",
+      "sha256": "7ebccdc2398a2670d4f2ebb704c0fbef60235d218a5dcd16b251bf360da8b889",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-components/SKILL.md",
-          "sha256": "1f2918364456acf3be78127f83dbbd20c28223f6dd616cb3694f3ffb3ce61da8",
-          "bytes": 2673
+          "sha256": "7ebccdc2398a2670d4f2ebb704c0fbef60235d218a5dcd16b251bf360da8b889",
+          "bytes": 2666
         },
         {
           "path": "AGENTS.md",
@@ -451,13 +451,13 @@
       "mcpMinVersion": "0.7.0",
       "publishedAt": "2026-12-02",
       "changelog": "1.1.0: integra `validate_project` (`XMOD-001..006`, `RSK-001..004`, `suspectRelations`, `stalePinsSummary`), `get_bom` y `render_design_package` en puertas de revisión independientes.",
-      "sha256": "2f5e4721a2173cba8cb6a790b55662cfb1fe705f3f1f60da46a05614029babee",
+      "sha256": "0568e8191501d9c403cde6e4d9bc473d1eeb37ca8d3abb9cf00b49c2dbcde148",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-review/SKILL.md",
-          "sha256": "2f5e4721a2173cba8cb6a790b55662cfb1fe705f3f1f60da46a05614029babee",
-          "bytes": 3504
+          "sha256": "0568e8191501d9c403cde6e4d9bc473d1eeb37ca8d3abb9cf00b49c2dbcde148",
+          "bytes": 3497
         },
         {
           "path": "AGENTS.md",

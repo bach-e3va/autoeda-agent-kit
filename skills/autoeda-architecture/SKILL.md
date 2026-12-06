@@ -4,10 +4,10 @@ description: >-
   Design, inspect, and validate electronics system architecture, functional blocks,
   ports, buses/ICD, voltage-domain level shifting, and ERC checks (ARC-001..ARC-013)
   in AutoEDA via MCP.
-license: UNLICENSED
+license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
-  author: autoeda
+  author: AutoEDA
   version: "1.1.0"
 ---
 

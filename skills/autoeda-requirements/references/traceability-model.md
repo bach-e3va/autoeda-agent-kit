@@ -18,16 +18,21 @@ architecture    component          power_source/rail/load   verification / power
    └──────────────┴───────────────────┴──► BOM / Pinout / Render FSD (`render_fsd`)
 ```
 
-## 2. Reglas por enlace MCP
+## 2. Reglas de enlaces tipados y cobertura real (`get_requirements_traceability`)
 
-1. **Descomposición de requisitos:** usar `data.parentId` para jerarquía (`user_need -> system -> subsystem`) y `create_relation` (`derived_from`, `depends_on`, `related_to`).
-2. **Arquitectura que realiza requisitos:** vincular cada bloque (`block`), interfaz (`connection`) o bus clave con `create_relation({ fromEntityId: archEntityId, toEntityId: requirementId, relationType: 'implements' })`.
-3. **Componentes en bloques:** asignar `data.blockId` en cada `component` / `group` (sin duplicar con relaciones artificiales) y usar `implements` hacia requisitos específicos de componente (p. ej. exactitud de referencia o aislamiento).
-4. **Alimentación validada:** los elementos de `power` crean o mantienen relaciones `validates` contra requisitos eléctricos o de autonomía; consultar con `get_power_budget`.
-5. **Documentación y verificación:** `render_fsd` consume el modelo canónico de D1. Un requisito pasa a `verification.status = 'passed'` únicamente cuando existe plan, resultado numérico/documental y referencia a la evidencia.
+1. **Descomposición jerárquica:** usar `data.parentId` para jerarquía (`stakeholder_need -> stakeholder_requirement -> system -> subsystem`) y `create_relation` con `derived_from` (origen derivado -> destino padre) o `supersedes` (sin ciclos).
+2. **Asignación e implementación:**
+   - `allocates`: requisito origen -> bloque/componente/alimentación/pinout destino (cuenta para etapa `allocated`).
+   - `implements`: elemento de diseño origen -> requisito destino (cuenta para etapa `implemented`).
+3. **Verificación y validación:**
+   - `verifies`: análisis/power/pinout/componente -> requisito destino.
+   - `validates`: elemento o validación -> requisito/`system_definition` destino.
+   - `related_to`: referencia informativa **excluida** de la cobertura real.
+4. **Enlaces sospechosos y revisión:** si cambia cualquiera de los dos extremos tras `createdAt`/`reviewedAt`, la relación se marca `suspect: true` hasta que un humano la revise.
+5. **Contratos CAD y Firmware externos:** usar `get_cad_firmware_requirements_context`, `link_external_requirement_artifact` (`kicad`, `easyeda`, `esp_idf`, `generic`) y `notify_external_artifact_change` (marca vínculos externos como `needs_revalidation` sin sobrescribir requisitos).
 
 ## 3. Qué evitar
 
-- No crear relaciones circulares ni autorreferencias.
-- No apuntar `implements` desde un elemento `Obsoleto`.
-- No mantener tablas de cobertura "a mano" dentro de descripciones: consultar `list_relations`, `check_fsd_readiness`, `get_architecture_overview` y `get_power_budget`.
+- No crear relaciones circulares en `derived_from` o `supersedes` ni autorreferencias.
+- No usar `related_to` para simular cobertura real de diseño o verificación.
+- No duplicar requisitos dentro de módulos CAD o Firmware: enlazar mediante `requirementId` y contratos externos.

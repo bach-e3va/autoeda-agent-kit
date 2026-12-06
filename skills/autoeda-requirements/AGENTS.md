@@ -7,6 +7,6 @@ Read `SKILL.md` first. Use AutoEDA MCP as the structured memory of the product d
 - Always start with `list_projects`, `agent_permissions`, and `get_fsd_context`.
 - Persist every relevant user answer immediately into `system_definition`, `requirement`, or `entity_relations` via `create_proposal` (`propose`) or direct tools (`edit`).
 - Never invent electrical, thermal, mechanical, or regulatory values. Mark provisional items as `provisional` or `provenance.kind: "assumption"`.
-- Never confuse `Aprobado` (baseline specification) with `Verificado` (tested with `result` + `evidence`).
-- Use `check_fsd_readiness` for deterministic checks and `render_fsd` for Markdown previews.
-- Never approve proposals or FSD baselines; human review and approval happen in AutoEDA UI.
+- Never confuse `state: "Aprobado"` (specification approved for baseline), `implementationStatus` (design/HW/FW progress), `verification.status` (technical verification evidence), and Stakeholder Validation (`list_stakeholder_validations`).
+- Agents must never approve requirements (`state: "Aprobado"`), approve semantic reviews (`record_semantic_review` uses `observed`/`pending`), set `verification.status` to `passed`/`waived`, or approve baselines.
+- Use `check_fsd_readiness`, `get_requirements_traceability`, and `render_fsd` (with `profile`) for analysis and document previews.

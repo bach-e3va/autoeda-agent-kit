@@ -2,14 +2,13 @@
 
 ## 1. Never Confuse Approval with Verification
 
-- **Specification approval (`state: "Aprobado"`):** Human stakeholders agreed the requirement belongs in the FSD baseline. Requires `justification` and `acceptance`. Does **not** mean the hardware exists or passed testing.
-- **Implementation (`implementationStatus`):** `not_started` -> `in_progress` -> `implemented` (design/architecture/firmware work completed).
-- **Verification (`verification`):**
-  - `status`: `unverified` -> `planned` -> `passed` | `failed` | `waived`
-  - `plan`: Procedure or test setup description.
-  - `result`: Measured or analyzed outcome.
-  - `evidence`: Traceable report ID, lab log, simulation file, or AutoEDA Power check reference.
-  - Setting `verification.status = "passed"` requires `verificationMethod`, `verification.result`, and `verification.evidence`.
+- **Specification approval (`state: "Aprobado"`):** Human stakeholders agreed the requirement belongs in the baseline. Allowed lifecycle states: `Borrador -> Pendiente -> En revisión -> Aprobado | Rechazado -> Obsoleto` (agents can propose/draft, never approve).
+- **Implementation (`implementationStatus`):** `not_started` -> `in_progress` -> `implemented` (design/architecture/CAD/firmware work completed).
+- **Technical Verification (`verification` + formal records `list_requirement_verifications`):**
+  - `status`: `unverified` -> `planned` -> `in_progress` -> `passed` | `failed` | `waived`
+  - `plan` / `procedure`, `criteriaLimit`, `measuredValue` / `result`, and traceable `evidence` (or `waiverJustification` if `waived`).
+  - Only human engineers can mark verification `passed` or `waived`.
+- **Stakeholder Validation (`list_stakeholder_validations`):** Decoupled confirmation by stakeholders that the specification satisfies intended operational use.
 
 ## 2. Four Standard Verification Methods (`verificationMethod`)
 

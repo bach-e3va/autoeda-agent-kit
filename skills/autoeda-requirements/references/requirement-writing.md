@@ -7,9 +7,10 @@ Use ISO/IEC/IEEE 29148 and INCOSE practices as methodological references (withou
 Never collapse these into a single free-text category:
 
 1. **`level`**
-   - `user_need`: Stakeholder or operational need (why the product exists).
-   - `system`: Product-level verifiable requirement.
-   - `subsystem`: Allocated requirement for a specific module or block.
+   - `stakeholder_need`: Stakeholder or operational need (why the product exists / StRS input).
+   - `stakeholder_requirement`: Formalized stakeholder requirement validated with users/customers.
+   - `system`: Product-level verifiable requirement (SyRS core).
+   - `subsystem`: Allocated requirement for a specific module, hardware block, or firmware component.
 2. **`nature`**
    - `functional`, `performance`, `interface`, `electrical`, `environmental`, `mechanical`, `safety`, `regulatory`, `constraint`.
 3. **`discipline`**
@@ -26,8 +27,9 @@ Always populate `provenance`:
 - `standard`: From a normative document (`reference` required, plus `issuer`/`section` when known).
 - `assumption`: Provisional engineering assumption (`confirmed` must NOT be `true`). Convert to `user`/`derived`/`technical_doc`/`standard` once confirmed.
 
-## Quantitative `spec`
+## Quantitative `specs[]` (Multi-Condition Support)
 
-When a requirement imposes a numerical bound, use `spec` with canonical units:
-- `duration` (`h`), `current` (`A`), `power` (`W`), `voltage` (`V`), `temperature` (`C`), `frequency` (`Hz`), `mass` (`g`), `length` (`mm`), `time` (`s`), `cost` (`USD`), `rf_power` (`dBm`), `resistance` (`Ohm`), `humidity` (`%RH`).
+When a requirement imposes one or more numerical bounds (e.g. operating temperature, storage temperature, charging thermal window), store each independent condition in `specs[]` (`{ id, label, condition, quantity, unit, operator, limit|min|max, target }`) rather than conflating distinct conditions in a single `spec`:
+- Canonical quantities/units: `duration` (`h`), `current` (`A`), `power` (`W`), `voltage` (`V`), `temperature` (`C`), `frequency` (`Hz`), `mass` (`g`), `length` (`mm`), `time` (`s`), `cost` (`USD`), `rf_power` (`dBm`), `resistance` (`Ohm`), `humidity` (`%RH`), `resolution` (`bit`), `data_rate` (`bps`).
 - Operators: `lte`, `gte`, or `range` (`min` + `max`), plus optional `target`.
+- For backwards compatibility with single-limit Power budgets, `spec` continues to work for single-condition requirements.

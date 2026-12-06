@@ -4,10 +4,10 @@ description: >-
   Model, analyze, and audit power trees, sources, regulators, load profiles,
   efficiency/thermal dissipation, power sequencing, and deterministic PWR-001..PWR-022
   checks in AutoEDA via MCP.
-license: UNLICENSED
+license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
-  author: autoeda
+  author: AutoEDA
   version: "1.0.0"
 ---
 

@@ -44,25 +44,27 @@ After **every relevant user answer**, run this loop before moving on:
 
 - **`system_definition`** (unique per project): define product scope, environment, operating modes, external electrical/mechanical/communications interfaces, constraints (`constraints[]` optionally supports `targetComponentId`, `targetInstanceId`, `forbiddenPins`, `requiredPins` for deterministic `PIN-015` validation), assumptions, and open questions. See [references/system-models.md](references/system-models.md) for electronics modeling patterns (never impose L0/L1/L2 firmware layers onto hardware blocks).
 - **`requirement`** (3D taxonomy + lifecycle):
-  - `level`: `user_need | system | subsystem`
+  - `level`: `stakeholder_need | stakeholder_requirement | system | subsystem`
   - `nature`: `functional | performance | interface | electrical | environmental | mechanical | safety | regulatory | constraint`
   - `discipline`: `system | hardware | firmware | power | mechanical | rf | manufacturing`
-  - Always attach explicit `provenance` (`user`, `derived`, `technical_doc`, `standard`, `assumption`) and choose an exact `verificationMethod` (`analysis`, `test`, `inspection`, or `demonstration` — never use unsupported values such as `simulation` or `review`; do not force physical lab tests when an `analysis` or `inspection` suffices).
-- **Lifecycle separation:** `state` (specification approval) != `implementationStatus` (design progress) != `verification.status` (evidence proof).
-- **Traceability graph:** follow [references/traceability-model.md](references/traceability-model.md) using AutoEDA relations rather than manual spreadsheet flags.
+  - `state` (baseline lifecycle): `Borrador | Pendiente | En revisión | Aprobado | Rechazado | Obsoleto` (never set `Aprobado` as an agent)
+  - Always attach explicit `provenance` (`user`, `derived`, `technical_doc`, `standard`, `assumption`), measurable `acceptance`, and exact `verificationMethod` (`analysis`, `test`, `inspection`, or `demonstration` — never use unsupported values such as `simulation` or `review`; do not force physical lab tests when an `analysis` or `inspection` suffices).
+  - Use multi-condition `specs[]` (with `label`, `condition`, canonical unit) whenever a requirement defines several quantitative bounds (e.g., operating temp, storage temp, charging window).
+- **Lifecycle separation:** `state` (specification approval) != `implementationStatus` (`not_started | in_progress | implemented`) != `verification.status` (`unverified | planned | in_progress | passed | failed | waived`; agents cannot set `passed` or `waived`) != **Stakeholder Validation** (`list_stakeholder_validations`).
+- **Traceability graph:** follow [references/traceability-model.md](references/traceability-model.md) using typed directional relations (`derived_from`, `allocates`, `implements`, `verifies`, `validates`, `supersedes`, `depends_on`, `related_to`) and CAD/Firmware integration tools (`get_requirements_traceability`, `get_cad_firmware_requirements_context`, `link_external_requirement_artifact`, `notify_external_artifact_change`). `related_to` is purely informative and does NOT count toward coverage.
 - **Domain Packs (optional, on-demand):** load only matching packs under `references/domains/` to surface domain edge cases, safety margins, and verification checklists during the interview. **Never inject requirements or architecture decisions from a domain pack without explicit user confirmation.**
 
 ## 4. Deterministic Quality Gate & Semantic Review
 
-1. Run `check_fsd_readiness({ projectId })` to inspect backend deterministic checks `REQ-Q001..REQ-Q014` and activity readiness.
-2. Remediate structural errors (missing purpose/scope, blocking questions, missing acceptance criteria/verification methods, vague units, orphans).
-3. Perform **semantic review** (`manualChecks`): split compound "shall" statements, challenge ambiguous adjectives ("low power", "fast", "robust"), and flag physical contradictions across requirements, environment, and constraints.
+1. Run `check_fsd_readiness({ projectId })` to inspect backend deterministic checks `REQ-Q001..REQ-Q018`, semantic summary, validation/verification summary, and activity readiness.
+2. Remediate structural errors (missing purpose/scope, blocking questions, missing acceptance criteria/verification methods, vague units, orphans, unconfirmed assumptions in approved requirements).
+3. Perform **semantic review** (`manualChecks`) evaluating ISO/IEC/IEEE 29148 quality characteristics (`necessary`, `appropriate`, `unambiguous`, `complete`, `singular`, `feasible`, `verifiable`, `correct`, `conforming`) and persist observations with `record_semantic_review` (`outcome: "observed" | "pending"` only — human engineers decide `approved`/`rejected`).
 4. Distinguish clearly between deterministic backend `PASS/BLOCKED` findings and your semantic observations.
 
-## 5. FSD Rendering & Baseline Hand-off
+## 5. Multi-Profile Rendering & Baseline Hand-off
 
-- Use `render_fsd({ projectId })` to preview the deterministic 16-section FSD Markdown (`BORRADOR` or frozen `baselineId`/`versionLabel`). Never treat Markdown as primary storage.
-- When `check_fsd_readiness` reports zero blocking errors, hand off to the user for human approval in AutoEDA (`Requisitos -> Baselines`).
+- Use `render_fsd({ projectId, profile, baselineId })` (`profile`: `syrs | strs | subsystem | hardware | firmware`, template `autoeda-syrs-1.0`) to preview structured HTML & Markdown (`BORRADOR` or frozen `baselineId`/`versionLabel`). Never treat Markdown/HTML as primary storage.
+- Strict baseline policy blocks approval when active requirements are not `Aprobado` unless an explicit human exception reason is recorded. Hand off to the user for human approval in AutoEDA (`Requisitos -> Baselines`).
 
 ## Reference Library
 

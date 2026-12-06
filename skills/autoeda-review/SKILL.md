@@ -4,10 +4,10 @@ description: >-
   Conduct independent engineering gate reviews across AutoEDA modules: combine
   deterministic checks (REQ-Q*, ARC-*, PWR-*) with cross-module semantic audits,
   classified findings, comments, and task suggestions without self-approving.
-license: UNLICENSED
+license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
-  author: autoeda
+  author: AutoEDA
   version: "1.1.0"
 ---
 
