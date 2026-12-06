@@ -4,6 +4,7 @@ Distribución oficial, instalador y catálogo versionado de **Agent Skills** y c
 
 - **Aplicación web:** https://autoeda.pages.dev
 - **Página de instalación MCP:** https://autoeda.pages.dev/mcp
+- **Guía y autorización del Integration Bridge:** https://autoeda.pages.dev/bridge
 - **Servidor MCP remoto oficial:** `https://autoeda-api.bachencode2.workers.dev/mcp`
 - **Protocolo y transporte:** MCP `2026-07-28` · Streamable HTTP · OAuth 2.1 con PKCE (`S256`), Client ID Metadata Documents (CIMD) y Dynamic Client Registration (DCR)
 - **Versión del Agent Kit:** `1.2.0`
@@ -31,10 +32,15 @@ Usa el repositorio https://github.com/bach-e3va/autoeda-agent-kit para instalar 
    - **`autoeda-power` (`1.0.0`)**: árboles de alimentación, fuentes, reguladores, perfiles de carga, eficiencia/disipación térmica, secuenciación y comprobaciones `PWR-001..PWR-022`.
    - **`autoeda-components` (`1.1.0`)**: catálogo electrónico, ActiveBOM/AML, ciclo de vida/NRND, derating eléctrico/térmico y proveedores.
    - **`autoeda-pin-assignment` (`1.1.0`)**: investigación de pines en datasheets oficiales, instancias físicas, señales, matriz de pines (`PIN-001..PIN-018`) y sincronización CAD (KiCad / EasyEDA).
-   - **`autoeda-review` (`1.1.0`)**: revisiones independientes de compuerta inter-módulo (requisitos, arquitectura, alimentación, componentes, pinout, riesgos y documentación).
+   - **`autoeda-cad` (`1.1.0`)**: hojas esquemáticas, símbolos con UID persistente (`AutoEDA_InstanceId`), redes, especificaciones PCB, reglas `CAD-001..CAD-015` y reportes ERC/DRC externos.
+   - **`autoeda-firmware` (`1.1.0`)**: arquitectura de firmware embebido, contratos HW-FW (`autoeda_board_pins.h`), parsers ESP-IDF, reglas `FW-001..FW-016` y registro de build runs.
+   - **`autoeda-review` (`1.1.0`)**: revisiones independientes de compuerta inter-módulo (requisitos, arquitectura, alimentación, componentes, pinout, riesgos, CAD, firmware y documentación).
 2. **Conexión al servidor MCP remoto (`https://autoeda-api.bachencode2.workers.dev/mcp`):**
-   - **42 herramientas MCP** oficiales de AutoEDA (protocolo `2026-07-28`, `@modelcontextprotocol/server`, salidas estructuradas con `outputSchema` y paginación/resúmenes) sobre Cloudflare Workers + D1.
+   - **66 herramientas MCP** oficiales de AutoEDA (protocolo `2026-07-28`, `@modelcontextprotocol/server`, salidas estructuradas con `outputSchema` y paginación/resúmenes) sobre Cloudflare Workers + D1.
    - **No** instala ni ejecuta ningún servidor MCP local ni da acceso directo a la base de datos.
+3. **AutoEDA Integration Bridge local ([`bridge/README.md`](./bridge/README.md)):**
+   - Ejecutable autocontenido en [`bridge/autoeda-bridge.mjs`](./bridge/autoeda-bridge.mjs) (requiere únicamente **Node.js ≥ 22**, sin `npm install`) para conectar carpetas locales de **KiCad** (`kicad-cli`), la extensión WebSocket de **EasyEDA Pro** y proyectos locales de **ESP-IDF** sin sobrescribir archivos modificados manualmente (`409 LOCAL_DIRTY`).
+   - Guía y autorización de sesión revocable en https://autoeda.pages.dev/bridge.
 
 ---
 
@@ -93,10 +99,25 @@ Si eres un agente ejecutando la instalación, sigue exactamente este orden (ver 
      - `agent_permissions`
      - `list_tasks` (`onlyMine: true`)
      - `get_fsd_context` / `check_fsd_readiness` (si hay proyecto autorizado para definición de producto)
-8. **Confirma qué Skills están disponibles:** comprueba que los 7 Skills oficiales (`autoeda-mcp`, `autoeda-requirements`, `autoeda-architecture`, `autoeda-power`, `autoeda-components`, `autoeda-pin-assignment`, `autoeda-review`) y sus archivos `references/` son legibles en la ruta del cliente.
+8. **Confirma qué Skills están disponibles:** comprueba que los 9 Skills oficiales (`autoeda-mcp`, `autoeda-requirements`, `autoeda-architecture`, `autoeda-power`, `autoeda-components`, `autoeda-pin-assignment`, `autoeda-cad`, `autoeda-firmware`, `autoeda-review`) y sus archivos `references/` son legibles en la ruta del cliente.
 9. **Informa al usuario el resultado real:** enumera únicamente lo verificado, el proyecto/permiso autorizado y cualquier acción pendiente del usuario.
 
 > **Nota crítica:** Instalar AutoEDA **no** otorga permiso para modificar proyectos. No modifiques entidades, tareas ni permisos de proyecto por iniciativa propia durante la instalación.
+
+---
+
+## AutoEDA Integration Bridge local (KiCad, EasyEDA Pro y ESP-IDF)
+
+Si además del agente MCP deseas sincronizar archivos directamente desde tu estación de trabajo (KiCad local con `kicad-cli`, extensión de EasyEDA Pro por WebSocket `127.0.0.1` o metadatos/GPIO de un proyecto ESP-IDF), usa el ejecutable incluido en `bridge/autoeda-bridge.mjs`:
+
+```bash
+node bridge/autoeda-bridge.mjs login
+node bridge/autoeda-bridge.mjs link --project <PROJECT_ID> --domain cad --tool kicad --dir ./hardware
+node bridge/autoeda-bridge.mjs export --dir ./hardware
+node bridge/autoeda-bridge.mjs sync --dir ./hardware
+```
+
+Consulta la documentación completa en [`bridge/README.md`](./bridge/README.md) y autoriza tu estación desde [`https://autoeda.pages.dev/bridge`](https://autoeda.pages.dev/bridge).
 
 ---
 

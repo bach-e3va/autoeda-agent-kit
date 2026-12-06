@@ -3,6 +3,12 @@
 Todos los cambios notables de **AutoEDA Agent Kit** se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Added
+- Incorporación del ejecutable autocontenido **AutoEDA Integration Bridge** (`bridge/autoeda-bridge.mjs` y `bridge/README.md`) sincronizado desde AutoEDA `v1.5.0` para conectar KiCad, EasyEDA Pro y ESP-IDF locales sin dependencias externas.
+- Catálogo sincronizado a **9 Skills oficiales** (sumando `autoeda-cad` `1.1.0` y `autoeda-firmware` `1.1.0`) y **66 herramientas MCP** en `README.md`.
+
 ## [1.2.0] - 2026-12-02
 
 ### Changed
