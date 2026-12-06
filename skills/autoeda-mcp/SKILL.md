@@ -35,7 +35,9 @@ Load the specialized skill that matches the engineering task (distributed togeth
 - **`autoeda-power`** — Power trees (`power_source`, `power_rail`, `power_load`), operating modes, autonomy/thermal calculations, requirement validations, and `PWR-001..PWR-022` checks.
 - **`autoeda-components`** — Commercial part curation (`mpn`, `variant`, `lifecycleStatus`, `ratings`, `provenance`, MPN/LCSC/datasheet verification), `get_bom`, block assignment, and ActiveBOM AML alternative groups.
 - **`autoeda-pin-assignment`** — Pinout profiles (`list_pin_profile_library`, `import_vendor_pin_profile`), physical instances (`component_instance`), signal mapping, deterministic `PIN-001..PIN-018` validation (`evaluate_pin_matrix`), and 3-way KiCad/EasyEDA sync (`CAD-PASSIVE-001..004` passive audit).
-- **`autoeda-review`** — Independent cross-module gate audit (`validate_project` covering `XMOD-001..XMOD-006`, FMEA `risk` `RSK-001..RSK-004`, suspect links, stale pins, and `render_design_package` deliverable compilation) before human baseline or proposal sign-off.
+- **`autoeda-cad`** — Schematic sheets, symbols, nets, and PCB metadata organization, deterministic `CAD-001..CAD-010` validation, KiCad/EasyEDA 3-way exchange (`export_project_cad`, `import_project_cad_diff`), and external ERC/DRC report tracking (`import_cad_validation_report`).
+- **`autoeda-firmware`** — Embedded firmware architecture (`fw_component`, drivers linked to Pinout, `fw_interface`, `fw_task`, `fw_state_machine`, `fw_test_case`), deterministic `FW-001..FW-012` checks, ESP-IDF `CMakeLists.txt` / `idf_component.yml` / `sdkconfig` parsing (`import_espidf_artifact`), and external build/test run evidence (`record_firmware_build_run`).
+- **`autoeda-review`** — Independent cross-module gate audit (`validate_project` covering `XMOD-001..XMOD-014`, FMEA `risk` `RSK-001..RSK-004`, suspect links, stale pins, and `render_design_package` deliverable compilation) before human baseline or proposal sign-off.
 
 ## Mandatory Agent Workflow
 

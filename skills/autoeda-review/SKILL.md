@@ -19,11 +19,12 @@ Perform structured, independent design reviews and pre-baseline gate checks in A
 
 1. Call `list_projects` and `agent_permissions` first.
 2. Run all deterministic read checks before forming conclusions:
-   - `validate_project` (unified cross-module audit covering `REQ-Q*`, `ARC-*`, `COMP-*`, `BOM-*`, `PWR-*`, `PIN-*`, `RSK-001..RSK-004`, `XMOD-001..XMOD-006`, `suspectRelations`, `stalePinsSummary`, and `notEvaluableChecks`; defaults to bounded `detail: "summary"` and supports `module`, `severity`, `limit`, and `detail: "full"`)
+   - `validate_project` (unified cross-module audit covering `REQ-Q*`, `ARC-*`, `COMP-*`, `BOM-*`, `PWR-*`, `PIN-*`, `CAD-*`, `FW-*`, `RSK-001..RSK-004`, `XMOD-001..XMOD-014`, `suspectRelations`, `stalePinsSummary`, and `notEvaluableChecks`; defaults to bounded `detail: "summary"` and supports `module`, `severity`, `limit`, and `detail: "full"`)
    - `get_fsd_context` and `check_fsd_readiness`
    - `get_architecture_overview`
    - `get_power_budget` and `get_bom`
    - `get_pinout_context` / `evaluate_pin_matrix`
+   - `get_cad_context` and `get_firmware_context`
    - `render_design_package` (preview consolidated Design Package across all active modules)
    - `list_entities` (`component`, `risk`), `list_relations` (check `suspect: true` or `onlySuspect: true`), and `list_proposals`
 3. Inspect existing discussions via `list_comments` and open work items via `list_tasks`.
@@ -31,11 +32,12 @@ Perform structured, independent design reviews and pre-baseline gate checks in A
 ## 2. Two-Layer Gate Model
 
 1. **Layer A — Deterministic Backend Checks (Facts):**
-   - `XMOD-001..XMOD-006`, `RSK-001..RSK-004`, suspect relations & stale pins via `validate_project`
+   - `XMOD-001..XMOD-014`, `RSK-001..RSK-004`, suspect relations & stale pins via `validate_project`
    - `REQ-Q001..REQ-Q014` via `check_fsd_readiness`
    - `ARC-001..ARC-013` via `get_architecture_overview`
    - `PWR-001..PWR-022` via `get_power_budget` and `BOM-001..BOM-005` via `get_bom`
    - `PIN-001..PIN-018` via `evaluate_pin_matrix` and `CAD-PASSIVE-001..004` via `import_cad_pinout_diff`
+   - `CAD-001..CAD-010` via `get_cad_context` and `FW-001..FW-012` via `get_firmware_context`
 2. **Layer B — Independent Semantic Engineering Audit (Judgment):**
    Verify cross-module consistency that deterministic checks cannot infer alone (see [Gate Checks & Severity Criteria](references/gate-checks.md)):
    - Do power rails and worst-case autonomy satisfy `REQ-*` battery/thermal/environment limits?

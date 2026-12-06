@@ -1,7 +1,7 @@
 {
   "version": 2,
   "kitVersion": "1.2.0",
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-06",
   "repositoryUrl": "https://github.com/bach-e3va/autoeda-agent-kit",
   "releaseTag": "v1.2.0",
   "mcp": {
@@ -27,13 +27,13 @@
       "mcpMinVersion": "0.7.0",
       "publishedAt": "2026-12-02",
       "changelog": "Actualización a MCP 2026-07-28 sin sesiones, OAuth 2.1 con CIMD + DCR, 42 herramientas tipadas (structuredContent/outputSchema) y cobertura completa de los 7 skills oficiales.",
-      "sha256": "a30e36492c26713d61860948e5e7db7768f45c4458c999139230352e58b137eb",
+      "sha256": "95a643d58cdba93a3f900b9469d080bd286dc5e9f0b2b1c71410de7e3a09cae4",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-mcp/SKILL.md",
-          "sha256": "a30e36492c26713d61860948e5e7db7768f45c4458c999139230352e58b137eb",
-          "bytes": 9973
+          "sha256": "95a643d58cdba93a3f900b9469d080bd286dc5e9f0b2b1c71410de7e3a09cae4",
+          "bytes": 10628
         },
         {
           "path": "AGENTS.md",
@@ -451,13 +451,13 @@
       "mcpMinVersion": "0.7.0",
       "publishedAt": "2026-12-02",
       "changelog": "1.1.0: integra `validate_project` (`XMOD-001..006`, `RSK-001..004`, `suspectRelations`, `stalePinsSummary`), `get_bom` y `render_design_package` en puertas de revisión independientes.",
-      "sha256": "0568e8191501d9c403cde6e4d9bc473d1eeb37ca8d3abb9cf00b49c2dbcde148",
+      "sha256": "38a6f3a37ca6fcd31133122cc3bc80d32d2a1046c39b317e9212c0ef6d9056c5",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-review/SKILL.md",
-          "sha256": "0568e8191501d9c403cde6e4d9bc473d1eeb37ca8d3abb9cf00b49c2dbcde148",
-          "bytes": 3497
+          "sha256": "38a6f3a37ca6fcd31133122cc3bc80d32d2a1046c39b317e9212c0ef6d9056c5",
+          "bytes": 3658
         },
         {
           "path": "AGENTS.md",
@@ -485,6 +485,76 @@
           "sha256": "a8f0237d67803b3af7c4bab7fef8f0d2a86d736a998a1c90792fea8df943c25a"
         }
       ]
+    },
+    {
+      "id": "autoeda-cad",
+      "name": "autoeda-cad",
+      "displayName": "AutoEDA CAD Integration (KiCad & EasyEDA)",
+      "version": "1.0.0",
+      "description": "Organize schematic sheets, symbols, nets, and PCB specs; run deterministic CAD validation (CAD-001..CAD-010); export/import 3-way diffs for KiCad and EasyEDA; and import external ERC/DRC reports into AutoEDA via MCP.",
+      "skillPath": "skills/autoeda-cad/SKILL.md",
+      "manifestPath": "skills/autoeda-cad/manifest.json",
+      "agentGuidePath": "skills/autoeda-cad/AGENTS.md",
+      "mcpMinVersion": "0.7.0",
+      "publishedAt": "2026-12-06",
+      "changelog": "1.0.0: módulo CAD inicial con reglas deterministas CAD-001..CAD-010, intercambio KiCad/EasyEDA e importación auditable de reportes ERC/DRC externos.",
+      "sha256": "e8586bb05626fb2a3f28845b69374810a75fed6b8835cefca9ddde6aabb6f96d",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "url": "skills/autoeda-cad/SKILL.md",
+          "sha256": "e8586bb05626fb2a3f28845b69374810a75fed6b8835cefca9ddde6aabb6f96d",
+          "bytes": 2794
+        },
+        {
+          "path": "AGENTS.md",
+          "url": "skills/autoeda-cad/AGENTS.md",
+          "sha256": "5bec25d63db9477a0ee74ae7a5d0d5772026e3682eb9cb4a02cf50729f917a1c",
+          "bytes": 545
+        },
+        {
+          "path": "manifest.json",
+          "url": "skills/autoeda-cad/manifest.json",
+          "sha256": "852f86a5b1e7c6ac7827a5ae2f07b975467c06b7f5b6c4cec4f8570066093f10",
+          "bytes": 727
+        }
+      ],
+      "references": []
+    },
+    {
+      "id": "autoeda-firmware",
+      "name": "autoeda-firmware",
+      "displayName": "AutoEDA Firmware & ESP-IDF Architecture",
+      "version": "1.0.0",
+      "description": "Model embedded firmware architecture (components, drivers, interfaces, RTOS/bare-metal tasks, hierarchical FSMs, and HIL/unit test cases), run FW-001..FW-012 checks, parse ESP-IDF manifests/configs, and record external build runs via AutoEDA MCP.",
+      "skillPath": "skills/autoeda-firmware/SKILL.md",
+      "manifestPath": "skills/autoeda-firmware/manifest.json",
+      "agentGuidePath": "skills/autoeda-firmware/AGENTS.md",
+      "mcpMinVersion": "0.7.0",
+      "publishedAt": "2026-12-06",
+      "changelog": "1.0.0: módulo Firmware inicial con reglas deterministas FW-001..FW-012, análisis ESP-IDF e integración con Pinout, Power y Requisitos.",
+      "sha256": "aaa6622f59e6673074325bf1b29f98907a8bb91bb67ee3d512a18133780763b1",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "url": "skills/autoeda-firmware/SKILL.md",
+          "sha256": "aaa6622f59e6673074325bf1b29f98907a8bb91bb67ee3d512a18133780763b1",
+          "bytes": 2928
+        },
+        {
+          "path": "AGENTS.md",
+          "url": "skills/autoeda-firmware/AGENTS.md",
+          "sha256": "4606791a3fc7ac590e2f8ba1310b8f9d3332502aa0f4a55d6f266f9c33ece605",
+          "bytes": 534
+        },
+        {
+          "path": "manifest.json",
+          "url": "skills/autoeda-firmware/manifest.json",
+          "sha256": "43529717ac1b798db44629ee9e87c1a4b4eecea1ea73a8577cb602a2dcc876b9",
+          "bytes": 752
+        }
+      ],
+      "references": []
     }
   ]
 }

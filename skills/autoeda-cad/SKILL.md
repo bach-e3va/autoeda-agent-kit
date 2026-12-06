@@ -1,0 +1,36 @@
+---
+name: autoeda-cad
+description: >-
+  Organize schematic sheets, symbols, nets, and PCB specs; run deterministic CAD
+  validation (CAD-001..CAD-010); export/import 3-way diffs for KiCad and EasyEDA;
+  and import external ERC/DRC reports into AutoEDA via MCP.
+license: MIT
+compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
+metadata:
+  author: AutoEDA
+  version: "1.0.0"
+---
+
+# AutoEDA CAD Integration & Governance
+
+Organize schematic and PCB metadata, maintain 3-way synchronization with KiCad 9 and EasyEDA Pro, and execute deterministic cross-checks (`CAD-001..CAD-010`, `XMOD-009..XMOD-011`) against Components, Pinout, Architecture, and Power.
+
+## 1. Mandatory Startup Sequence
+
+1. Run `list_projects` and `agent_permissions` to verify project authorization (`read`, `propose`, or `edit`).
+2. Load CAD state with `get_cad_context` (`detail: "summary"` by default, or `"full"` when inspecting entities, ERC/DRC findings, and sync logs).
+3. Cross-check against upstream sources of truth (`get_pinout_context`, `get_architecture_overview`, `get_power_budget`, `list_entities` for `component`).
+
+## 2. Core Workflow
+
+1. **Maintain Structural CAD Entities:** Propose `cad` entities (`cad_schematic_sheet`, `cad_symbol_instance`, `cad_net`, `cad_pcb_spec`) through `create_proposal` (`propose`) or `patch_entity` (`edit`). Always map symbols to `componentId`/`instanceId` and nets to `signalId`/`interfaceId`/`railId`.
+2. **Export Canonical CAD Artifacts:** Run `export_project_cad` (`cadTool: "kicad" | "easyeda"`) to generate deterministic `.net` or `.enet.json` + EasyEDA Pro extension scripts with canonical hashes.
+3. **Import & Diff 3-Way CAD Changes:** Pass modified netlists to `import_project_cad_diff` (`createProposal: true` by default for agents) so discrepant symbols, footprints, or nets become human-reviewable proposals without overwriting AutoEDA decisions silently.
+4. **Import External ERC/DRC Reports:** Use `import_cad_validation_report` (`kicad_erc_json`, `kicad_drc_json`, `easyeda_erc_json`, `normalized_json`) so KiCad/EasyEDA errors are tracked auditable external evidence.
+5. **Revalidation & Whole-Project Checks:** Trigger `request_cad_revalidation` when upstream hardware changes invalidate synced sheets/boards, and verify project consistency with `validate_project` (`module: "cad"` or full project).
+
+## 3. Hard Boundaries
+
+- AutoEDA is NOT a schematic/PCB editor and does NOT run native KiCad/EasyEDA physics ERC/DRC engines; never claim imported ERC/DRC reports were executed by AutoEDA.
+- Never approve CAD proposals or waive (`resolutionStatus: "waived"`) external ERC/DRC findings (human-only governance).
+- Never mutate Pinout pin assignments from CAD without creating a reviewed proposal via `import_cad_pinout_diff` / `create_proposal`.

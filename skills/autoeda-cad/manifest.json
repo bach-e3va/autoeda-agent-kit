@@ -1,0 +1,14 @@
+{
+  "id": "autoeda-cad",
+  "name": "autoeda-cad",
+  "displayName": "AutoEDA CAD Integration (KiCad & EasyEDA)",
+  "version": "1.0.0",
+  "description": "Organize schematic sheets, symbols, nets, and PCB specs; run deterministic CAD validation (CAD-001..CAD-010); export/import 3-way diffs for KiCad and EasyEDA; and import external ERC/DRC reports into AutoEDA via MCP.",
+  "mcpMinVersion": "0.7.0",
+  "publishedAt": "2026-12-06",
+  "changelog": "1.0.0: módulo CAD inicial con reglas deterministas CAD-001..CAD-010, intercambio KiCad/EasyEDA e importación auditable de reportes ERC/DRC externos.",
+  "skill": "SKILL.md",
+  "agentGuide": "AGENTS.md",
+  "files": ["SKILL.md", "AGENTS.md", "manifest.json"],
+  "references": []
+}
