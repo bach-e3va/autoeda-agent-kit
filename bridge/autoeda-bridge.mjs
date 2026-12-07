@@ -630,7 +630,7 @@ var MCP_TOOL_LIST = MCP_TOOL_NAMES.map((name) => ({
 }));
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "1.7.1";
+var APP_VERSION = "1.7.2";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js
