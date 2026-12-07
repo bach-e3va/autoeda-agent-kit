@@ -1,7 +1,7 @@
 {
   "version": 2,
   "kitVersion": "1.2.0",
-  "updatedAt": "2026-12-06",
+  "updatedAt": "2026-12-07",
   "repositoryUrl": "https://github.com/bach-e3va/autoeda-agent-kit",
   "releaseTag": "v1.2.0",
   "mcp": {
@@ -19,21 +19,21 @@
       "id": "autoeda-mcp",
       "name": "autoeda-mcp",
       "displayName": "AutoEDA MCP",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "description": "Connect an external AI agent to AutoEDA via remote MCP (Streamable HTTP + OAuth 2.1) and orchestrate the AutoEDA Agent Skills ecosystem.",
       "skillPath": "skills/autoeda-mcp/SKILL.md",
       "manifestPath": "skills/autoeda-mcp/manifest.json",
       "agentGuidePath": "skills/autoeda-mcp/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-02",
-      "changelog": "Actualización a MCP 2026-07-28 sin sesiones, OAuth 2.1 con CIMD + DCR, 42 herramientas tipadas (structuredContent/outputSchema) y cobertura completa de los 7 skills oficiales.",
-      "sha256": "95a643d58cdba93a3f900b9469d080bd286dc5e9f0b2b1c71410de7e3a09cae4",
+      "publishedAt": "2026-12-07",
+      "changelog": "1.5.0: catálogo completo de 69 herramientas MCP y 9 skills oficiales, soporte para get_server_info, search_supplier_parts/get_supplier_part, dryRun en propuestas/batches, paginación offset en validate_project y rangos actualizados (REQ-Q018, ARC-014, PWR-023, PIN-024/pin-rules-2.1.0, CAD-015, FW-016, XMOD-016).",
+      "sha256": "e1523bc3842789fca61124b43a849a6e6f9d99c3c594e0c1d6007b51e1395af3",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-mcp/SKILL.md",
-          "sha256": "95a643d58cdba93a3f900b9469d080bd286dc5e9f0b2b1c71410de7e3a09cae4",
-          "bytes": 10628
+          "sha256": "e1523bc3842789fca61124b43a849a6e6f9d99c3c594e0c1d6007b51e1395af3",
+          "bytes": 12113
         },
         {
           "path": "AGENTS.md",
@@ -44,8 +44,8 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-mcp/manifest.json",
-          "sha256": "6010ca9c12b77d07a9efdf96fab707b40fbf651dc7c254731ec1c37c74c6f12b",
-          "bytes": 780
+          "sha256": "868551c3a93fef01f479dbe4b51bd2134eca92e408a22c13cea583d57293f97b",
+          "bytes": 918
         }
       ],
       "references": []
@@ -54,21 +54,21 @@
       "id": "autoeda-requirements",
       "name": "autoeda-requirements",
       "displayName": "AutoEDA Requirements & FSD",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "description": "Conduct structured electronics engineering product definition, system modeling, requirements authoring, traceability, quality checks, domain-pack interviews, and FSD generation in AutoEDA via MCP.",
       "skillPath": "skills/autoeda-requirements/SKILL.md",
       "manifestPath": "skills/autoeda-requirements/manifest.json",
       "agentGuidePath": "skills/autoeda-requirements/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-02",
-      "changelog": "1.2.0: soporte de restricciones tipadas en `system_definition.constraints[]` (`targetComponentId`, `targetInstanceId`, `forbiddenPins`, `requiredPins`) para verificación determinista `PIN-015`.",
-      "sha256": "ccdcf04547fbbac489ca8c958c6010c466961f5b8216fd30cb74c5a1ca383540",
+      "publishedAt": "2026-12-07",
+      "changelog": "1.2.1: rango completo REQ-Q001..REQ-Q018, parámetro format en render_fsd y acoplamiento SEL-REQ-* con autoeda-components.",
+      "sha256": "8feae24890d0257eb7c5f4d54412edf179af242f1280fe0a7addb9774f87f251",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-requirements/SKILL.md",
-          "sha256": "ccdcf04547fbbac489ca8c958c6010c466961f5b8216fd30cb74c5a1ca383540",
-          "bytes": 8533
+          "sha256": "8feae24890d0257eb7c5f4d54412edf179af242f1280fe0a7addb9774f87f251",
+          "bytes": 8800
         },
         {
           "path": "AGENTS.md",
@@ -79,8 +79,8 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-requirements/manifest.json",
-          "sha256": "96aad23c9b45742d6861bb8f264b1eee166d6c25bc96c2dc5cc06b26aee8dec7",
-          "bytes": 2114
+          "sha256": "bfc0df14ad10324f71f896835db906d971b34b945c6c29da61ac642777eae87e",
+          "bytes": 2042
         },
         {
           "path": "references/fsd-structure.md",
@@ -255,38 +255,38 @@
       "id": "autoeda-architecture",
       "name": "autoeda-architecture",
       "displayName": "AutoEDA Architecture & ICD",
-      "version": "1.1.0",
-      "description": "Design, inspect, and validate electronics system architecture, functional blocks, ports, buses/ICD, voltage-domain level shifting, and ERC checks (ARC-001..ARC-013) in AutoEDA via MCP.",
+      "version": "1.2.0",
+      "description": "Design, inspect, and validate electronics system architecture, functional blocks, ports, buses/ICD, voltage-domain level shifting, and ERC checks (ARC-001..ARC-014) in AutoEDA via MCP.",
       "skillPath": "skills/autoeda-architecture/SKILL.md",
       "manifestPath": "skills/autoeda-architecture/manifest.json",
       "agentGuidePath": "skills/autoeda-architecture/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-02",
-      "changelog": "1.1.0: integración con `validate_project` (`XMOD-001..006`) y modo `detail: summary` por defecto en `get_architecture_overview`.",
-      "sha256": "3178f0b53d408ab19996dc1d8beae2fc50ba30e479b885e219fef2dfb84fb96b",
+      "publishedAt": "2026-12-07",
+      "changelog": "1.2.0: rangos sincronizados ARC-001..ARC-014 y XMOD-001..XMOD-016 / XMOD-PIN-BOM en validate_project.",
+      "sha256": "343a2e4599a334a358050fe6d4c01d09d23affb0780159b2d3c5904b2e284d53",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-architecture/SKILL.md",
-          "sha256": "3178f0b53d408ab19996dc1d8beae2fc50ba30e479b885e219fef2dfb84fb96b",
-          "bytes": 2979
+          "sha256": "343a2e4599a334a358050fe6d4c01d09d23affb0780159b2d3c5904b2e284d53",
+          "bytes": 2995
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-architecture/AGENTS.md",
-          "sha256": "0c77c051eff40b893134f6e6e97a3b2935eb92efc9c96947d16f0cd4b5ae9e2a",
+          "sha256": "890a8a72c6fed91fcd3ec100cbf666afd7c5ddb256b600d89dc1e34b9c3435c4",
           "bytes": 645
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-architecture/manifest.json",
-          "sha256": "4e3ad0bade0a4652517d3fa515b281c0160c585b8daba1d2cc53ca3a06eaea44",
-          "bytes": 737
+          "sha256": "7f7d345accf3b973ff4da52cffaa913d84d4ec52caac8776ff5ffd6e00f8bd3d",
+          "bytes": 709
         },
         {
           "path": "references/buses-and-icd.md",
           "url": "skills/autoeda-architecture/references/buses-and-icd.md",
-          "sha256": "9f77fbfd19a758cf48189ecf851e610c967b3edad6689ecb8bb0967306a00568",
+          "sha256": "e35d5f1553dbbf93e0a3c900564be76c860f095c025a18cfa0cd04f313b1a3e8",
           "bytes": 2908
         }
       ],
@@ -294,7 +294,7 @@
         {
           "path": "references/buses-and-icd.md",
           "url": "skills/autoeda-architecture/references/buses-and-icd.md",
-          "sha256": "9f77fbfd19a758cf48189ecf851e610c967b3edad6689ecb8bb0967306a00568"
+          "sha256": "e35d5f1553dbbf93e0a3c900564be76c860f095c025a18cfa0cd04f313b1a3e8"
         }
       ]
     },
@@ -302,21 +302,21 @@
       "id": "autoeda-power",
       "name": "autoeda-power",
       "displayName": "AutoEDA Power Budget & Rails",
-      "version": "1.0.0",
-      "description": "Model, analyze, and audit power trees, sources, regulators, load profiles, efficiency/thermal dissipation, power sequencing, and deterministic PWR-001..PWR-022 checks in AutoEDA via MCP.",
+      "version": "1.1.0",
+      "description": "Model, analyze, and audit power trees, sources, regulators, load profiles, efficiency/thermal dissipation, power sequencing, and deterministic PWR-001..PWR-023 checks in AutoEDA via MCP.",
       "skillPath": "skills/autoeda-power/SKILL.md",
       "manifestPath": "skills/autoeda-power/manifest.json",
       "agentGuidePath": "skills/autoeda-power/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-01",
-      "changelog": "Initial release of AutoEDA Power Budget & Rails skill for worst-case power tree modeling, thermal derating, sequencing, and PWR-001..PWR-022 validation.",
-      "sha256": "7554ddc5e8973c49c66f804b560a900cf6758803b0c31563f2325824a86f7f35",
+      "publishedAt": "2026-12-07",
+      "changelog": "1.1.0: rango PWR-001..PWR-023 sincronizado y acoplamiento de márgenes eléctricos/térmicos con autoeda-components y get_bom.",
+      "sha256": "e30e9c7d3248bd7b65caaf30e5088b7264c7aa01bf40ee9cd24f634e2a16d27d",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-power/SKILL.md",
-          "sha256": "7554ddc5e8973c49c66f804b560a900cf6758803b0c31563f2325824a86f7f35",
-          "bytes": 2473
+          "sha256": "e30e9c7d3248bd7b65caaf30e5088b7264c7aa01bf40ee9cd24f634e2a16d27d",
+          "bytes": 2547
         },
         {
           "path": "AGENTS.md",
@@ -327,13 +327,13 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-power/manifest.json",
-          "sha256": "5bcb0c4596a5c9d305a753cc93964ff12eab2a5664c08f3fb51567d5a16ae852",
-          "bytes": 772
+          "sha256": "17db43790e729dc70d059a24964af1d299cd255fbb863af35569e5d2f61ce668",
+          "bytes": 746
         },
         {
           "path": "references/power-budget-methodology.md",
           "url": "skills/autoeda-power/references/power-budget-methodology.md",
-          "sha256": "8cde79f41a0b609ceb3e7c10eb4cf852056f739be19633be88b4ffd51d36b553",
+          "sha256": "5f431954fe96fb5cc3bcd91981f1dda95523052ae74e8e2141e9e573aaf33bd1",
           "bytes": 2284
         }
       ],
@@ -341,7 +341,7 @@
         {
           "path": "references/power-budget-methodology.md",
           "url": "skills/autoeda-power/references/power-budget-methodology.md",
-          "sha256": "8cde79f41a0b609ceb3e7c10eb4cf852056f739be19633be88b4ffd51d36b553"
+          "sha256": "5f431954fe96fb5cc3bcd91981f1dda95523052ae74e8e2141e9e573aaf33bd1"
         }
       ]
     },
@@ -349,46 +349,57 @@
       "id": "autoeda-components",
       "name": "autoeda-components",
       "displayName": "AutoEDA Components & AML",
-      "version": "1.1.0",
-      "description": "Manage electronic parts selection, ActiveBOM/AML alternates, lifecycle/NRND risk, electrical/thermal derating, and supplier tracking in AutoEDA via MCP.",
+      "version": "1.2.0",
+      "description": "Manage electronic parts selection, live LCSC/JLCPCB verification, ActiveBOM/AML alternates, lifecycle/NRND risk, electrical/thermal derating, and supplier tracking in AutoEDA via MCP.",
       "skillPath": "skills/autoeda-components/SKILL.md",
       "manifestPath": "skills/autoeda-components/manifest.json",
       "agentGuidePath": "skills/autoeda-components/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-02",
-      "changelog": "1.1.0: uso explícito de `lifecycleStatus` (`active|nrnd|eol|obsolete`), `ratings`, `provenance` y comprobación `get_bom` (`BOM-001..005`).",
-      "sha256": "7ebccdc2398a2670d4f2ebb704c0fbef60235d218a5dcd16b251bf360da8b889",
+      "publishedAt": "2026-12-07",
+      "changelog": "1.2.0: protocolo Plantilla v2.4 (conectores en vivo search_supplier_parts/get_supplier_part, compuerta verified_live/listed_stock_unknown/TECHNICAL_PRESELECTION, ROC vs AMR, SEL-REQ-*, DERIVED_PROPOSAL), reglas COMP-RATINGS, COMP-PROVENANCE, COMP-PKG-MISMATCH, BOM-LIBTYPE-UNKNOWN, BOM-MODE-COMPAT y modo compacto para pasivos.",
+      "sha256": "82cd8c49c172decf4b86832789c53ce747a60ff3b3f8b4e87849f5890364ba2b",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-components/SKILL.md",
-          "sha256": "7ebccdc2398a2670d4f2ebb704c0fbef60235d218a5dcd16b251bf360da8b889",
-          "bytes": 2666
+          "sha256": "82cd8c49c172decf4b86832789c53ce747a60ff3b3f8b4e87849f5890364ba2b",
+          "bytes": 3975
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-components/AGENTS.md",
-          "sha256": "fa95b72452327d3cdc2cad8ee75df75459f56c14349ff1d199f66c9e390285b8",
-          "bytes": 714
+          "sha256": "4f2ac10cff4155a4081973ea4bbf544612d2441da261de7d5dbbe091fb05f275",
+          "bytes": 1311
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-components/manifest.json",
-          "sha256": "feb015bbef98cbdaf229c1c8cbbe6c3d4d167e662b0d997b675884d58b4457c4",
-          "bytes": 718
+          "sha256": "d7c57887207e8381a6519bfe4be68acbeab90ee0ce18c8736aee94ab730b1e63",
+          "bytes": 1042
         },
         {
           "path": "references/selection-and-aml.md",
           "url": "skills/autoeda-components/references/selection-and-aml.md",
-          "sha256": "208b176988edad293b9daa46b7b84e53eb0508c910a8f8629121c2bdf4410d8e",
-          "bytes": 2707
+          "sha256": "4f47548094369a2dcab87ebd1cc78302ea54a8f0f0a5712681662c32bf85a429",
+          "bytes": 3215
+        },
+        {
+          "path": "references/component-research-v2.4.md",
+          "url": "skills/autoeda-components/references/component-research-v2.4.md",
+          "sha256": "76bf333589c3acab90ba8f4f743796aadb32f90484ad2247ff4145dbc25dfc71",
+          "bytes": 6238
         }
       ],
       "references": [
         {
           "path": "references/selection-and-aml.md",
           "url": "skills/autoeda-components/references/selection-and-aml.md",
-          "sha256": "208b176988edad293b9daa46b7b84e53eb0508c910a8f8629121c2bdf4410d8e"
+          "sha256": "4f47548094369a2dcab87ebd1cc78302ea54a8f0f0a5712681662c32bf85a429"
+        },
+        {
+          "path": "references/component-research-v2.4.md",
+          "url": "skills/autoeda-components/references/component-research-v2.4.md",
+          "sha256": "76bf333589c3acab90ba8f4f743796aadb32f90484ad2247ff4145dbc25dfc71"
         }
       ]
     },
@@ -396,21 +407,21 @@
       "id": "autoeda-pin-assignment",
       "name": "autoeda-pin-assignment",
       "displayName": "AutoEDA Pin Assignment & Validation",
-      "version": "1.1.0",
-      "description": "Investigate IC pin capabilities from official manufacturer datasheets, define physical component instances and signals, generate and validate pin matrices (PIN-001..PIN-018, pin-rules-2.0.0), and run 3-way KiCad/EasyEDA CAD sync via AutoEDA MCP.",
+      "version": "1.2.0",
+      "description": "Investigate IC pin capabilities from official manufacturer datasheets, define physical component instances and signals, generate and validate pin matrices (PIN-001..PIN-024, pin-rules-2.1.0), and run 3-way KiCad/EasyEDA CAD sync via AutoEDA MCP.",
       "skillPath": "skills/autoeda-pin-assignment/SKILL.md",
       "manifestPath": "skills/autoeda-pin-assignment/manifest.json",
       "agentGuidePath": "skills/autoeda-pin-assignment/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-02",
-      "changelog": "1.1.0: soporte para biblioteca compartida de perfiles (`list_pin_profile_library`), auditoría de pasivos CAD `CAD-PASSIVE-001..004`, restricciones globales PIN-015 y modo `detail: summary` por defecto en `get_pinout_context`.",
-      "sha256": "1d08f1f4334e1c525ec2ab1c38fb401afb1b4adc70f1acc411d61c5c94e586cc",
+      "publishedAt": "2026-12-07",
+      "changelog": "1.2.0: actualización a pin-rules-2.1.0 (PIN-001..PIN-024), respaldo vacío de list_pin_profile_library, ordenación topológica $tempId + dryRun, revisionId/recordSyncState en export_cad_pinout y chequeo XMOD-PIN-BOM / bomDeltaUsd.",
+      "sha256": "56bd048d49cfa99661c754f59ce0025460a3f90e6148eac3cda8eaf158017857",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-pin-assignment/SKILL.md",
-          "sha256": "1d08f1f4334e1c525ec2ab1c38fb401afb1b4adc70f1acc411d61c5c94e586cc",
-          "bytes": 6147
+          "sha256": "56bd048d49cfa99661c754f59ce0025460a3f90e6148eac3cda8eaf158017857",
+          "bytes": 6743
         },
         {
           "path": "AGENTS.md",
@@ -421,13 +432,13 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-pin-assignment/manifest.json",
-          "sha256": "9c45d48fb13b575aeb69858b7b3341c9dccad815166e0d6bcdd314fa2f986810",
-          "bytes": 960
+          "sha256": "ba10f2ba8650e768e07c9258f72766c5ff4953d448ca0af578f5c12d5d934c2e",
+          "bytes": 966
         },
         {
           "path": "references/pin-validation-and-provenance.md",
           "url": "skills/autoeda-pin-assignment/references/pin-validation-and-provenance.md",
-          "sha256": "f8002742e12897831fa23c7730e42da3bc5371fd83aa5e7cca5bf6965b902f55",
+          "sha256": "2b62a1e23857d39d03d4fb47a831ec40bdd2d117a23ecadfe2b654b2805cc5f5",
           "bytes": 3932
         }
       ],
@@ -435,7 +446,7 @@
         {
           "path": "references/pin-validation-and-provenance.md",
           "url": "skills/autoeda-pin-assignment/references/pin-validation-and-provenance.md",
-          "sha256": "f8002742e12897831fa23c7730e42da3bc5371fd83aa5e7cca5bf6965b902f55"
+          "sha256": "2b62a1e23857d39d03d4fb47a831ec40bdd2d117a23ecadfe2b654b2805cc5f5"
         }
       ]
     },
@@ -443,21 +454,21 @@
       "id": "autoeda-review",
       "name": "autoeda-review",
       "displayName": "AutoEDA Independent Review & Gates",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Conduct independent engineering gate reviews across AutoEDA modules: combine deterministic checks (REQ-Q*, ARC-*, PWR-*) with cross-module semantic audits, classified findings, comments, and task suggestions without self-approving.",
       "skillPath": "skills/autoeda-review/SKILL.md",
       "manifestPath": "skills/autoeda-review/manifest.json",
       "agentGuidePath": "skills/autoeda-review/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-02",
-      "changelog": "1.1.0: integra `validate_project` (`XMOD-001..006`, `RSK-001..004`, `suspectRelations`, `stalePinsSummary`), `get_bom` y `render_design_package` en puertas de revisión independientes.",
-      "sha256": "38a6f3a37ca6fcd31133122cc3bc80d32d2a1046c39b317e9212c0ef6d9056c5",
+      "publishedAt": "2026-12-07",
+      "changelog": "1.2.0: rangos sincronizados (REQ-Q018, ARC-014, PWR-023, PIN-024/pin-rules-2.1.0, CAD-015, FW-016, XMOD-016, XMOD-PIN-BOM, COMP-RATINGS/PROVENANCE/PKG-MISMATCH), paginación limit+offset en validate_project y verificación comercial/MOQ en get_bom.",
+      "sha256": "9faa903906e982feab8cbcb2d32fe56cc120dae84ea8a10da091db11d9187159",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-review/SKILL.md",
-          "sha256": "38a6f3a37ca6fcd31133122cc3bc80d32d2a1046c39b317e9212c0ef6d9056c5",
-          "bytes": 3658
+          "sha256": "9faa903906e982feab8cbcb2d32fe56cc120dae84ea8a10da091db11d9187159",
+          "bytes": 4326
         },
         {
           "path": "AGENTS.md",
@@ -468,21 +479,21 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-review/manifest.json",
-          "sha256": "db7354eeb8694788e54633eb3cf6c715feccfa6ff4080ab4811c78fe2a02d142",
-          "bytes": 831
+          "sha256": "90329e0bc98cdacd22d7349a17f9256a40f3121cf4276febdb67a1c4b1b77f71",
+          "bytes": 895
         },
         {
           "path": "references/gate-checks.md",
           "url": "skills/autoeda-review/references/gate-checks.md",
-          "sha256": "a8f0237d67803b3af7c4bab7fef8f0d2a86d736a998a1c90792fea8df943c25a",
-          "bytes": 2360
+          "sha256": "741ec12a530f5d26946e2c96f6eae0ffe671d250331bf1fcd9ee6df64bc205e9",
+          "bytes": 2519
         }
       ],
       "references": [
         {
           "path": "references/gate-checks.md",
           "url": "skills/autoeda-review/references/gate-checks.md",
-          "sha256": "a8f0237d67803b3af7c4bab7fef8f0d2a86d736a998a1c90792fea8df943c25a"
+          "sha256": "741ec12a530f5d26946e2c96f6eae0ffe671d250331bf1fcd9ee6df64bc205e9"
         }
       ]
     },
@@ -490,71 +501,95 @@
       "id": "autoeda-cad",
       "name": "autoeda-cad",
       "displayName": "AutoEDA CAD Integration (KiCad & EasyEDA)",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Organize schematic sheets, symbols, nets, and PCB specs; run deterministic CAD validation (CAD-001..CAD-015); export/import UID-tracked 3-way diffs for KiCad and EasyEDA; inspect pending sync diff queues and import external ERC/DRC reports into AutoEDA via MCP.",
       "skillPath": "skills/autoeda-cad/SKILL.md",
       "manifestPath": "skills/autoeda-cad/manifest.json",
       "agentGuidePath": "skills/autoeda-cad/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-06",
-      "changelog": "1.1.0: reglas CAD-011..CAD-015, XMOD-015..016, mapeo UID persistente, cola humana sync_diff_sets (list_sync_diffs/get_sync_diff_detail) y generación KiCad (.kicad_pro/.kicad_sch).",
-      "sha256": "783de9c508c29931da0d249574e6c2f8df82fbbd7042aa719456e8523f020686",
+      "publishedAt": "2026-12-07",
+      "changelog": "1.2.0: guía references/cad-sync-and-erc.md, comportamiento por defecto recordSyncLog: false en export_project_cad para lectura segura y cobertura XMOD-009..016 + XMOD-PIN-BOM.",
+      "sha256": "7b79e803991d0a4190b765aa8600b91c3c919b6f5ecc6419598afb0a315bc8cb",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-cad/SKILL.md",
-          "sha256": "783de9c508c29931da0d249574e6c2f8df82fbbd7042aa719456e8523f020686",
-          "bytes": 2952
+          "sha256": "7b79e803991d0a4190b765aa8600b91c3c919b6f5ecc6419598afb0a315bc8cb",
+          "bytes": 3181
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-cad/AGENTS.md",
-          "sha256": "5bec25d63db9477a0ee74ae7a5d0d5772026e3682eb9cb4a02cf50729f917a1c",
-          "bytes": 545
+          "sha256": "989ba97d8c19daec0c78aa189152117f18c66d88efe0d674def18f7114023292",
+          "bytes": 626
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-cad/manifest.json",
-          "sha256": "9ea328581c784661a491f244603069d8cef237d56308339475679005de978392",
-          "bytes": 802
+          "sha256": "a4633ee6f6fbc956aa0e1ded5dbbc699a74481ce407b3e98ef74a9ac959a5cf8",
+          "bytes": 864
+        },
+        {
+          "path": "references/cad-sync-and-erc.md",
+          "url": "skills/autoeda-cad/references/cad-sync-and-erc.md",
+          "sha256": "d27b0ebd96f8caea723aabb0befd03af27783e37120ebd4b772932cbdaab1220",
+          "bytes": 3420
         }
       ],
-      "references": []
+      "references": [
+        {
+          "path": "references/cad-sync-and-erc.md",
+          "url": "skills/autoeda-cad/references/cad-sync-and-erc.md",
+          "sha256": "d27b0ebd96f8caea723aabb0befd03af27783e37120ebd4b772932cbdaab1220"
+        }
+      ]
     },
     {
       "id": "autoeda-firmware",
       "name": "autoeda-firmware",
       "displayName": "AutoEDA Firmware & ESP-IDF Architecture",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Model embedded firmware architecture (components, drivers, interfaces, RTOS/bare-metal tasks, hierarchical FSMs, and HIL/unit test cases), run FW-001..FW-016 checks, export HW-FW contracts, parse ESP-IDF manifests/configs, and record external build runs via AutoEDA MCP.",
       "skillPath": "skills/autoeda-firmware/SKILL.md",
       "manifestPath": "skills/autoeda-firmware/manifest.json",
       "agentGuidePath": "skills/autoeda-firmware/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-06",
-      "changelog": "1.1.0: export_firmware_contract (autoeda_board_pins.h), reglas FW-013..FW-016, XMOD-016, auditoría GPIO ESP-IDF y cola humana sync_diff_sets.",
-      "sha256": "db5a39bed30850cc3a306b37f81917aabc038e1b30c2cdfbacedcb096b503054",
+      "publishedAt": "2026-12-07",
+      "changelog": "1.2.0: guía references/espidf-contract-and-rtos.md, exportación mcus[] estricta solo para MCUs, macros diferenciales _P/_N, marca isDraft/#warning en cabeceras C no aprobadas y modo summary compacto.",
+      "sha256": "0fb9c0710fc83c2d914fde4eab0ee9390a94ba9d9c1df93eaf284642239a4c01",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-firmware/SKILL.md",
-          "sha256": "db5a39bed30850cc3a306b37f81917aabc038e1b30c2cdfbacedcb096b503054",
-          "bytes": 3234
+          "sha256": "0fb9c0710fc83c2d914fde4eab0ee9390a94ba9d9c1df93eaf284642239a4c01",
+          "bytes": 3341
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-firmware/AGENTS.md",
-          "sha256": "4606791a3fc7ac590e2f8ba1310b8f9d3332502aa0f4a55d6f266f9c33ece605",
-          "bytes": 534
+          "sha256": "682bd21c4ddb67f00e4c3a4913e09cda4ae5e749b4be2abe2a2f6c6726068023",
+          "bytes": 614
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-firmware/manifest.json",
-          "sha256": "0fd7adcb4bb629705e68a4166043b32b91137adc3137da94acb1f3e93582c762",
-          "bytes": 781
+          "sha256": "2261821a96ccdd2e52da0978cda954ec6577dc8f3a0b5d8de307f0591707f33f",
+          "bytes": 922
+        },
+        {
+          "path": "references/espidf-contract-and-rtos.md",
+          "url": "skills/autoeda-firmware/references/espidf-contract-and-rtos.md",
+          "sha256": "aabdb5e36b0274650cb0817180835f2235effc731c3ebe7949eb85d6c02b6a80",
+          "bytes": 3330
         }
       ],
-      "references": []
+      "references": [
+        {
+          "path": "references/espidf-contract-and-rtos.md",
+          "url": "skills/autoeda-firmware/references/espidf-contract-and-rtos.md",
+          "sha256": "aabdb5e36b0274650cb0817180835f2235effc731c3ebe7949eb85d6c02b6a80"
+        }
+      ]
     }
   ]
 }

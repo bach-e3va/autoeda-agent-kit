@@ -7,7 +7,7 @@ license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
   author: AutoEDA
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # AutoEDA Components & AML
@@ -22,13 +22,15 @@ Curate critical electronic parts, Approved Manufacturer Lists (AML), alternates,
 
 ## 2. Core Workflow
 
-1. **Requirement-to-Part Alignment & Typed Ratings:** Verify `ratings` (`voltageMinV`, `voltageMaxV`, `voltageNomV`, `currentMaxA`, `powerMaxW`, `tempMinC`, `tempMaxC`), ESR/SRF, tolerance, isolation rating, `variant`, and `provenance` (`sourceKind`, `verificationState`, `referenceUrl`, `documentTitle`) against linked `REQ-*`, `ARC-*`, and `PWR-*` nodes (see [Selection & AML Guide](references/selection-and-aml.md)).
-2. **AML & Second Sourcing:** Identify single-source critical ICs, connectors, and magnetics; document pin-compatible or footprint-equivalent alternates where available.
-3. **Lifecycle & Supply Risk:** Persist `lifecycleStatus` (`active`, `nrnd`, `eol`, `obsolete`, `unknown`) cleanly, inspect `get_bom` (`BOM-001..BOM-005` and `componentsComplete`), and flag NRND, EOL/Obsolete, zero-stock, or long-lead parts via `add_comment` or `suggest_task`.
-4. **Structured Updates:** Propose new components, alternates, or spec corrections using `create_proposal` (or `batch_update_components` — which supports `variant`, `lifecycleStatus`, `ratings`, and `provenance` — or `patch_entity` only when authorized for direct `edit` and requested by the user). Note: `human_verified` provenance is reserved exclusively for human users.
-5. **Traceability:** Connect key parts (`component`) to their parent architecture blocks and requirements using `create_relation` (or inside a proposal).
+1. **Live Commercial Research & Gate (`search_supplier_parts`, `get_supplier_part`):** Declare `access_status` (`LIVE` | `PARTIAL` | `NONE`), `mechanism`, `checked_at`, and `queryId` before citing real distributor stock, MOQ, `priceBreaks`, `libraryType` (`Basic` | `Preferred` | `Extended` | `Unknown`), `package`, or `datasheetUrl`. Treat `null` stock as `LISTED_STOCK_UNKNOWN` (never `0`) and stop at `TECHNICAL_PRESELECTION` (`NO HAY CANDIDATO ELEGIBLE CONFIRMADO`) unless `access_status === "LIVE"`. Respect authorized JLCPCB data (`channel: "jlcpcb"`) without substituting unverified mirrors, and prioritize project `MFG-REQ-*` batch sizes before `2/5/10/20/50`. Follow [Component Research Protocol v2.4](references/component-research-v2.4.md).
+2. **Requirement-to-Part Alignment & Typed Ratings (`SEL-REQ-*`, `COMP-RATINGS`, `COMP-PROVENANCE`):** Verify Recommended Operating Conditions (`ratings`: `voltageMinV`, `voltageMaxV`, `voltageNomV`, `currentMaxA`, `powerMaxW`, `tempMinC`, `tempMaxC`), separate from Absolute Maximum Ratings (AMR), with derating and verifiable `provenance` (`sourceKind`, `verificationState`, `referenceUrl`, `documentTitle`). Check `COMP-PKG-MISMATCH` (`component.package` vs `supplier.package` and passive codes). See [Selection & AML Guide](references/selection-and-aml.md).
+3. **AML & Second Sourcing:** Identify single-source critical ICs, connectors, and magnetics; document pin-compatible or footprint-equivalent alternates and check impact via `preview_component_replacement_impact` (`bomDeltaUsd`).
+4. **Lifecycle & BOM Integrity:** Persist `lifecycleStatus` (`active`, `nrnd`, `eol`, `obsolete`, `unknown`), inspect `get_bom` (`BOM-001..BOM-005`, `BOM-LIBTYPE-UNKNOWN`, `BOM-MODE-COMPAT`, `totalPurchaseQty` incl. MOQ and `economic` vs `standard` fees), and flag risks via `add_comment` or `suggest_task`.
+5. **Structured Updates (`DERIVED_PROPOSAL` discipline):** Propose new components, alternates, or implied peripheral parts (`create_proposal` with `dryRun: true` pre-check and `tempId`/`$<tempId>` ordering); never mutate downstream BOM items silently. Use `batch_update_components` (`dryRun: true` optional) or `patch_entity` only when authorized for direct `edit` and requested by the user. Human users exclusively set `human_verified`.
+6. **Traceability:** Connect key parts (`component`) to parent `architecture` blocks, `power` rails, and governing `REQ-*` items using `create_relation` or inside a proposal.
 
 ## 3. Rules & Boundaries
 
-- Never invent MPNs, distributor stock, pricing, or AEC-Q/medical certifications—only state verified datasheet/supplier values or mark assumptions explicitly.
+- Never invent MPNs, distributor stock, MOQ, pricing, `libraryType`, or AEC-Q/medical certifications—use `search_supplier_parts`/`get_supplier_part` or explicitly classify unverified commercial parts as `TECHNICAL_PRESELECTION`.
+- Never mark a package mismatch or `LISTED_STOCK_UNKNOWN` (`access_status !== "LIVE"`) part as commercially verified without observed supplier proof (`queryId`, `checkedAt`).
 - Never self-approve proposals or auto-assign procurement tasks (`suggest_task` only).

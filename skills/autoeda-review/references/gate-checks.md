@@ -14,7 +14,7 @@
 |---|---|
 | **Spec <-> Architecture** | Every functional/interface requirement in `get_fsd_context` traces to >= 1 block/connection in `get_architecture_overview` via `list_relations`. |
 | **Architecture <-> Power** | Every active block voltage domain in `get_architecture_overview` maps to an existing rail in `get_power_budget` within tolerance and thermal headroom. |
-| **Power / Spec <-> Components** | Critical ICs, FETs, capacitors, and protectors in `list_entities` (`component`) satisfy `ratings`, surge, temperature range, and `lifecycleStatus: "active"`; `get_bom` confirms availability. |
+| **Power / Spec <-> Components** | Critical ICs, FETs, capacitors, and protectors in `list_entities` (`component`) satisfy `ratings` (ROC vs AMR), `COMP-RATINGS`, `COMP-PROVENANCE`, `COMP-PKG-MISMATCH`, surge, temperature range, and `lifecycleStatus: "active"`; `get_bom` + `search_supplier_parts`/`get_supplier_part` confirm live availability, MOQ, and `economic` vs `standard` fees. |
 | **Verification Discipline** | No requirement claims `verification.status: "passed"` without non-empty `verification.evidence` and a valid `verificationMethod` (`analysis`, `test`, `inspection`, `demonstration`). |
 | **Domain Pack Risks** | When applicable, check domain criteria in `autoeda-requirements/references/domains/` (battery, RF, motor, 24 V PLC, audio, USB-PD, medical, automotive). |
 

@@ -8,7 +8,7 @@ license: MIT
 compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # AutoEDA Requirements & Functional Specification (FSD)
@@ -49,7 +49,7 @@ After **every relevant user answer**, run this loop before moving on:
   - `discipline`: `system | hardware | firmware | power | mechanical | rf | manufacturing`
   - `state` (baseline lifecycle): `Borrador | Pendiente | En revisión | Aprobado | Rechazado | Obsoleto` (never set `Aprobado` as an agent)
   - Always attach explicit `provenance` (`user`, `derived`, `technical_doc`, `standard`, `assumption`), measurable `acceptance`, and exact `verificationMethod` (`analysis`, `test`, `inspection`, or `demonstration` — never use unsupported values such as `simulation` or `review`; do not force physical lab tests when an `analysis` or `inspection` suffices).
-  - Use multi-condition `specs[]` (with `label`, `condition`, canonical unit) whenever a requirement defines several quantitative bounds (e.g., operating temp, storage temp, charging window).
+  - Use multi-condition `specs[]` (with `label`, `condition`, canonical unit) whenever a requirement defines several quantitative bounds (e.g., operating temp, storage temp, charging window) and capture target manufacturing lot/batch requirements (`MFG-REQ-*`) so `autoeda-components` and `get_bom` prioritize the real production volume alongside `SEL-REQ-*` electrical criteria.
 - **Lifecycle separation:** `state` (specification approval) != `implementationStatus` (`not_started | in_progress | implemented`) != `verification.status` (`unverified | planned | in_progress | passed | failed | waived`; agents cannot set `passed` or `waived`) != **Stakeholder Validation** (`list_stakeholder_validations`).
 - **Traceability graph:** follow [references/traceability-model.md](references/traceability-model.md) using typed directional relations (`derived_from`, `allocates`, `implements`, `verifies`, `validates`, `supersedes`, `depends_on`, `related_to`) and CAD/Firmware integration tools (`get_requirements_traceability`, `get_cad_firmware_requirements_context`, `link_external_requirement_artifact`, `notify_external_artifact_change`). `related_to` is purely informative and does NOT count toward coverage.
 - **Domain Packs (optional, on-demand):** load only matching packs under `references/domains/` to surface domain edge cases, safety margins, and verification checklists during the interview. **Never inject requirements or architecture decisions from a domain pack without explicit user confirmation.**
@@ -63,7 +63,7 @@ After **every relevant user answer**, run this loop before moving on:
 
 ## 5. Multi-Profile Rendering & Baseline Hand-off
 
-- Use `render_fsd({ projectId, profile, baselineId })` (`profile`: `syrs | strs | subsystem | hardware | firmware`, template `autoeda-syrs-1.0`) to preview structured HTML & Markdown (`BORRADOR` or frozen `baselineId`/`versionLabel`). Never treat Markdown/HTML as primary storage.
+- Use `render_fsd({ projectId, profile, baselineId, format })` (`profile`: `syrs | strs | subsystem | hardware | firmware`, `format`: `markdown | html | json | sheets | all`, defaulting to `markdown`, template `autoeda-syrs-1.0`) to preview structured documents (`BORRADOR` or frozen `baselineId`/`versionLabel`). Never treat Markdown/HTML as primary storage.
 - Strict baseline policy blocks approval when active requirements are not `Aprobado` unless an explicit human exception reason is recorded. Hand off to the user for human approval in AutoEDA (`Requisitos -> Baselines`).
 
 ## Reference Library
@@ -71,7 +71,7 @@ After **every relevant user answer**, run this loop before moving on:
 - [references/interview-methodology.md](references/interview-methodology.md) — staged interview protocol and persistence rules
 - [references/requirement-writing.md](references/requirement-writing.md) — atomic requirements, 3D taxonomy, and provenance rules
 - [references/verification-methods.md](references/verification-methods.md) — selecting `analysis`, `test`, `inspection`, `demonstration`
-- [references/requirement-quality.md](references/requirement-quality.md) — `REQ-Q001..REQ-Q014` backend checks vs semantic review
+- [references/requirement-quality.md](references/requirement-quality.md) — `REQ-Q001..REQ-Q018` backend checks vs semantic review
 - [references/fsd-structure.md](references/fsd-structure.md) — 16-section FSD output & baseline lifecycle
 - [references/system-models.md](references/system-models.md) — electronics & hardware system modeling
 - [references/traceability-model.md](references/traceability-model.md) — end-to-end cross-module traceability graph

@@ -2,13 +2,13 @@
 name: autoeda-power
 description: >-
   Model, analyze, and audit power trees, sources, regulators, load profiles,
-  efficiency/thermal dissipation, power sequencing, and deterministic PWR-001..PWR-022
+  efficiency/thermal dissipation, power sequencing, and deterministic PWR-001..PWR-023
   checks in AutoEDA via MCP.
 license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
   author: AutoEDA
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # AutoEDA Power Budget & Rails
@@ -18,8 +18,8 @@ Model power sources, conversion stages, operating modes, and worst-case current/
 ## 1. Mandatory Startup Sequence
 
 1. Call `list_projects` and `agent_permissions` first.
-2. Inspect current sources, rails, loads, modes, and active `PWR-001..PWR-022` warnings using `get_power_budget`.
-3. Cross-check input voltage range, battery autonomy, and thermal requirements via `list_entities` (`requirement`) and architecture connections via `get_architecture_overview`.
+2. Inspect current sources, rails, loads, modes, and active `PWR-001..PWR-023` warnings using `get_power_budget`.
+3. Cross-check input voltage range, battery autonomy, and thermal requirements via `list_entities` (`requirement`), architecture connections via `get_architecture_overview`, and regulator/inductor/TVS BOM margins via `get_bom` / `autoeda-components`.
 
 ## 2. Core Workflow
 

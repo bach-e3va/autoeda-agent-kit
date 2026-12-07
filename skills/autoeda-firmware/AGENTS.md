@@ -1,6 +1,6 @@
 # AGENTS.md — AutoEDA Embedded Firmware & ESP-IDF Governance
 
-Read `SKILL.md` before proposing firmware components, drivers, tasks, FSMs, or ESP-IDF imports.
+Read `SKILL.md` and [ESP-IDF Contract & RTOS Reference](references/espidf-contract-and-rtos.md) before proposing firmware components, drivers, tasks, FSMs, or ESP-IDF imports.
 
 ## Rules
 

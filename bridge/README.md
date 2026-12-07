@@ -25,8 +25,12 @@ Conector **local** para la estación de trabajo del ingeniero (Windows / macOS /
 ### 1. Registrar y autenticar tu estación de trabajo
 ```bash
 node bridge/autoeda-bridge.mjs login --name "Mi estación CAD"
+# Alternativa sin navegador:
+node bridge/autoeda-bridge.mjs register --token "abridge_..."
 ```
-Abre `https://autoeda.pages.dev/bridge` en tu navegador. Emite una credencial técnica exclusiva (`abridge_...`, independiente de sesiones web y agentes MCP, cuyo hash se guarda en D1) dentro de `~/.autoeda/bridge-auth.json` (`0600`). Puedes rotarla con `rotate` o administrarla desde `/connections?tab=bridge`.
+Abre `https://autoeda.pages.dev/bridge` en tu navegador. Emite una credencial técnica exclusiva (`abridge_...`, independiente de sesiones web y agentes MCP, cuyo hash se guarda en D1) dentro de `~/.autoeda/bridge-auth.json` (`0600`, esquema v2). Puedes rotarla con `rotate`, comprobar estado con `status` / `update-check` o administrarla desde `/connections?tab=bridge`.
+
+> **Mínimo privilegio por defecto:** al registrar o crear una autorización inicial para un proyecto, la estación recibe únicamente `read_contracts`, `export_cad` y `export_firmware`. Para ejecutar `sync` o `watch` hacia AutoEDA (subir diffs, validaciones ERC/DRC o builds), habilita explícitamente `import_cad_diff`, `import_validation`, `import_firmware_diff` o `record_builds` en `/connections?tab=bridge`.
 
 ### 2. Enlazar o desvincular una carpeta local (requiere autorización explícita del proyecto)
 ```bash
@@ -39,10 +43,10 @@ node bridge/autoeda-bridge.mjs link --project <PROJECT_ID> --domain cad --tool e
 # Para ESP-IDF (firmware)
 node bridge/autoeda-bridge.mjs link --project <PROJECT_ID> --domain firmware --tool esp_idf --dir ./firmware
 
-# Desvincular sin eliminar archivos locales ni la integración en AutoEDA
+# Desvincular sin eliminar archivos locales ni la integración en AutoEDA (acepta --local-only)
 node bridge/autoeda-bridge.mjs unlink --dir ./hardware
 ```
-Crea `.autoeda/link.json` dentro del directorio destino (sin credenciales) y registra el workspace en la nube sin enviar rutas absolutas locales.
+Crea `.autoeda/link.json` dentro del directorio destino (sin credenciales) y registra el workspace en la nube sin enviar rutas absolutas locales. Si hay múltiples integraciones de la misma herramienta en el proyecto, indica `--integration <INTEGRATION_ID>`.
 
 ### 3. Materializar baseline inicial desde AutoEDA (`export`)
 ```bash
@@ -52,33 +56,45 @@ node bridge/autoeda-bridge.mjs export --dir ./hardware
 # Exigir revisión de Pinout aprobada antes de exportar
 node bridge/autoeda-bridge.mjs export --baseline-only --dir ./hardware
 
-# ESP-IDF: escribe autoeda-hw-contract.v1.json, include/autoeda_board_pins.h y fragmentos Kconfig
+# ESP-IDF: escribe autoeda-hw-contract.v1.json, include/autoeda_board_pins.h, .autoeda/Kconfig.projbuild y .autoeda/sdkconfig.defaults
 node bridge/autoeda-bridge.mjs export --dir ./firmware
 ```
 
-### 4. Sincronizar cambios y daemon con heartbeat (`sync`, `watch`, `daemon`, `status`)
+### 4. Sincronizar cambios y daemon con heartbeat (`sync`, `watch`, `daemon`, `status`, `rotate`, `update-check`)
 ```bash
-# KiCad (usa kicad-cli sch export netlist + erc + drc locales)
-node bridge/autoeda-bridge.mjs sync --dir ./hardware
+# KiCad (usa kicad-cli sch export netlist + sch erc + pcb drc si hay .kicad_pcb)
+node bridge/autoeda-bridge.mjs sync --dir ./hardware [--schematic ./placa.kicad_sch]
 
-# ESP-IDF (lee build/project_description.json, compile_commands.json, sdkconfig y fuentes .c)
+# ESP-IDF (lee build/project_description.json, build/compile_commands.json, autoeda_hw_manifest.json, sdkconfig y fuentes C/C++)
 node bridge/autoeda-bridge.mjs sync --dir ./firmware
 
-# Observador continuo debounced
+# Observador continuo debounced (1.2 s) sobre la carpeta enlazada
 node bridge/autoeda-bridge.mjs watch --dir ./hardware
 
 # Daemon loopback 127.0.0.1 HTTP + WebSocket (/ws/easyeda) con heartbeat periódico
 node bridge/autoeda-bridge.mjs daemon --port 48210 --dir ./hardware
 
-# Consultar estado local/remoto y compatibilidad (sin exponer tokens)
+# Consultar estado local/remoto, compatibilidad y disponibilidad de kicad-cli
 node bridge/autoeda-bridge.mjs status --dir ./hardware
+
+# Rotar credencial activa y comprobar compatibilidad contra /api/v1/health
+node bridge/autoeda-bridge.mjs rotate
+node bridge/autoeda-bridge.mjs update-check
 ```
+
+---
+
+## Límites conocidos por adaptador
+
+- **KiCad:** requiere `kicad-cli` en `PATH` para `sync`; las hojas `.kicad_sch` generadas incluyen definiciones básicas en `(lib_symbols)` derivadas de Pinout/redes (pudiendo enriquecerse o sustituirse con símbolos gráficos oficiales en KiCad); **no** implementa `kicad-python` IPC.
+- **EasyEDA Pro:** el daemon soporta el canal WebSocket `/ws/easyeda` para recibir `easyeda_snapshot` (reenviando `netlistText` a `/cad/import` y `schDrcPassed`/`pcbDrcPassed` a `/cad/validations/import`) y `buildEasyedaExtensionTemplate` genera plantilla de extensión SDK v2; **no** incluye paquete `.eext` precompilado. `export`/`sync`/`watch` CLI operan sobre archivos KiCad o ESP-IDF locales.
+- **ESP-IDF:** no invoca `idf.py build` ni `pytest`; `sync` lee artefactos de compilación existentes y hasta 60 fuentes propias (con fallback a `main/` si falta `compile_commands.json`), y no reporta automáticamente `POST /firmware/builds`.
 
 ---
 
 ## Seguridad y gobernanza
 
-- **Aislamiento de credenciales y proyectos:** las credenciales Bridge (`abridge_...`) tienen alcance limitado a los proyectos e integraciones autorizadas en `bridge_project_authorizations`; no otorgan acceso general ni sesión web.
+- **Aislamiento de credenciales y proyectos:** las credenciales Bridge (`abridge_...`) tienen alcance limitado a los proyectos, capacidades e integraciones autorizadas en `bridge_project_authorizations`; no otorgan acceso general, MCP ni sesión web.
 - **Anti-sobrescritura:** si editaste un archivo generado localmente, `export` falla con `409 LOCAL_DIRTY` (pasa `--force` únicamente si deseas sobrescribirlo).
 - **Cola humana obligatoria:** `sync` nunca muta silenciosamente tu Pinout ni tus requisitos en AutoEDA; registra cada discrepancia en `sync_diff_sets` (identificada con `X-AutoEDA-Correlation-Id`) para que el ingeniero la revise en `/projects/:id/cad` o `/projects/:id/firmware`.
-- **Loopback estricto:** el daemon WebSocket solo enlaza `127.0.0.1`, exige token `X-AutoEDA-Bridge-Token` y rechaza cabeceras `Origin` ajenas a `localhost`/`127.0.0.1` o AutoEDA.
+- **Loopback estricto:** el daemon HTTP/WebSocket solo enlaza `127.0.0.1`, exige token `X-AutoEDA-Bridge-Token` (o `?token=` en WS) y rechaza cabeceras `Origin` ajenas a `localhost`/`127.0.0.1` o AutoEDA.

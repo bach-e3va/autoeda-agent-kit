@@ -17,7 +17,7 @@
 2. **Inrush & hot-plug transients:** Account for input bulk capacitance on USB-C, 24 V buses, and hot-swapped packs; flag uncontrolled voltage overshoot (MLCC ringing) or source OC trips.
 3. **Sleep & leakage paths:** Include voltage dividers, pull-ups across rails, load switches, and charger reverse leakage when auditing µA-level battery budgets.
 
-## 3. Resolving `PWR-001..PWR-022` Diagnostics
+## 3. Resolving `PWR-001..PWR-023` Diagnostics
 
 - **Rail overload / insufficient headroom (< 20-30%):** Split high-current loads, upgrade regulator stage, or revise worst-case duty cycle with explicit evidence.
 - **LDO dropout or thermal violations:** Switch to Buck pre-regulation or lower `(Vin - Vout)` drop before final LDO cleanup stage.

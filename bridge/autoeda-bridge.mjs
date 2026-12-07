@@ -110,6 +110,25 @@ var WRITE_ANNOTATIONS = (title, options = {}) => ({
   idempotentHint: options.idempotent ?? false,
   openWorldHint: false
 });
+var AUTOEDA_ENGINE_METADATA = {
+  reqRulesVersion: "req-rules-1.1.0",
+  reqRuleRange: "REQ-Q001..REQ-Q018",
+  arcRulesVersion: "arc-rules-1.1.0",
+  arcRuleRange: "ARC-001..ARC-014",
+  pwrRulesVersion: "pwr-rules-1.1.0",
+  pwrRuleRange: "PWR-001..PWR-023",
+  pinRulesVersion: "pin-rules-2.1.0",
+  pinRuleRange: "PIN-001..PIN-024",
+  compRuleRange: "COMP-001..COMP-007, COMP-PKG-MISMATCH, COMP-RATINGS, COMP-PROVENANCE",
+  bomModelVersion: "1.1.0",
+  bomRuleRange: "BOM-001..BOM-005, BOM-LIBTYPE-UNKNOWN, BOM-MODE-COMPAT",
+  cadRulesVersion: "cad-rules-1.1.0",
+  cadRuleRange: "CAD-001..CAD-015",
+  fwRulesVersion: "fw-rules-1.1.0",
+  fwRuleRange: "FW-001..FW-016",
+  rskRuleRange: "RSK-001..RSK-004",
+  xmodRuleRange: "XMOD-001..XMOD-016, XMOD-PIN-BOM"
+};
 var MCP_TOOL_CATALOG = {
   list_projects: {
     title: "List Authorized Projects",
@@ -138,6 +157,13 @@ var MCP_TOOL_CATALOG = {
     permission: "authenticated",
     description: "Consulta la identidad del agente y sus permisos efectivos por proyecto (read, propose o edit).",
     annotations: READ_ONLY_ANNOTATIONS("Get Agent Permissions")
+  },
+  get_server_info: {
+    title: "Get Server and Engine Info",
+    domain: "workspace",
+    permission: "authenticated",
+    description: "Devuelve versi\xF3n del servidor, versi\xF3n del protocolo MCP, versiones y rangos de reglas de todos los motores deterministas, cat\xE1logo de herramientas y versiones de Agent Kit / Skills.",
+    annotations: READ_ONLY_ANNOTATIONS("Get Server and Engine Info")
   },
   list_entities: {
     title: "List Project Entities",
@@ -237,28 +263,48 @@ var MCP_TOOL_CATALOG = {
     title: "Get Architecture Overview",
     domain: "architecture",
     permission: "read",
-    description: "Devuelve el modelo determinista de arquitectura del proyecto (bloques, conexiones, buses, tabla ICD, cobertura y hallazgos ARC-001..ARC-013), con modo summary por defecto o full bajo demanda.",
+    description: `Devuelve el modelo determinista de arquitectura del proyecto (bloques, conexiones, buses, tabla ICD, cobertura y hallazgos ${AUTOEDA_ENGINE_METADATA.arcRuleRange}), con modo summary por defecto o full bajo demanda.`,
     annotations: READ_ONLY_ANNOTATIONS("Get Architecture Overview")
   },
   get_bom: {
     title: "Get Consolidated BOM",
     domain: "bom",
     permission: "read",
-    description: "Calcula en vivo el BOM consolidado de componentes seleccionados, stock, costes y hallazgos BOM-001..BOM-005 (admite detail summary/full, onlyIssues y paginaci\xF3n).",
+    description: `Calcula en vivo el BOM consolidado de componentes seleccionados, stock, MOQ, costes por modalidad (economic/standard) y hallazgos ${AUTOEDA_ENGINE_METADATA.bomRuleRange} (admite detail summary/full, onlyIssues y paginaci\xF3n).`,
     annotations: READ_ONLY_ANNOTATIONS("Get Consolidated BOM")
+  },
+  search_supplier_parts: {
+    title: "Search Supplier Parts (LCSC/JLCPCB)",
+    domain: "bom",
+    permission: "authenticated",
+    description: "Consulta en vivo LCSC/JLCPCB v\xEDa el conector oficial de proveedores de AutoEDA; devuelve stock real, MOQ, priceBreaks, libraryType (Basic/Extended/Preferred), encapsulado, datasheetUrl, queryId y checkedAt.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS("Search Supplier Parts (LCSC/JLCPCB)"),
+      openWorldHint: true
+    }
+  },
+  get_supplier_part: {
+    title: "Get Supplier Part Detail (LCSC)",
+    domain: "bom",
+    permission: "authenticated",
+    description: "Obtiene el detalle en vivo de un c\xF3digo LCSC (Cxxxxx) combinando metadatos JLCPCB SMT (libraryType Basic/Extended/Preferred y tramos MOQ) con ficha LCSC (stock, par\xE1metros y datasheetUrl), queryId y checkedAt.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS("Get Supplier Part Detail (LCSC)"),
+      openWorldHint: true
+    }
   },
   get_power_budget: {
     title: "Get Power Budget",
     domain: "power",
     permission: "read",
-    description: "Calcula en vivo el \xE1rbol de alimentaci\xF3n, consumos por modo, autonom\xEDa, verificaciones t\xE9rmicas/el\xE9ctricas y hallazgos PWR-001..PWR-022 (admite detail summary/full y onlyFindings).",
+    description: `Calcula en vivo el \xE1rbol de alimentaci\xF3n, consumos por modo, autonom\xEDa, verificaciones t\xE9rmicas/el\xE9ctricas y hallazgos ${AUTOEDA_ENGINE_METADATA.pwrRuleRange} (admite detail summary/full y onlyFindings).`,
     annotations: READ_ONLY_ANNOTATIONS("Get Power Budget")
   },
   validate_project: {
     title: "Validate Project Engineering",
     domain: "validation",
     permission: "read",
-    description: "Ejecuta en vivo la validaci\xF3n determinista integral (REQ-Q*, ARC-*, COMP-*, BOM-*, PWR-*, PIN-*, CAD-*, FW-*, RSK-*, XMOD-001..014, suspectRelations, stalePinsSummary y missingDataRequests), filtrable por m\xF3dulo/severidad.",
+    description: `Ejecuta en vivo la validaci\xF3n determinista integral (${AUTOEDA_ENGINE_METADATA.reqRuleRange}, ${AUTOEDA_ENGINE_METADATA.arcRuleRange}, ${AUTOEDA_ENGINE_METADATA.compRuleRange}, ${AUTOEDA_ENGINE_METADATA.bomRuleRange}, ${AUTOEDA_ENGINE_METADATA.pwrRuleRange}, ${AUTOEDA_ENGINE_METADATA.pinRuleRange}, ${AUTOEDA_ENGINE_METADATA.cadRuleRange}, ${AUTOEDA_ENGINE_METADATA.fwRuleRange}, ${AUTOEDA_ENGINE_METADATA.rskRuleRange}, ${AUTOEDA_ENGINE_METADATA.xmodRuleRange}, suspectRelations, stalePinsSummary y missingDataRequests), filtrable y paginable por m\xF3dulo/severidad/limit/offset.`,
     annotations: READ_ONLY_ANNOTATIONS("Validate Project Engineering")
   },
   list_missing_data: {
@@ -307,7 +353,7 @@ var MCP_TOOL_CATALOG = {
     title: "Evaluate Pin Matrix",
     domain: "pinout",
     permission: "read",
-    description: "Ejecuta el motor determinista pin-rules-2.0.0 (PIN-001..PIN-018 e invalidaci\xF3n selectiva) sobre la matriz de pines de una instancia f\xEDsica.",
+    description: `Ejecuta el motor determinista ${AUTOEDA_ENGINE_METADATA.pinRulesVersion} (${AUTOEDA_ENGINE_METADATA.pinRuleRange} e invalidaci\xF3n selectiva) sobre la matriz de pines de una instancia f\xEDsica.`,
     annotations: READ_ONLY_ANNOTATIONS("Evaluate Pin Matrix")
   },
   propose_pin_assignments: {
@@ -327,8 +373,8 @@ var MCP_TOOL_CATALOG = {
   export_cad_pinout: {
     title: "Export CAD Pinout",
     domain: "pinout",
-    permission: "read",
-    description: "Genera el contrato neutro AutoedaCadExchangeV1 y el artefacto nativo para KiCad (.net) o EasyEDA (.enet + script), requiriendo revisi\xF3n aprobada salvo allowDraft: true.",
+    permission: "read|propose",
+    description: "Genera el contrato neutro AutoedaCadExchangeV1 y el artefacto nativo para KiCad (.net) o EasyEDA (.enet + script). Requiere revisi\xF3n aprobada salvo allowDraft: true y no persiste estado de sincronizaci\xF3n por defecto (recordSyncState: false; recordSyncState: true requiere permiso propose).",
     annotations: READ_ONLY_ANNOTATIONS("Export CAD Pinout")
   },
   get_cad_sync_status: {
@@ -370,14 +416,14 @@ var MCP_TOOL_CATALOG = {
     title: "Get CAD Workspace Context",
     domain: "cad",
     permission: "read",
-    description: "Devuelve el espacio de trabajo CAD del proyecto (integraciones KiCad/EasyEDA, hojas esquem\xE1ticas, s\xEDmbolos, redes, PCB, hallazgos ERC/DRC externos y checks deterministas CAD-001..CAD-010).",
+    description: `Devuelve el espacio de trabajo CAD del proyecto (integraciones KiCad/EasyEDA, hojas esquem\xE1ticas, s\xEDmbolos, redes, PCB, hallazgos ERC/DRC externos y checks deterministas ${AUTOEDA_ENGINE_METADATA.cadRuleRange}).`,
     annotations: READ_ONLY_ANNOTATIONS("Get CAD Workspace Context")
   },
   export_project_cad: {
     title: "Export Project CAD Artifact",
     domain: "cad",
-    permission: "read",
-    description: "Exporta el contrato can\xF3nico y netlist/script del proyecto completo para KiCad (.net) o EasyEDA (.enet + script), registrando trazabilidad en external_sync_logs.",
+    permission: "read|propose",
+    description: "Exporta el contrato can\xF3nico y netlist/script del proyecto completo para KiCad (.net) o EasyEDA (.enet + script). Por defecto solo lectura (recordSyncLog: false); con recordSyncLog: true (requiere propose) registra external_sync_logs.",
     annotations: READ_ONLY_ANNOTATIONS("Export Project CAD Artifact")
   },
   import_project_cad_diff: {
@@ -419,7 +465,7 @@ var MCP_TOOL_CATALOG = {
     title: "Get Firmware Workspace Context",
     domain: "firmware",
     permission: "read",
-    description: "Devuelve el espacio de trabajo de Firmware del proyecto (integraciones ESP-IDF, componentes SW, drivers vinculados a Pinout, interfaces, tareas/ISR, FSM, pruebas fw_test_case, build runs y checks FW-001..FW-016).",
+    description: `Devuelve el espacio de trabajo de Firmware del proyecto (integraciones ESP-IDF, componentes SW, drivers vinculados a Pinout, interfaces, tareas/ISR, FSM, pruebas fw_test_case, build runs y checks ${AUTOEDA_ENGINE_METADATA.fwRuleRange}).`,
     annotations: READ_ONLY_ANNOTATIONS("Get Firmware Workspace Context")
   },
   export_firmware_contract: {
@@ -461,14 +507,14 @@ var MCP_TOOL_CATALOG = {
     title: "Check FSD Quality & Readiness",
     domain: "fsd",
     permission: "read",
-    description: "Ejecuta los controles deterministas de calidad REQ-Q001..REQ-Q018 y calcula el readiness de ingenier\xEDa, revisiones sem\xE1nticas, validaciones y cobertura.",
+    description: `Ejecuta los controles deterministas de calidad ${AUTOEDA_ENGINE_METADATA.reqRuleRange} y calcula el readiness de ingenier\xEDa, revisiones sem\xE1nticas, validaciones y cobertura.`,
     annotations: READ_ONLY_ANNOTATIONS("Check FSD Quality & Readiness")
   },
   render_fsd: {
     title: "Render Functional Specification Document",
     domain: "fsd",
     permission: "read",
-    description: "Genera la vista estructurada, HTML y Markdown determinista del FSD/SyRS/StRS por perfil documental a partir del borrador actual o de una baseline aprobada.",
+    description: "Genera el FSD/SyRS/StRS por perfil documental en el formato solicitado (markdown por defecto, html, json, sheets o all) a partir del borrador actual o de una baseline aprobada.",
     annotations: READ_ONLY_ANNOTATIONS("Render Functional Specification Document")
   },
   list_requirement_reviews: {
@@ -584,7 +630,7 @@ var MCP_TOOL_LIST = MCP_TOOL_NAMES.map((name) => ({
 }));
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "1.6.0";
+var APP_VERSION = "1.7.0";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js
@@ -830,6 +876,8 @@ async function collectEspIdfWorkspaceSnapshot(params) {
   const compileCommandsJson = await readOptionalUtf8(safeResolveUnder(params.projectDir, "build/compile_commands.json"));
   const manifestJson = await readOptionalUtf8(safeResolveUnder(params.projectDir, "autoeda_hw_manifest.json"));
   const sdkconfig = await readOptionalUtf8(safeResolveUnder(params.projectDir, "sdkconfig"));
+  const idfComponentYml = await readOptionalUtf8(safeResolveUnder(params.projectDir, "main/idf_component.yml")) ?? await readOptionalUtf8(safeResolveUnder(params.projectDir, "idf_component.yml"));
+  const dependenciesLockYaml = await readOptionalUtf8(safeResolveUnder(params.projectDir, "dependencies.lock"));
   const contractJson = await readOptionalUtf8(safeResolveUnder(params.projectDir, "autoeda-hw-contract.v1.json"));
   let reportedBaselineHash;
   if (contractJson) {
@@ -879,6 +927,8 @@ async function collectEspIdfWorkspaceSnapshot(params) {
     ...compileCommandsJson ? { compileCommandsJson } : {},
     ...manifestJson ? { manifestJson } : {},
     ...sdkconfig ? { sdkconfig } : {},
+    ...idfComponentYml ? { idfComponentYml } : {},
+    ...dependenciesLockYaml ? { dependenciesLockYaml } : {},
     ...sources.length > 0 ? { sources } : {},
     ...reportedBaselineHash ? { reportedBaselineHash } : {},
     createDiffSet: true
@@ -1361,7 +1411,59 @@ async function startBridgeDaemon(options) {
             content: msg.netlistText,
             createDiffSet: true
           });
-          socket.write(encodeWebSocketTextFrame(JSON.stringify({ ok: true, type: "sync_ack", result })));
+          const validationResults = [];
+          let validationError = null;
+          if (msg.schDrcPassed !== null || msg.pcbDrcPassed !== null) {
+            try {
+              if (msg.schDrcPassed !== null) {
+                const schVal = await client.importCadValidationFindings(msg.projectId, {
+                  integrationId: msg.integrationId,
+                  tool: "easyeda",
+                  validationKind: "erc",
+                  format: "normalized_json",
+                  content: JSON.stringify({
+                    findings: [
+                      {
+                        ruleCode: "EASYEDA-SCH-ERC",
+                        severity: msg.schDrcPassed ? "info" : "error",
+                        message: msg.schDrcPassed ? "ERC esquem\xE1tico EasyEDA Pro reportado sin errores v\xEDa Bridge." : "ERC esquem\xE1tico EasyEDA Pro report\xF3 fallos v\xEDa Bridge.",
+                        evidence: msg.externalProjectUuid ?? void 0
+                      }
+                    ]
+                  })
+                });
+                validationResults.push({ validationKind: "erc", findingIds: schVal.findingIds });
+              }
+              if (msg.pcbDrcPassed !== null) {
+                const pcbVal = await client.importCadValidationFindings(msg.projectId, {
+                  integrationId: msg.integrationId,
+                  tool: "easyeda",
+                  validationKind: "drc",
+                  format: "normalized_json",
+                  content: JSON.stringify({
+                    findings: [
+                      {
+                        ruleCode: "EASYEDA-PCB-DRC",
+                        severity: msg.pcbDrcPassed ? "info" : "error",
+                        message: msg.pcbDrcPassed ? "DRC de PCB EasyEDA Pro reportado sin errores v\xEDa Bridge." : "DRC de PCB EasyEDA Pro report\xF3 fallos v\xEDa Bridge.",
+                        evidence: msg.externalProjectUuid ?? void 0
+                      }
+                    ]
+                  })
+                });
+                validationResults.push({ validationKind: "drc", findingIds: pcbVal.findingIds });
+              }
+            } catch (valErr) {
+              validationError = valErr instanceof Error ? valErr.message : "No se pudo enviar validaci\xF3n DRC/ERC EasyEDA";
+            }
+          }
+          socket.write(encodeWebSocketTextFrame(JSON.stringify({
+            ok: true,
+            type: "sync_ack",
+            result,
+            ...validationResults.length > 0 ? { validationResults } : {},
+            ...validationError ? { validationError } : {}
+          })));
         } else {
           socket.write(encodeWebSocketTextFrame(JSON.stringify({ ok: true, type: "queued_offline", projectId: msg.projectId })));
         }

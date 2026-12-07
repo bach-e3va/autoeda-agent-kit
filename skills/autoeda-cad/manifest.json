@@ -2,13 +2,13 @@
   "id": "autoeda-cad",
   "name": "autoeda-cad",
   "displayName": "AutoEDA CAD Integration (KiCad & EasyEDA)",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Organize schematic sheets, symbols, nets, and PCB specs; run deterministic CAD validation (CAD-001..CAD-015); export/import UID-tracked 3-way diffs for KiCad and EasyEDA; inspect pending sync diff queues and import external ERC/DRC reports into AutoEDA via MCP.",
   "mcpMinVersion": "0.7.0",
-  "publishedAt": "2026-12-06",
-  "changelog": "1.1.0: reglas CAD-011..CAD-015, XMOD-015..016, mapeo UID persistente, cola humana sync_diff_sets (list_sync_diffs/get_sync_diff_detail) y generación KiCad (.kicad_pro/.kicad_sch).",
+  "publishedAt": "2026-12-07",
+  "changelog": "1.2.0: guía references/cad-sync-and-erc.md, comportamiento por defecto recordSyncLog: false en export_project_cad para lectura segura y cobertura XMOD-009..016 + XMOD-PIN-BOM.",
   "skill": "SKILL.md",
   "agentGuide": "AGENTS.md",
-  "files": ["SKILL.md", "AGENTS.md", "manifest.json"],
-  "references": []
+  "files": ["SKILL.md", "AGENTS.md", "manifest.json", "references/cad-sync-and-erc.md"],
+  "references": ["references/cad-sync-and-erc.md"]
 }

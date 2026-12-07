@@ -1,6 +1,6 @@
 # AGENTS.md — AutoEDA CAD Integration & Governance
 
-Read `SKILL.md` before managing CAD artifacts, 3-way diffs, or external ERC/DRC reports.
+Read `SKILL.md` and [CAD Integration & 3-Way UID Sync Reference](references/cad-sync-and-erc.md) before managing CAD artifacts, 3-way diffs, or external ERC/DRC reports.
 
 ## Rules
 

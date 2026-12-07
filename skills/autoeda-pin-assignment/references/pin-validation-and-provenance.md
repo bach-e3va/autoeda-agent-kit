@@ -22,7 +22,7 @@ Never assume pin numbers equal pad numbers universally (BGA, QFN exposed thermal
 ## 3. Interpreting Deterministic Validation (`evaluate_pin_matrix`)
 
 The engine outputs four states:
-- `validated`: all applicable rules (`PIN-001..PIN-018`) pass with documentary evidence, verified pin-pad mapping, and human confirmation.
+- `validated`: all applicable rules (`PIN-001..PIN-024`) pass with documentary evidence, verified pin-pad mapping, and human confirmation.
 - `conditional`: no hard conflict, but missing datasheet completeness, unverified pin-pad match, unconfirmed manual/CAD edit, or pending requirement/decision.
 - `blocked`: hard incompatibility (missing pin, unsupported AF, exclusive internal resource collision, `hard_forbid` restriction, electrical class mismatch, multi-driver net conflict, voltage mismatch, or retired component). Cannot be approved.
 - `unverified`: missing technical profile or critical electrical specs.

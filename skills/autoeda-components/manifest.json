@@ -2,13 +2,19 @@
   "id": "autoeda-components",
   "name": "autoeda-components",
   "displayName": "AutoEDA Components & AML",
-  "version": "1.1.0",
-  "description": "Manage electronic parts selection, ActiveBOM/AML alternates, lifecycle/NRND risk, electrical/thermal derating, and supplier tracking in AutoEDA via MCP.",
+  "version": "1.2.0",
+  "description": "Manage electronic parts selection, live LCSC/JLCPCB verification, ActiveBOM/AML alternates, lifecycle/NRND risk, electrical/thermal derating, and supplier tracking in AutoEDA via MCP.",
   "mcpMinVersion": "0.7.0",
-  "publishedAt": "2026-12-02",
-  "changelog": "1.1.0: uso explícito de `lifecycleStatus` (`active|nrnd|eol|obsolete`), `ratings`, `provenance` y comprobación `get_bom` (`BOM-001..005`).",
+  "publishedAt": "2026-12-07",
+  "changelog": "1.2.0: protocolo Plantilla v2.4 (conectores en vivo search_supplier_parts/get_supplier_part, compuerta verified_live/listed_stock_unknown/TECHNICAL_PRESELECTION, ROC vs AMR, SEL-REQ-*, DERIVED_PROPOSAL), reglas COMP-RATINGS, COMP-PROVENANCE, COMP-PKG-MISMATCH, BOM-LIBTYPE-UNKNOWN, BOM-MODE-COMPAT y modo compacto para pasivos.",
   "skill": "SKILL.md",
   "agentGuide": "AGENTS.md",
-  "files": ["SKILL.md", "AGENTS.md", "manifest.json", "references/selection-and-aml.md"],
-  "references": ["references/selection-and-aml.md"]
+  "files": [
+    "SKILL.md",
+    "AGENTS.md",
+    "manifest.json",
+    "references/selection-and-aml.md",
+    "references/component-research-v2.4.md"
+  ],
+  "references": ["references/selection-and-aml.md", "references/component-research-v2.4.md"]
 }

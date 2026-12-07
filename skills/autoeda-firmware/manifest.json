@@ -2,13 +2,13 @@
   "id": "autoeda-firmware",
   "name": "autoeda-firmware",
   "displayName": "AutoEDA Firmware & ESP-IDF Architecture",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Model embedded firmware architecture (components, drivers, interfaces, RTOS/bare-metal tasks, hierarchical FSMs, and HIL/unit test cases), run FW-001..FW-016 checks, export HW-FW contracts, parse ESP-IDF manifests/configs, and record external build runs via AutoEDA MCP.",
   "mcpMinVersion": "0.7.0",
-  "publishedAt": "2026-12-06",
-  "changelog": "1.1.0: export_firmware_contract (autoeda_board_pins.h), reglas FW-013..FW-016, XMOD-016, auditoría GPIO ESP-IDF y cola humana sync_diff_sets.",
+  "publishedAt": "2026-12-07",
+  "changelog": "1.2.0: guía references/espidf-contract-and-rtos.md, exportación mcus[] estricta solo para MCUs, macros diferenciales _P/_N, marca isDraft/#warning en cabeceras C no aprobadas y modo summary compacto.",
   "skill": "SKILL.md",
   "agentGuide": "AGENTS.md",
-  "files": ["SKILL.md", "AGENTS.md", "manifest.json"],
-  "references": []
+  "files": ["SKILL.md", "AGENTS.md", "manifest.json", "references/espidf-contract-and-rtos.md"],
+  "references": ["references/espidf-contract-and-rtos.md"]
 }
