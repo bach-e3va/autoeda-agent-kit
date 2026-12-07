@@ -2,12 +2,98 @@
 
 // dist/cli.js
 import { spawn } from "node:child_process";
-import crypto5 from "node:crypto";
+import crypto6 from "node:crypto";
 import fsSync from "node:fs";
 import fs5 from "node:fs/promises";
 import http2 from "node:http";
-import os from "node:os";
+import os2 from "node:os";
 import path5 from "node:path";
+
+// ../../packages/shared/dist/bridge.js
+var BRIDGE_MIN_COMPATIBLE_VERSION = "1.5.1";
+var BRIDGE_HEARTBEAT_WINDOW_MS = 3 * 60 * 1e3;
+var BRIDGE_DEFAULT_HEARTBEAT_INTERVAL_MS = 60 * 1e3;
+var BRIDGE_CREDENTIAL_TTL_MS = 90 * 24 * 60 * 60 * 1e3;
+var SEMVER_CORE_RE = /^v?(\d+)\.(\d+)\.(\d+)/;
+function parseSemverCore(version) {
+  if (!version)
+    return null;
+  const match = SEMVER_CORE_RE.exec(version.trim());
+  if (!match)
+    return null;
+  return {
+    major: Number.parseInt(match[1], 10),
+    minor: Number.parseInt(match[2], 10),
+    patch: Number.parseInt(match[3], 10)
+  };
+}
+function compareSemverCore(a, b) {
+  if (a.major !== b.major)
+    return a.major < b.major ? -1 : 1;
+  if (a.minor !== b.minor)
+    return a.minor < b.minor ? -1 : 1;
+  if (a.patch !== b.patch)
+    return a.patch < b.patch ? -1 : 1;
+  return 0;
+}
+function evaluateBridgeCompatibility(bridgeVersion, serverVersion, minCompatibleVersion = BRIDGE_MIN_COMPATIBLE_VERSION) {
+  const cleanBridge = bridgeVersion?.trim() || null;
+  if (!cleanBridge) {
+    return {
+      status: "unknown",
+      bridgeVersion: null,
+      serverVersion,
+      minCompatibleVersion,
+      reason: "La estaci\xF3n a\xFAn no ha informado su versi\xF3n de Bridge."
+    };
+  }
+  const parsedBridge = parseSemverCore(cleanBridge);
+  const parsedServer = parseSemverCore(serverVersion);
+  const parsedMin = parseSemverCore(minCompatibleVersion);
+  if (!parsedBridge || !parsedServer || !parsedMin) {
+    return {
+      status: "incompatible",
+      bridgeVersion: cleanBridge,
+      serverVersion,
+      minCompatibleVersion,
+      reason: `Versi\xF3n de Bridge no v\xE1lida (${cleanBridge}).`
+    };
+  }
+  if (parsedBridge.major !== parsedServer.major) {
+    return {
+      status: "incompatible",
+      bridgeVersion: cleanBridge,
+      serverVersion,
+      minCompatibleVersion,
+      reason: `Incompatibilidad mayor: Bridge v${cleanBridge} frente a servidor v${serverVersion}.`
+    };
+  }
+  if (compareSemverCore(parsedBridge, parsedMin) < 0) {
+    return {
+      status: "incompatible",
+      bridgeVersion: cleanBridge,
+      serverVersion,
+      minCompatibleVersion,
+      reason: `Bridge v${cleanBridge} es anterior a la versi\xF3n m\xEDnima compatible v${minCompatibleVersion}. Actualiza desde autoeda-agent-kit.`
+    };
+  }
+  if (parsedBridge.minor > parsedServer.minor) {
+    return {
+      status: "incompatible",
+      bridgeVersion: cleanBridge,
+      serverVersion,
+      minCompatibleVersion,
+      reason: `Bridge v${cleanBridge} requiere una versi\xF3n m\xE1s reciente del servidor (actual v${serverVersion}).`
+    };
+  }
+  return {
+    status: "compatible",
+    bridgeVersion: cleanBridge,
+    serverVersion,
+    minCompatibleVersion,
+    reason: null
+  };
+}
 
 // ../../packages/shared/dist/mcp.js
 var READ_ONLY_ANNOTATIONS = (title) => ({
@@ -498,7 +584,7 @@ var MCP_TOOL_LIST = MCP_TOOL_NAMES.map((name) => ({
 }));
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "1.5.1";
+var APP_VERSION = "1.6.0";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js
@@ -545,6 +631,7 @@ function parseEspIdfCompileCommands(rawJson, projectDir) {
 // dist/link-store.js
 import crypto2 from "node:crypto";
 import fs2 from "node:fs/promises";
+import os from "node:os";
 import path2 from "node:path";
 
 // dist/security.js
@@ -627,6 +714,17 @@ function isAllowedBridgeOrigin(originHeader) {
 
 // dist/link-store.js
 var LINK_REL_PATH = ".autoeda/link.json";
+function computeDeviceFingerprintHash(extraSeed = "") {
+  const userInfo = (() => {
+    try {
+      return os.userInfo().username;
+    } catch {
+      return "";
+    }
+  })();
+  const material = [os.hostname(), os.platform(), os.arch(), userInfo, extraSeed].filter(Boolean).join("|");
+  return crypto2.createHash("sha256").update(material).digest("hex");
+}
 async function readProjectLink(rootDir) {
   const linkPath = safeResolveUnder(rootDir, LINK_REL_PATH);
   try {
@@ -648,6 +746,18 @@ async function writeProjectLink(rootDir, link) {
   await fs2.mkdir(path2.dirname(linkPath), { recursive: true });
   await fs2.writeFile(linkPath, `${JSON.stringify(link, null, 2)}
 `, "utf8");
+}
+async function removeProjectLink(rootDir) {
+  const linkPath = safeResolveUnder(rootDir, LINK_REL_PATH);
+  try {
+    await fs2.unlink(linkPath);
+    return true;
+  } catch (err) {
+    if (err.code === "ENOENT") {
+      return false;
+    }
+    throw err;
+  }
 }
 async function readAuthState(authFilePath) {
   try {
@@ -866,6 +976,7 @@ async function extractKicadSnapshot(params) {
 }
 
 // dist/client.js
+import crypto3 from "node:crypto";
 var AutoedaClientError = class extends Error {
   status;
   body;
@@ -883,11 +994,14 @@ var AutoedaApiClient = class {
     this.accessToken = accessToken;
   }
   async request(method, path6, body) {
+    const correlationId = crypto3.randomUUID();
     const res = await fetch(`${this.baseUrl}${path6}`, {
       method,
       headers: {
-        Authorization: `Bearer ${this.accessToken}`,
+        ...this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
         "User-Agent": `autoeda-bridge/${APP_VERSION}`,
+        "X-AutoEDA-Bridge-Version": APP_VERSION,
+        "X-AutoEDA-Correlation-Id": correlationId,
         ...body !== void 0 ? { "Content-Type": "application/json" } : {}
       },
       body: body !== void 0 ? JSON.stringify(body) : void 0
@@ -902,6 +1016,24 @@ var AutoedaApiClient = class {
   }
   async getHealth() {
     return this.request("GET", `${API_PREFIX}/health`);
+  }
+  async getStationProfile() {
+    return this.request("GET", `${API_PREFIX}/bridge/me`);
+  }
+  async sendHeartbeat(payload = {}) {
+    return this.request("POST", `${API_PREFIX}/bridge/heartbeat`, {
+      bridgeVersion: payload.bridgeVersion ?? APP_VERSION,
+      ...payload.platform ? { platform: payload.platform } : {}
+    });
+  }
+  async rotateCredential() {
+    return this.request("POST", `${API_PREFIX}/bridge/rotate`, {});
+  }
+  async linkWorkspace(payload) {
+    return this.request("POST", `${API_PREFIX}/bridge/workspaces/link`, payload);
+  }
+  async unlinkWorkspace(payload) {
+    return this.request("POST", `${API_PREFIX}/bridge/workspaces/unlink`, payload);
   }
   async exportKicadBundle(projectId, params = {}) {
     return this.request("POST", `${API_PREFIX}/projects/${projectId}/cad/export-bundle`, {
@@ -931,12 +1063,12 @@ var AutoedaApiClient = class {
 
 // dist/server.js
 import http, {} from "node:http";
-import crypto4 from "node:crypto";
+import crypto5 from "node:crypto";
 
 // dist/adapters/easyeda.js
-import crypto3 from "node:crypto";
+import crypto4 from "node:crypto";
 function computeWebSocketAcceptKey(clientKey) {
-  return crypto3.createHash("sha1").update(`${clientKey.trim()}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
+  return crypto4.createHash("sha1").update(`${clientKey.trim()}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
 }
 function encodeWebSocketTextFrame(text) {
   const payload = Buffer.from(text, "utf8");
@@ -1026,7 +1158,7 @@ function sendJson(res, status, payload) {
   res.end(body);
 }
 async function startBridgeDaemon(options) {
-  const bridgeToken = options.bridgeToken || crypto4.randomBytes(24).toString("hex");
+  const bridgeToken = options.bridgeToken || crypto5.randomBytes(24).toString("hex");
   const makeClient = options.clientFactory ?? ((base, token) => new AutoedaApiClient(base, token));
   const server = http.createServer(async (req, res) => {
     const origin = req.headers.origin;
@@ -1244,6 +1376,17 @@ async function startBridgeDaemon(options) {
   await new Promise((resolve) => {
     server.listen(options.port ?? 0, "127.0.0.1", () => resolve());
   });
+  let heartbeatTimer = null;
+  if (options.accessToken && options.heartbeatIntervalMs && options.heartbeatIntervalMs > 0) {
+    const hbClient = makeClient(options.apiBaseUrl, options.accessToken);
+    const sendHb = () => {
+      hbClient.sendHeartbeat({ bridgeVersion: APP_VERSION, platform: process.platform }).catch(() => {
+      });
+    };
+    sendHb();
+    heartbeatTimer = setInterval(sendHb, options.heartbeatIntervalMs);
+    heartbeatTimer.unref?.();
+  }
   const addr = server.address();
   return {
     port: addr.port,
@@ -1251,6 +1394,10 @@ async function startBridgeDaemon(options) {
     wsUrl: `ws://127.0.0.1:${addr.port}/ws/easyeda`,
     bridgeToken,
     close: () => new Promise((resolve, reject) => {
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
       server.close((err) => err ? reject(err) : resolve());
     })
   };
@@ -1311,8 +1458,8 @@ async function findPrimaryKicadFiles(workspaceDir, explicitSch) {
   const pcb = entries.find((f) => f.endsWith(".kicad_pcb"));
   return { schematicRelPath: sch, ...pcb ? { pcbRelPath: pcb } : {} };
 }
-async function waitForBrowserBridgeToken(params) {
-  const state = crypto5.randomBytes(16).toString("hex");
+async function waitForBrowserBridgeRegistration(params) {
+  const state = crypto6.randomBytes(16).toString("hex");
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       server.close();
@@ -1351,7 +1498,13 @@ async function waitForBrowserBridgeToken(params) {
           res.writeHead(200, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ ok: true }));
           clearTimeout(timeout);
-          server.close(() => resolve(payload.token));
+          server.close(() => resolve({
+            token: payload.token,
+            stationId: payload.stationId,
+            displayName: payload.displayName,
+            credentialPrefix: payload.credentialPrefix,
+            expiresAt: payload.expiresAt
+          }));
           return;
         } catch {
           res.writeHead(400, { "Content-Type": "application/json" });
@@ -1364,7 +1517,16 @@ async function waitForBrowserBridgeToken(params) {
     });
     server.listen(0, "127.0.0.1", () => {
       const { port } = server.address();
-      const authUrl = `${params.appUrl.replace(/\/+$/, "")}/bridge?port=${port}&state=${state}&api=${encodeURIComponent(params.apiUrl)}`;
+      const search = new URLSearchParams({
+        port: String(port),
+        state,
+        api: params.apiUrl,
+        name: params.stationName,
+        platform: params.platform,
+        version: APP_VERSION,
+        fp: params.deviceFingerprintHash
+      });
+      const authUrl = `${params.appUrl.replace(/\/+$/, "")}/bridge?${search.toString()}`;
       console.log(`Abre esta URL en tu navegador para autorizar AutoEDA Integration Bridge:
   ${authUrl}
 `);
@@ -1416,10 +1578,14 @@ Uso:
   autoeda-bridge <comando> [opciones]
 
 Comandos:
-  login [--app <url>] [--api <url>] [--token <token>]
-        Autentica esta estaci\xF3n v\xEDa navegador en /bridge o guarda un token expl\xEDcito.
-  link --project <id> [--domain cad|firmware] [--tool kicad|easyeda|esp_idf] [--integration <id>] [--dir <ruta>]
-        Crea .autoeda/link.json asociando una carpeta local con un proyecto de AutoEDA.
+  login | register [--name <estaci\xF3n>] [--app <url>] [--api <url>] [--token <token>]
+        Registra esta estaci\xF3n en Centro de Conexiones v\xEDa navegador (/bridge) o guarda credencial expl\xEDcita.
+  rotate
+        Rota la credencial t\xE9cnica activa e invalida inmediatamente la anterior.
+  link --project <id> [--domain cad|firmware] [--tool kicad|easyeda|esp_idf] [--integration <id>] [--dir <ruta>] [--local-only]
+        Asocia este espacio de trabajo local con el proyecto e integraci\xF3n en AutoEDA y crea .autoeda/link.json.
+  unlink [--project <id>] [--dir <ruta>] [--local-only]
+        Desvincula el espacio de trabajo local sin borrar archivos CAD o Firmware.
   export [--project <id>] [--domain cad|firmware] [--baseline-only] [--force] [--dir <ruta>]
         Materializa bundle inicial KiCad (.kicad_pro/.kicad_sch) o contrato ESP-IDF (autoeda_board_pins.h).
   sync [--project <id>] [--domain cad|firmware] [--schematic <ruta.kicad_sch>] [--dir <ruta>]
@@ -1427,9 +1593,9 @@ Comandos:
   watch [--dir <ruta>]
         Observa cambios en el directorio enlazado y ejecuta sync con debounce (1.2s).
   daemon [--port 48210] [--dir <ruta>]
-        Inicia el servidor local 127.0.0.1 HTTP + WebSocket (/ws/easyeda) para EasyEDA Pro.
+        Inicia el servidor local 127.0.0.1 HTTP + WebSocket (/ws/easyeda) y heartbeat peri\xF3dico.
   status [--dir <ruta>]
-        Muestra sesi\xF3n local, enlace activo (.autoeda/link.json) y detecci\xF3n de kicad-cli.
+        Muestra estado de la estaci\xF3n, compatibilidad, enlace activo (.autoeda/link.json) y kicad-cli.
   update-check [--api <url>]
         Compara versi\xF3n local del Bridge contra /api/v1/health.`);
 }
@@ -1441,17 +1607,66 @@ async function runBridgeCli(argv) {
     return 0;
   }
   const workspaceDir = path5.resolve(typeof flags.dir === "string" ? flags.dir : process.cwd());
-  const authPath = typeof flags["auth-file"] === "string" ? path5.resolve(flags["auth-file"]) : path5.join(os.homedir(), ".autoeda", "bridge-auth.json");
+  const authPath = typeof flags["auth-file"] === "string" ? path5.resolve(flags["auth-file"]) : path5.join(os2.homedir(), ".autoeda", "bridge-auth.json");
   const apiUrl = typeof flags.api === "string" ? flags.api : DEFAULT_API_URL;
   const appUrl = typeof flags.app === "string" ? flags.app : DEFAULT_APP_URL;
-  if (command === "login") {
-    const token = typeof flags.token === "string" ? flags.token.trim() : await waitForBrowserBridgeToken({ appUrl, apiUrl });
-    await writeAuthState(authPath, {
-      schemaVersion: 1,
-      apiBaseUrl: apiUrl,
-      accessToken: token
+  const platform = `${process.platform}-${process.arch}`;
+  if (command === "login" || command === "register") {
+    const stationName = typeof flags.name === "string" && flags.name.trim() ? flags.name.trim() : `${os2.hostname()} (${process.platform})`;
+    const deviceFingerprintHash = computeDeviceFingerprintHash();
+    const registration = typeof flags.token === "string" ? { token: flags.token.trim() } : await waitForBrowserBridgeRegistration({
+      appUrl,
+      apiUrl,
+      stationName,
+      platform,
+      deviceFingerprintHash
     });
-    console.log(`Sesi\xF3n Bridge guardada en ${authPath}`);
+    let stationId = registration.stationId;
+    let displayName = registration.displayName ?? stationName;
+    let credentialPrefix = registration.credentialPrefix;
+    let expiresAt = registration.expiresAt;
+    if (!stationId && registration.token) {
+      try {
+        const profile = await new AutoedaApiClient(apiUrl, registration.token).getStationProfile();
+        stationId = profile.station.id;
+        displayName = profile.station.displayName;
+        credentialPrefix = profile.station.credentialPrefix;
+        expiresAt = profile.station.credentialExpiresAt;
+      } catch {
+      }
+    }
+    await writeAuthState(authPath, {
+      schemaVersion: 2,
+      apiBaseUrl: apiUrl,
+      accessToken: registration.token,
+      stationId,
+      displayName,
+      deviceFingerprintHash,
+      credentialPrefix,
+      platform,
+      expiresAt
+    });
+    console.log(`Estaci\xF3n Bridge registrada (${displayName}${stationId ? ` \xB7 ${stationId}` : ""}). Credencial guardada en ${authPath}`);
+    return 0;
+  }
+  if (command === "rotate") {
+    const auth = await readAuthState(authPath);
+    if (!auth?.accessToken) {
+      console.error("No existe una credencial Bridge local. Ejecuta `autoeda-bridge login` primero.");
+      return 1;
+    }
+    const client = new AutoedaApiClient(auth.apiBaseUrl ?? apiUrl, auth.accessToken);
+    const rotated = await client.rotateCredential();
+    await writeAuthState(authPath, {
+      ...auth,
+      schemaVersion: 2,
+      accessToken: rotated.token,
+      stationId: rotated.station.id,
+      displayName: rotated.station.displayName,
+      credentialPrefix: rotated.station.credentialPrefix,
+      expiresAt: rotated.expiresAt
+    });
+    console.log(`Credencial rotada (${rotated.station.credentialPrefix}\u2026 \xB7 expira ${rotated.expiresAt}).`);
     return 0;
   }
   if (command === "status") {
@@ -1460,11 +1675,31 @@ async function runBridgeCli(argv) {
       readAuthState(authPath),
       probeKicadCli()
     ]);
+    let remoteStation = null;
+    let remoteError = null;
+    let compatibility = null;
+    if (auth?.accessToken) {
+      try {
+        const profile = await new AutoedaApiClient(auth.apiBaseUrl ?? apiUrl, auth.accessToken).getStationProfile();
+        remoteStation = profile.station;
+        compatibility = profile.compatibility;
+      } catch (err) {
+        remoteError = err instanceof Error ? err.message : "No se pudo consultar la estaci\xF3n";
+      }
+    }
     console.log(JSON.stringify({
       version: APP_VERSION,
+      platform,
       workspaceDir,
       authPath,
       authenticated: Boolean(auth?.accessToken),
+      stationId: remoteStation?.id ?? auth?.stationId ?? null,
+      displayName: remoteStation?.displayName ?? auth?.displayName ?? null,
+      credentialPrefix: remoteStation?.credentialPrefix ?? auth?.credentialPrefix ?? null,
+      credentialExpiresAt: remoteStation?.credentialExpiresAt ?? auth?.expiresAt ?? null,
+      remoteStatus: remoteStation?.operationalStatus ?? null,
+      compatibility,
+      remoteError,
       link,
       kicadCli: kicad
     }, null, 2));
@@ -1478,12 +1713,34 @@ async function runBridgeCli(argv) {
       console.error("Uso: autoeda-bridge link --project <id> [--domain cad|firmware] [--tool kicad|easyeda|esp_idf]");
       return 1;
     }
+    const auth = await readAuthState(authPath);
     const existing = await readProjectLink(workspaceDir);
+    const requestedIntegrationId = typeof flags.integration === "string" ? flags.integration : existing?.integrationId;
+    const effectiveApi = auth?.apiBaseUrl ?? apiUrl;
+    let workspaceId = existing?.workspaceId;
+    let resolvedIntegrationId = requestedIntegrationId;
+    const stationId = auth?.stationId;
+    if (auth?.accessToken && flags["local-only"] !== true) {
+      const client = new AutoedaApiClient(effectiveApi, auth.accessToken);
+      const linked = await client.linkWorkspace({
+        projectId,
+        integrationId: requestedIntegrationId,
+        domain,
+        tool,
+        displayName: path5.basename(workspaceDir) || projectId
+      });
+      workspaceId = linked.workspace.id;
+      if (linked.workspace.integrationId) {
+        resolvedIntegrationId = linked.workspace.integrationId;
+      }
+    }
     await writeProjectLink(workspaceDir, {
       schemaVersion: 1,
       projectId,
-      apiBaseUrl: apiUrl,
-      integrationId: typeof flags.integration === "string" ? flags.integration : existing?.integrationId,
+      apiBaseUrl: effectiveApi,
+      integrationId: resolvedIntegrationId,
+      workspaceId,
+      stationId,
       domain,
       tool,
       trackedFiles: existing?.trackedFiles ?? {}
@@ -1491,13 +1748,40 @@ async function runBridgeCli(argv) {
     console.log(`Enlazado workspace ${workspaceDir} con proyecto ${projectId} (${domain}/${tool})`);
     return 0;
   }
+  if (command === "unlink") {
+    const [auth, link] = await Promise.all([
+      readAuthState(authPath),
+      readProjectLink(workspaceDir)
+    ]);
+    const projectId = typeof flags.project === "string" ? flags.project : link?.projectId;
+    if (auth?.accessToken && flags["local-only"] !== true && (link?.workspaceId || projectId)) {
+      const client = new AutoedaApiClient(link?.apiBaseUrl ?? auth.apiBaseUrl ?? apiUrl, auth.accessToken);
+      try {
+        await client.unlinkWorkspace({
+          workspaceId: link?.workspaceId,
+          projectId,
+          domain: link?.domain,
+          tool: link?.tool
+        });
+      } catch (err) {
+        if (!(err instanceof Error && "status" in err && err.status === 404)) {
+          throw err;
+        }
+      }
+    }
+    const removed = await removeProjectLink(workspaceDir);
+    console.log(removed ? `Espacio de trabajo desvinculado en ${workspaceDir} (archivos locales conservados).` : "No hab\xEDa enlace local activo (.autoeda/link.json); archivos locales conservados.");
+    return 0;
+  }
   if (command === "update-check") {
     const client = new AutoedaApiClient(apiUrl, "");
     const health = await client.getHealth();
+    const compat = evaluateBridgeCompatibility(APP_VERSION, health.version ?? APP_VERSION);
     console.log(JSON.stringify({
       bridgeVersion: APP_VERSION,
       serverVersion: health.version ?? "unknown",
-      compatible: !health.version || health.version === APP_VERSION
+      compatible: compat.status !== "incompatible",
+      compatibility: compat
     }, null, 2));
     return 0;
   }
@@ -1610,11 +1894,13 @@ async function runBridgeCli(argv) {
   }
   if (command === "daemon") {
     const auth = await readAuthState(authPath);
+    const accessToken = typeof flags.token === "string" ? flags.token : auth?.accessToken;
     const handle = await startBridgeDaemon({
       workspaceDir,
       apiBaseUrl: auth?.apiBaseUrl ?? apiUrl,
-      accessToken: typeof flags.token === "string" ? flags.token : auth?.accessToken,
-      port: typeof flags.port === "string" ? Number(flags.port) : 48210
+      accessToken,
+      port: typeof flags.port === "string" ? Number(flags.port) : 48210,
+      heartbeatIntervalMs: accessToken ? BRIDGE_DEFAULT_HEARTBEAT_INTERVAL_MS : 0
     });
     console.log(JSON.stringify({
       listening: handle.baseUrl,

@@ -1,6 +1,6 @@
 # AutoEDA Integration Bridge (`@autoeda/bridge`)
 
-Conector **local** para la estación de trabajo del ingeniero (Windows / macOS / Linux, Node.js ≥ 22) que sincroniza archivos de **KiCad**, la extensión WebSocket de **EasyEDA Pro** y proyectos locales de **ESP-IDF** con **AutoEDA**.
+Conector **local** para la estación de trabajo del ingeniero (Windows / macOS / Linux, Node.js ≥ 22) que sincroniza archivos de **KiCad**, la extensión WebSocket de **EasyEDA Pro** y proyectos locales de **ESP-IDF** con **AutoEDA** usando una identidad técnica independiente por estación.
 
 > AutoEDA Integration Bridge nunca inventa reglas ni sobrescribe archivos locales modificados manualmente (`409 LOCAL_DIRTY` vía SHA-256).
 
@@ -22,13 +22,13 @@ Conector **local** para la estación de trabajo del ingeniero (Windows / macOS /
 
 ## Uso paso a paso
 
-### 1. Autenticar tu estación de trabajo
+### 1. Registrar y autenticar tu estación de trabajo
 ```bash
-node bridge/autoeda-bridge.mjs login
+node bridge/autoeda-bridge.mjs login --name "Mi estación CAD"
 ```
-Abre `https://autoeda.pages.dev/bridge` en tu navegador. Tras pulsar **Autorizar Bridge local**, guarda un token revocable (`autoeda-bridge-cli`, visible y revocable en **Cuenta → Sesiones activas**) dentro de `~/.autoeda/bridge-auth.json`.
+Abre `https://autoeda.pages.dev/bridge` en tu navegador. Emite una credencial técnica exclusiva (`abridge_...`, independiente de sesiones web y agentes MCP, cuyo hash se guarda en D1) dentro de `~/.autoeda/bridge-auth.json` (`0600`). Puedes rotarla con `rotate` o administrarla desde `/connections?tab=bridge`.
 
-### 2. Enlazar la carpeta del diseño local
+### 2. Enlazar o desvincular una carpeta local (requiere autorización explícita del proyecto)
 ```bash
 # Para KiCad
 node bridge/autoeda-bridge.mjs link --project <PROJECT_ID> --domain cad --tool kicad --dir ./hardware
@@ -38,8 +38,11 @@ node bridge/autoeda-bridge.mjs link --project <PROJECT_ID> --domain cad --tool e
 
 # Para ESP-IDF (firmware)
 node bridge/autoeda-bridge.mjs link --project <PROJECT_ID> --domain firmware --tool esp_idf --dir ./firmware
+
+# Desvincular sin eliminar archivos locales ni la integración en AutoEDA
+node bridge/autoeda-bridge.mjs unlink --dir ./hardware
 ```
-Crea `.autoeda/link.json` dentro del directorio destino.
+Crea `.autoeda/link.json` dentro del directorio destino (sin credenciales) y registra el workspace en la nube sin enviar rutas absolutas locales.
 
 ### 3. Materializar baseline inicial desde AutoEDA (`export`)
 ```bash
@@ -53,7 +56,7 @@ node bridge/autoeda-bridge.mjs export --baseline-only --dir ./hardware
 node bridge/autoeda-bridge.mjs export --dir ./firmware
 ```
 
-### 4. Sincronizar cambios hacia AutoEDA (`sync`, `watch`, `daemon`)
+### 4. Sincronizar cambios y daemon con heartbeat (`sync`, `watch`, `daemon`, `status`)
 ```bash
 # KiCad (usa kicad-cli sch export netlist + erc + drc locales)
 node bridge/autoeda-bridge.mjs sync --dir ./hardware
@@ -64,14 +67,18 @@ node bridge/autoeda-bridge.mjs sync --dir ./firmware
 # Observador continuo debounced
 node bridge/autoeda-bridge.mjs watch --dir ./hardware
 
-# Daemon loopback 127.0.0.1 HTTP + WebSocket (/ws/easyeda) para extensión EasyEDA Pro
+# Daemon loopback 127.0.0.1 HTTP + WebSocket (/ws/easyeda) con heartbeat periódico
 node bridge/autoeda-bridge.mjs daemon --port 48210 --dir ./hardware
+
+# Consultar estado local/remoto y compatibilidad (sin exponer tokens)
+node bridge/autoeda-bridge.mjs status --dir ./hardware
 ```
 
 ---
 
 ## Seguridad y gobernanza
 
+- **Aislamiento de credenciales y proyectos:** las credenciales Bridge (`abridge_...`) tienen alcance limitado a los proyectos e integraciones autorizadas en `bridge_project_authorizations`; no otorgan acceso general ni sesión web.
 - **Anti-sobrescritura:** si editaste un archivo generado localmente, `export` falla con `409 LOCAL_DIRTY` (pasa `--force` únicamente si deseas sobrescribirlo).
-- **Cola humana obligatoria:** `sync` nunca muta silenciosamente tu Pinout ni tus requisitos en AutoEDA; registra cada discrepancia en `sync_diff_sets` para que el ingeniero la revise y acepte o rechace en la UI web (`/projects/:id/cad` o `/projects/:id/firmware`).
+- **Cola humana obligatoria:** `sync` nunca muta silenciosamente tu Pinout ni tus requisitos en AutoEDA; registra cada discrepancia en `sync_diff_sets` (identificada con `X-AutoEDA-Correlation-Id`) para que el ingeniero la revise en `/projects/:id/cad` o `/projects/:id/firmware`.
 - **Loopback estricto:** el daemon WebSocket solo enlaza `127.0.0.1`, exige token `X-AutoEDA-Bridge-Token` y rechaza cabeceras `Origin` ajenas a `localhost`/`127.0.0.1` o AutoEDA.
