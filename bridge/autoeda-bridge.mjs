@@ -304,7 +304,7 @@ var MCP_TOOL_CATALOG = {
     title: "Validate Project Engineering",
     domain: "validation",
     permission: "read",
-    description: `Ejecuta en vivo la validaci\xF3n determinista integral (${AUTOEDA_ENGINE_METADATA.reqRuleRange}, ${AUTOEDA_ENGINE_METADATA.arcRuleRange}, ${AUTOEDA_ENGINE_METADATA.compRuleRange}, ${AUTOEDA_ENGINE_METADATA.bomRuleRange}, ${AUTOEDA_ENGINE_METADATA.pwrRuleRange}, ${AUTOEDA_ENGINE_METADATA.pinRuleRange}, ${AUTOEDA_ENGINE_METADATA.cadRuleRange}, ${AUTOEDA_ENGINE_METADATA.fwRuleRange}, ${AUTOEDA_ENGINE_METADATA.rskRuleRange}, ${AUTOEDA_ENGINE_METADATA.xmodRuleRange}, suspectRelations, stalePinsSummary y missingDataRequests), filtrable y paginable por m\xF3dulo/severidad/limit/offset.`,
+    description: `Ejecuta en vivo la validaci\xF3n determinista integral (${AUTOEDA_ENGINE_METADATA.reqRuleRange}, ${AUTOEDA_ENGINE_METADATA.arcRuleRange}, ${AUTOEDA_ENGINE_METADATA.compRuleRange}, ${AUTOEDA_ENGINE_METADATA.bomRuleRange}, ${AUTOEDA_ENGINE_METADATA.pwrRuleRange}, ${AUTOEDA_ENGINE_METADATA.pinRuleRange}, ${AUTOEDA_ENGINE_METADATA.cadRuleRange}, ${AUTOEDA_ENGINE_METADATA.fwRuleRange}, ${AUTOEDA_ENGINE_METADATA.rskRuleRange}, ${AUTOEDA_ENGINE_METADATA.xmodRuleRange}, suspectRelations, stalePinsSummary y missingDataRequests), filtrable y paginable por m\xF3dulo/severidad/limit/offset. En modo summary limita missingDataRequests (25) y suspectRelations (20) indicando missingDataRequestsTruncated / suspectRelationsTruncated; usa list_missing_data y list_relations(onlySuspect: true) para obtener las listas completas paginadas.`,
     annotations: READ_ONLY_ANNOTATIONS("Validate Project Engineering")
   },
   list_missing_data: {
@@ -402,7 +402,7 @@ var MCP_TOOL_CATALOG = {
     title: "List Pin Profile Library",
     domain: "pinout",
     permission: "authenticated",
-    description: "Lista perfiles t\xE9cnicos de pines reutilizables de la biblioteca compartida (filtrable por texto o MPN; requiere agente activo).",
+    description: "Lista perfiles t\xE9cnicos de pines reutilizables de la biblioteca compartida y cat\xE1logo base verificado (filtrable por q, mpn o includeProjectProfiles para proyectos autorizados; requiere agente activo).",
     annotations: READ_ONLY_ANNOTATIONS("List Pin Profile Library")
   },
   preview_component_replacement_impact: {
@@ -507,7 +507,7 @@ var MCP_TOOL_CATALOG = {
     title: "Check FSD Quality & Readiness",
     domain: "fsd",
     permission: "read",
-    description: `Ejecuta los controles deterministas de calidad ${AUTOEDA_ENGINE_METADATA.reqRuleRange} y calcula el readiness de ingenier\xEDa, revisiones sem\xE1nticas, validaciones y cobertura.`,
+    description: `Ejecuta los controles deterministas de calidad ${AUTOEDA_ENGINE_METADATA.reqRuleRange} y calcula el readiness de ingenier\xEDa, revisiones sem\xE1nticas, validaciones y cobertura (soporta compact: true por defecto y unlinkedLimit).`,
     annotations: READ_ONLY_ANNOTATIONS("Check FSD Quality & Readiness")
   },
   render_fsd: {
@@ -549,7 +549,7 @@ var MCP_TOOL_CATALOG = {
     title: "Get Requirements Traceability & Coverage",
     domain: "fsd",
     permission: "read",
-    description: "Eval\xFAa la trazabilidad dirigida por niveles, cobertura real sin related_to, relaciones sospechosas y v\xEDnculos externos CAD/Firmware.",
+    description: "Eval\xFAa la trazabilidad dirigida por niveles, cobertura real sin related_to, relaciones sospechosas y v\xEDnculos externos CAD/Firmware (soporta compact: true por defecto y unlinkedLimit con flags de conteo/truncado).",
     annotations: READ_ONLY_ANNOTATIONS("Get Requirements Traceability & Coverage")
   },
   get_cad_firmware_requirements_context: {
@@ -630,7 +630,7 @@ var MCP_TOOL_LIST = MCP_TOOL_NAMES.map((name) => ({
 }));
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "1.7.0";
+var APP_VERSION = "1.7.1";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js
