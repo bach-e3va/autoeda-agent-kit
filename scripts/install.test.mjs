@@ -316,6 +316,15 @@ describe('AutoEDA Agent Kit installer', () => {
     assert.equal(res.mcp.status, 'unchanged');
     assert.equal(res.mcp.variant, 'legacy');
 
+    const releaseCatalog = JSON.parse(fs.readFileSync(path.join(KIT_ROOT, 'catalog.json'), 'utf8'));
+    const compatibleServerVersion = releaseCatalog.skills
+      .map((skill) => skill.mcpMinVersion)
+      .sort((left, right) => {
+        const a = left.split('.').map(Number);
+        const b = right.split('.').map(Number);
+        return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+      })
+      .at(-1);
     // verify passes on legacy mcp.autoeda + --check-remote checks /api/v1/mcp/setup mcpVersion
     const verified = await runInstaller({
       command: 'verify',
@@ -325,7 +334,7 @@ describe('AutoEDA Agent Kit installer', () => {
       checkRemote: true,
       fetchImpl: async (url) => {
         if (String(url).endsWith('/api/v1/mcp/setup')) {
-          return new Response(JSON.stringify({ mcpVersion: '0.8.1' }), { status: 200 });
+          return new Response(JSON.stringify({ mcpVersion: compatibleServerVersion }), { status: 200 });
         }
         return new Response('Unauthorized', {
           status: 401,
@@ -336,7 +345,7 @@ describe('AutoEDA Agent Kit installer', () => {
     assert.equal(verified.ok, true);
     assert.equal(verified.mcpConfigured, true);
     assert.equal(verified.remote.oauthProtected, true);
-    assert.equal(verified.remote.mcpVersion, '0.8.1');
+    assert.equal(verified.remote.mcpVersion, compatibleServerVersion);
 
     // Rejects remote server older than skill.mcpMinVersion
     await assert.rejects(
