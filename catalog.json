@@ -1,7 +1,7 @@
 {
   "version": 2,
   "kitVersion": "1.2.0",
-  "updatedAt": "2026-12-07",
+  "updatedAt": "2026-12-08",
   "repositoryUrl": "https://github.com/bach-e3va/autoeda-agent-kit",
   "releaseTag": "v1.2.0",
   "mcp": {
@@ -349,21 +349,21 @@
       "id": "autoeda-components",
       "name": "autoeda-components",
       "displayName": "AutoEDA Components & AML",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "description": "Manage electronic parts selection, live LCSC/JLCPCB verification, ActiveBOM/AML alternates, lifecycle/NRND risk, electrical/thermal derating, and supplier tracking in AutoEDA via MCP.",
       "skillPath": "skills/autoeda-components/SKILL.md",
       "manifestPath": "skills/autoeda-components/manifest.json",
       "agentGuidePath": "skills/autoeda-components/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-07",
-      "changelog": "1.2.0: protocolo Plantilla v2.4 (conectores en vivo search_supplier_parts/get_supplier_part, compuerta verified_live/listed_stock_unknown/TECHNICAL_PRESELECTION, ROC vs AMR, SEL-REQ-*, DERIVED_PROPOSAL), reglas COMP-RATINGS, COMP-PROVENANCE, COMP-PKG-MISMATCH, BOM-LIBTYPE-UNKNOWN, BOM-MODE-COMPAT y modo compacto para pasivos.",
-      "sha256": "82cd8c49c172decf4b86832789c53ce747a60ff3b3f8b4e87849f5890364ba2b",
+      "publishedAt": "2026-12-08",
+      "changelog": "1.3.0: documenta provenance segura de submit_technical_evidence y aclara feeder de Extended frente a incompatibilidad Economic.",
+      "sha256": "6bab0a5524afbe4fe87e1f039a7595407b026fcc558d1fada8dbab30c7b4d849",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-components/SKILL.md",
-          "sha256": "82cd8c49c172decf4b86832789c53ce747a60ff3b3f8b4e87849f5890364ba2b",
-          "bytes": 3975
+          "sha256": "6bab0a5524afbe4fe87e1f039a7595407b026fcc558d1fada8dbab30c7b4d849",
+          "bytes": 4598
         },
         {
           "path": "AGENTS.md",
@@ -374,8 +374,8 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-components/manifest.json",
-          "sha256": "d7c57887207e8381a6519bfe4be68acbeab90ee0ce18c8736aee94ab730b1e63",
-          "bytes": 1042
+          "sha256": "94def179be4a36f983ae23d8df583ded9a060376d0c8695b44b7d651e8751882",
+          "bytes": 842
         },
         {
           "path": "references/selection-and-aml.md",
@@ -501,21 +501,21 @@
       "id": "autoeda-cad",
       "name": "autoeda-cad",
       "displayName": "AutoEDA CAD Integration (KiCad & EasyEDA)",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "description": "Organize schematic sheets, symbols, nets, and PCB specs; run deterministic CAD validation (CAD-001..CAD-015); export/import UID-tracked 3-way diffs for KiCad and EasyEDA; inspect pending sync diff queues and import external ERC/DRC reports into AutoEDA via MCP.",
       "skillPath": "skills/autoeda-cad/SKILL.md",
       "manifestPath": "skills/autoeda-cad/manifest.json",
       "agentGuidePath": "skills/autoeda-cad/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-07",
-      "changelog": "1.2.0: guía references/cad-sync-and-erc.md, comportamiento por defecto recordSyncLog: false en export_project_cad para lectura segura y cobertura XMOD-009..016 + XMOD-PIN-BOM.",
-      "sha256": "7b79e803991d0a4190b765aa8600b91c3c919b6f5ecc6419598afb0a315bc8cb",
+      "publishedAt": "2026-12-08",
+      "changelog": "1.3.0: documenta boardWidthMm/boardHeightMm en cad_pcb_spec, componentPackage en diffs y includeArtifacts: false en export_project_cad.",
+      "sha256": "e3eea7496ee12592415aee5abe12c04e41cdb7047bf0bf55b5e7c0e9c2f849bf",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-cad/SKILL.md",
-          "sha256": "7b79e803991d0a4190b765aa8600b91c3c919b6f5ecc6419598afb0a315bc8cb",
-          "bytes": 3181
+          "sha256": "e3eea7496ee12592415aee5abe12c04e41cdb7047bf0bf55b5e7c0e9c2f849bf",
+          "bytes": 3360
         },
         {
           "path": "AGENTS.md",
@@ -526,8 +526,8 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-cad/manifest.json",
-          "sha256": "a4633ee6f6fbc956aa0e1ded5dbbc699a74481ce407b3e98ef74a9ac959a5cf8",
-          "bytes": 864
+          "sha256": "fc976f1ae76067f4ab7d132fcdfefdfe07e0350a7da7acf178706e440512fcbd",
+          "bytes": 823
         },
         {
           "path": "references/cad-sync-and-erc.md",
@@ -548,21 +548,21 @@
       "id": "autoeda-firmware",
       "name": "autoeda-firmware",
       "displayName": "AutoEDA Firmware & ESP-IDF Architecture",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "description": "Model embedded firmware architecture (components, drivers, interfaces, RTOS/bare-metal tasks, hierarchical FSMs, and HIL/unit test cases), run FW-001..FW-016 checks, export HW-FW contracts, parse ESP-IDF manifests/configs, and record external build runs via AutoEDA MCP.",
       "skillPath": "skills/autoeda-firmware/SKILL.md",
       "manifestPath": "skills/autoeda-firmware/manifest.json",
       "agentGuidePath": "skills/autoeda-firmware/AGENTS.md",
       "mcpMinVersion": "0.7.0",
-      "publishedAt": "2026-12-07",
-      "changelog": "1.2.0: guía references/espidf-contract-and-rtos.md, exportación mcus[] estricta solo para MCUs, macros diferenciales _P/_N, marca isDraft/#warning en cabeceras C no aprobadas y modo summary compacto.",
-      "sha256": "0fb9c0710fc83c2d914fde4eab0ee9390a94ba9d9c1df93eaf284642239a4c01",
+      "publishedAt": "2026-12-08",
+      "changelog": "1.3.0: documenta stackBytes: 0 en ISR/timer_callback e includeArtifacts: false en export_firmware_contract.",
+      "sha256": "3a278c8f5303c5157250f669612c86469e1fe0e4569f43423a766c087ac0742d",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-firmware/SKILL.md",
-          "sha256": "0fb9c0710fc83c2d914fde4eab0ee9390a94ba9d9c1df93eaf284642239a4c01",
-          "bytes": 3341
+          "sha256": "3a278c8f5303c5157250f669612c86469e1fe0e4569f43423a766c087ac0742d",
+          "bytes": 3551
         },
         {
           "path": "AGENTS.md",
@@ -573,8 +573,8 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-firmware/manifest.json",
-          "sha256": "2261821a96ccdd2e52da0978cda954ec6577dc8f3a0b5d8de307f0591707f33f",
-          "bytes": 922
+          "sha256": "0ef69c8807ba4bcce3c4cb635aff458ba8e9c9f127435340e3e09f7bc6ef6135",
+          "bytes": 828
         },
         {
           "path": "references/espidf-contract-and-rtos.md",

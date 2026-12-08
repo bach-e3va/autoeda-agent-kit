@@ -8,7 +8,7 @@ license: MIT
 compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # AutoEDA CAD Integration & Governance
@@ -23,8 +23,8 @@ Organize schematic and PCB metadata, maintain 3-way synchronization with KiCad 9
 
 ## 2. Core Workflow
 
-1. **Maintain Structural CAD Entities:** Propose `cad` entities (`cad_schematic_sheet`, `cad_symbol_instance`, `cad_net`, `cad_pcb_spec`) through `create_proposal` (`propose`) or `patch_entity` (`edit`). Always map symbols to `componentId`/`instanceId` and nets to `signalId`/`interfaceId`/`railId`.
-2. **Export Canonical CAD Artifacts:** Run `export_project_cad` (`cadTool: "kicad" | "easyeda"`) to generate deterministic `.net` or `.enet.json` + EasyEDA Pro extension scripts with canonical hashes. By default `recordSyncLog` is `false` (pure `read` inspection); pass `recordSyncLog: true` only when recording an official checkpoint (`propose`). See [CAD Integration & 3-Way UID Sync Reference](references/cad-sync-and-erc.md).
+1. **Maintain Structural CAD Entities:** Propose `cad` entities (`cad_schematic_sheet`, `cad_symbol_instance`, `cad_net`, `cad_pcb_spec`) through `create_proposal` (`propose`) or `patch_entity` (`edit`). Always map symbols to `componentId`/`instanceId` and nets to `signalId`/`interfaceId`/`railId`. For `cad_pcb_spec`, provide `boardWidthMm` and `boardHeightMm` when known.
+2. **Export Canonical CAD Artifacts:** Run `export_project_cad` (`cadTool: "kicad" | "easyeda"`) to generate deterministic `.net` or `.enet.json` + EasyEDA Pro extension scripts with canonical hashes. `includeArtifacts` defaults to `true`; set it to `false` when only the structured `exchange` is needed. By default `recordSyncLog` is `false` (pure `read` inspection); pass `recordSyncLog: true` only when recording an official checkpoint (`propose`). See [CAD Integration & 3-Way UID Sync Reference](references/cad-sync-and-erc.md).
 3. **Import & Diff 3-Way CAD Changes:** Pass modified netlists to `import_project_cad_diff` (`createProposal: true` by default for agents) so discrepant symbols, footprints, or nets are reconciled via `AutoEDA_InstanceId` / `AutoEDA_ComponentId` without overwriting AutoEDA decisions silently. Inspect queued diffs read-only using `list_sync_diffs` and `get_sync_diff_detail`.
 4. **Import External ERC/DRC Reports:** Use `import_cad_validation_report` (`kicad_erc_json`, `kicad_drc_json`, `easyeda_erc_json`, `normalized_json`) so KiCad/EasyEDA errors are tracked auditable external evidence.
 5. **Revalidation & Whole-Project Checks:** Trigger `request_cad_revalidation` when upstream hardware changes invalidate synced sheets/boards, and verify project consistency with `validate_project` (`module: "cad"` or full project).

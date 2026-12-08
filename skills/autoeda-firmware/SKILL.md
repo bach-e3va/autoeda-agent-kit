@@ -8,7 +8,7 @@ license: MIT
 compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # AutoEDA Embedded Firmware & ESP-IDF Governance
@@ -24,8 +24,8 @@ Model embedded software architecture cleanly on top of verified Pinout, Architec
 ## 2. Core Workflow
 
 1. **Software Architecture & Drivers (`fw_component`, `fw_interface`):** Separate `application`, `subsystem`, `module`, `service`, `middleware`, `driver`, and `support` components. Always link drivers to `pinout` (`signalIds`, `instanceId`) and `components` (`componentId`) via `hardwareBindings` instead of copying raw GPIO numbers into firmware docs.
-2. **Concurrency, Memory & FSM (`fw_task`, `fw_state_machine`):** Declare `executionKind` (`rtos_task`, `isr`, `bare_metal_loop`, `timer_callback`), priorities, periods, WCET, stack budgets, shared resources, synchronization primitives, and deterministic initial/error/recovery states.
-3. **ESP-IDF Integration (`export_firmware_contract`, `import_espidf_artifact`):** Export the deterministic HW-FW contract (`autoeda-hw-contract.v1.json`, `include/autoeda_board_pins.h` filtering strictly MCU instances, preserving `_P`/`_N` differential macros, and emitting `#warning` when `isDraft: true`, plus Kconfig/sdkconfig fragments) with `export_firmware_contract`. Parse `CMakeLists.txt`, `idf_component.yml`, and `sdkconfig` with `import_espidf_artifact` (`createProposal: true`), inspect diff queues via `list_sync_diffs`, and consult [ESP-IDF Contract & RTOS Reference](references/espidf-contract-and-rtos.md).
+2. **Concurrency, Memory & FSM (`fw_task`, `fw_state_machine`):** Declare `executionKind` (`rtos_task`, `isr`, `bare_metal_loop`, `timer_callback`), priorities, periods, WCET, stack budgets, shared resources, synchronization primitives, and deterministic initial/error/recovery states. `stackBytes: 0` is valid for `isr` and `timer_callback`; `rtos_task` requires a positive stack budget.
+3. **ESP-IDF Integration (`export_firmware_contract`, `import_espidf_artifact`):** Export the deterministic HW-FW contract (`autoeda-hw-contract.v1.json`, `include/autoeda_board_pins.h` filtering strictly MCU instances, preserving `_P`/`_N` differential macros, and emitting `#warning` when `isDraft: true`, plus Kconfig/sdkconfig fragments) with `export_firmware_contract`. `includeArtifacts` defaults to `true`; set it to `false` to receive only the structured hardware contract. Parse `CMakeLists.txt`, `idf_component.yml`, and `sdkconfig` with `import_espidf_artifact` (`createProposal: true`), inspect diff queues via `list_sync_diffs`, and consult [ESP-IDF Contract & RTOS Reference](references/espidf-contract-and-rtos.md).
 4. **Traceability & External Build Evidence (`fw_test_case`, `record_firmware_build_run`):** Link firmware tests (`unit`, `integration`, `hil`, `static_analysis`, `timing`) to firmware requirements and record external CI/ESP-IDF build/test outcomes transparently.
 5. **Revalidation (`request_firmware_revalidation`, `validate_project`):** Flag affected integrations and linked requirements whenever Pinout assignments, power modes, or hardware selections change; inspect `FW-001..FW-016` and `XMOD-012..XMOD-016`.
 
