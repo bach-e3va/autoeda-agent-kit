@@ -8,7 +8,7 @@ license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
   author: AutoEDA
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # AutoEDA Independent Review & Gates
@@ -19,7 +19,7 @@ Perform structured, independent design reviews and pre-baseline gate checks in A
 
 1. Call `list_projects` and `agent_permissions` first.
 2. Run all deterministic read checks before forming conclusions:
-   - `validate_project` (unified cross-module audit covering `REQ-Q001..REQ-Q018`, `ARC-001..ARC-014`, `COMP-001..COMP-007` + `COMP-PKG-MISMATCH`/`COMP-RATINGS`/`COMP-PROVENANCE`, `BOM-001..BOM-005` + `BOM-LIBTYPE-UNKNOWN`/`BOM-MODE-COMPAT`, `PWR-001..PWR-023`, `PIN-001..PIN-024` / `pin-rules-2.1.0`, `CAD-001..CAD-015`, `FW-001..FW-016`, `RSK-001..RSK-004`, `XMOD-001..XMOD-016` + `XMOD-PIN-BOM`, `suspectRelations`, `stalePinsSummary`, `missingDataRequests`, and `notEvaluableChecks`; defaults to bounded `detail: "summary"` and paginates via `module`, `severity`, `limit: 50`, and `offset` — paginate with `offset` when `hasMore` is true instead of calling `detail: "full"` unnecessarily)
+   - `validate_project` (unified cross-module audit covering `REQ-Q001..REQ-Q019`, `ARC-001..ARC-016`, `COMP-001..COMP-007` + `COMP-PKG-MISMATCH`/`COMP-RATINGS`/`COMP-PROVENANCE`, `BOM-001..BOM-005` + `BOM-LIBTYPE-UNKNOWN`/`BOM-MODE-COMPAT`, `PWR-001..PWR-023`, `PIN-001..PIN-024` / `pin-rules-2.1.0`, `CAD-001..CAD-015`, `FW-001..FW-016`, `RSK-001..RSK-004`, `XMOD-001..XMOD-016` + `XMOD-PIN-BOM`, `suspectRelations`, `stalePinsSummary`, `missingDataRequests`, and `notEvaluableChecks`; defaults to bounded `detail: "summary"` and paginates via `module`, `severity`, `limit: 50`, and `offset` — paginate with `offset` when `hasMore` is true instead of calling `detail: "full"` unnecessarily)
    - `get_fsd_context` and `check_fsd_readiness`
    - `get_architecture_overview`
    - `get_power_budget` and `get_bom`
@@ -33,8 +33,8 @@ Perform structured, independent design reviews and pre-baseline gate checks in A
 
 1. **Layer A — Deterministic Backend Checks (Facts):**
    - `XMOD-001..XMOD-016`, `XMOD-PIN-BOM`, `RSK-001..RSK-004`, suspect relations, missing data requests & stale pins via `validate_project` (inspect `coreHardwareCoverageRatio` alongside `moduleCoverageRatio`)
-   - `REQ-Q001..REQ-Q018` via `check_fsd_readiness`
-   - `ARC-001..ARC-014` via `get_architecture_overview`
+   - `REQ-Q001..REQ-Q019` via `check_fsd_readiness`
+   - `ARC-001..ARC-016` via `get_architecture_overview`
    - `PWR-001..PWR-023` via `get_power_budget` and `BOM-001..BOM-005` + `BOM-LIBTYPE-UNKNOWN` + `BOM-MODE-COMPAT` via `get_bom`
    - `PIN-001..PIN-024` (`pin-rules-2.1.0`) via `evaluate_pin_matrix` and `CAD-PASSIVE-001..004` via `import_cad_pinout_diff`
    - `CAD-001..CAD-015` via `get_cad_context` and `FW-001..FW-016` via `get_firmware_context`

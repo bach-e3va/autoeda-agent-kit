@@ -8,7 +8,7 @@ license: MIT
 compatibility: Remote MCP (2026-07-28) over stateless Streamable HTTP and OAuth 2.1 (PKCE S256 + CIMD / DCR).
 metadata:
   author: AutoEDA
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # AutoEDA MCP
@@ -30,8 +30,8 @@ AutoEDA is an engineering workspace for electronics. This skill connects an exte
 Load the specialized skill that matches the engineering task (distributed together in `https://github.com/bach-e3va/autoeda-agent-kit`):
 
 - **`autoeda-mcp`** — Client installation, OAuth 2.1 onboarding, server/engine discovery (`get_server_info`), permission inspection, and ecosystem routing.
-- **`autoeda-requirements`** — Product definition (`system_definition`), requirements authoring (`requirement`), traceability, `REQ-Q001..REQ-Q018` quality checks, 8 domain packs, and FSD rendering (`format`: `markdown`/`html`/`json`/`sheets`/`all`).
-- **`autoeda-architecture`** — System blocks, subsystems, directed interfaces, multipoint buses, ICD analysis, and deterministic `ARC-001..ARC-014` checks.
+- **`autoeda-requirements`** — Product definition (`system_definition`), requirements authoring (`requirement`), traceability, `REQ-Q001..REQ-Q019` quality checks, 8 domain packs, and FSD rendering (`format`: `markdown`/`html`/`json`/`sheets`/`all`).
+- **`autoeda-architecture`** — System blocks, subsystems, directed interfaces, multipoint buses, ICD analysis, and deterministic `ARC-001..ARC-016` checks.
 - **`autoeda-power`** — Power trees (`power_source`, `power_rail`, `power_load`), operating modes, autonomy/thermal calculations, requirement validations, and `PWR-001..PWR-023` checks.
 - **`autoeda-components`** — Commercial part curation via live supplier connectors (`search_supplier_parts`, `get_supplier_part`), `COMP-001..COMP-007` + `COMP-PKG-MISMATCH` + `COMP-RATINGS` + `COMP-PROVENANCE`, `get_bom` (`BOM-001..BOM-005`, `BOM-LIBTYPE-UNKNOWN`, `BOM-MODE-COMPAT`), and ActiveBOM AML alternative groups.
 - **`autoeda-pin-assignment`** — Pinout profiles (`list_pin_profile_library`, `import_vendor_pin_profile`), physical instances (`component_instance`), signal mapping, deterministic `PIN-001..PIN-024` validation (`evaluate_pin_matrix`, `pin-rules-2.1.0`), replacement impact, and 3-way KiCad/EasyEDA sync (`CAD-PASSIVE-001..004`).

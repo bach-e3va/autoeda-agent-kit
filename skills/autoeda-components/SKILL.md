@@ -7,7 +7,7 @@ license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
   author: AutoEDA
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # AutoEDA Components & AML
@@ -34,3 +34,8 @@ Curate critical electronic parts, Approved Manufacturer Lists (AML), alternates,
 - Never invent MPNs, distributor stock, MOQ, pricing, `libraryType`, or AEC-Q/medical certifications—use `search_supplier_parts`/`get_supplier_part` or explicitly classify unverified commercial parts as `TECHNICAL_PRESELECTION`.
 - Never mark a package mismatch or `LISTED_STOCK_UNKNOWN` (`access_status !== "LIVE"`) part as commercially verified without observed supplier proof (`queryId`, `checkedAt`).
 - Never self-approve proposals or auto-assign procurement tasks (`suggest_task` only).
+
+
+## MCP 1.8 commercial identity
+
+Use `newMpn` to update a component MPN in `batch_update_components`; `mpn` is a selector. Invalid ratings, negative commercial data and unknown library types are rejected. BOM uses explicit MOQ and normalized LCSC identity; conflicting commercial snapshots require reconciliation. No matches is a valid empty search; unavailable providers are reported separately.

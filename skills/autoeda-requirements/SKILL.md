@@ -8,7 +8,7 @@ license: MIT
 compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.2.1"
+  version: "1.3.0"
 ---
 
 # AutoEDA Requirements & Functional Specification (FSD)
@@ -56,7 +56,7 @@ After **every relevant user answer**, run this loop before moving on:
 
 ## 4. Deterministic Quality Gate & Semantic Review
 
-1. Run `check_fsd_readiness({ projectId })` to inspect backend deterministic checks `REQ-Q001..REQ-Q018`, semantic summary, validation/verification summary, and activity readiness.
+1. Run `check_fsd_readiness({ projectId })` to inspect backend deterministic checks `REQ-Q001..REQ-Q019`, semantic summary, validation/verification summary, and activity readiness.
 2. Remediate structural errors (missing purpose/scope, blocking questions, missing acceptance criteria/verification methods, vague units, orphans, unconfirmed assumptions in approved requirements).
 3. Perform **semantic review** (`manualChecks`) evaluating ISO/IEC/IEEE 29148 quality characteristics (`necessary`, `appropriate`, `unambiguous`, `complete`, `singular`, `feasible`, `verifiable`, `correct`, `conforming`) and persist observations with `record_semantic_review` (`outcome: "observed" | "pending"` only — human engineers decide `approved`/`rejected`).
 4. Distinguish clearly between deterministic backend `PASS/BLOCKED` findings and your semantic observations.
@@ -71,8 +71,13 @@ After **every relevant user answer**, run this loop before moving on:
 - [references/interview-methodology.md](references/interview-methodology.md) — staged interview protocol and persistence rules
 - [references/requirement-writing.md](references/requirement-writing.md) — atomic requirements, 3D taxonomy, and provenance rules
 - [references/verification-methods.md](references/verification-methods.md) — selecting `analysis`, `test`, `inspection`, `demonstration`
-- [references/requirement-quality.md](references/requirement-quality.md) — `REQ-Q001..REQ-Q018` backend checks vs semantic review
+- [references/requirement-quality.md](references/requirement-quality.md) — `REQ-Q001..REQ-Q019` backend checks vs semantic review
 - [references/fsd-structure.md](references/fsd-structure.md) — 16-section FSD output & baseline lifecycle
 - [references/system-models.md](references/system-models.md) — electronics & hardware system modeling
 - [references/traceability-model.md](references/traceability-model.md) — end-to-end cross-module traceability graph
 - Domain Packs (on-demand): [battery-portable](references/domains/battery-portable.md), [iot-rf-low-power](references/domains/iot-rf-low-power.md), [motor-drive-robotics](references/domains/motor-drive-robotics.md), [industrial-24v-plc](references/domains/industrial-24v-plc.md), [audio-precision-analog](references/domains/audio-precision-analog.md), [usb-pd-power-delivery](references/domains/usb-pd-power-delivery.md), [medical-safety-isolated](references/domains/medical-safety-isolated.md), [automotive-12v-24v](references/domains/automotive-12v-24v.md)
+
+
+## MCP 1.8 contracts
+
+Requirement batches are atomic: any invalid target, version, governance or projected graph aborts the entire batch. `specs[]` replaces the full list in partial updates; component `specs` remains an object merge. `delete_external_requirement_artifact({projectId, linkId})` requires `edit` and only removes that external link. `render_fsd(format: "sheets" | "all")` returns sheets as an array of `{name, rows}`. REQ-Q014 reports power verification failures; REQ-Q019 reports coverage. Agents cannot reject requirements, record final verification outcomes or alter human confirmations; preserve approved content unchanged and request human decisions.

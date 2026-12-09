@@ -111,16 +111,16 @@ var WRITE_ANNOTATIONS = (title, options = {}) => ({
   openWorldHint: false
 });
 var AUTOEDA_ENGINE_METADATA = {
-  reqRulesVersion: "req-rules-1.1.0",
-  reqRuleRange: "REQ-Q001..REQ-Q018",
-  arcRulesVersion: "arc-rules-1.1.0",
-  arcRuleRange: "ARC-001..ARC-014",
+  reqRulesVersion: "req-rules-1.2.0",
+  reqRuleRange: "REQ-Q001..REQ-Q019",
+  arcRulesVersion: "arc-rules-1.2.0",
+  arcRuleRange: "ARC-001..ARC-016",
   pwrRulesVersion: "pwr-rules-1.1.0",
   pwrRuleRange: "PWR-001..PWR-023",
-  pinRulesVersion: "pin-rules-2.1.0",
+  pinRulesVersion: "pin-rules-2.2.0",
   pinRuleRange: "PIN-001..PIN-024",
   compRuleRange: "COMP-001..COMP-007, COMP-PKG-MISMATCH, COMP-RATINGS, COMP-PROVENANCE",
-  bomModelVersion: "1.1.0",
+  bomModelVersion: "1.2.0",
   bomRuleRange: "BOM-001..BOM-005, BOM-LIBTYPE-UNKNOWN, BOM-MODE-COMPAT",
   cadRulesVersion: "cad-rules-1.1.0",
   cadRuleRange: "CAD-001..CAD-015",
@@ -566,6 +566,16 @@ var MCP_TOOL_CATALOG = {
     description: "Registra o actualiza un v\xEDnculo entre un requisito y un artefacto externo CAD o Firmware (esquem\xE1tico, PCB, archivo/s\xEDmbolo/prueba FW).",
     annotations: WRITE_ANNOTATIONS("Link External CAD/Firmware Artifact")
   },
+  delete_external_requirement_artifact: {
+    title: "Delete External Requirement Artifact",
+    domain: "fsd",
+    permission: "edit",
+    description: "Elimina un v\xEDnculo externo del proyecto autorizado y registra auditor\xEDa.",
+    annotations: WRITE_ANNOTATIONS("Delete External Requirement Artifact", {
+      destructive: true,
+      idempotent: true
+    })
+  },
   notify_external_artifact_change: {
     title: "Notify External CAD/Firmware Change",
     domain: "fsd",
@@ -630,7 +640,7 @@ var MCP_TOOL_LIST = MCP_TOOL_NAMES.map((name) => ({
 }));
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "1.7.3";
+var APP_VERSION = "1.8.0";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js

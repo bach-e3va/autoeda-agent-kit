@@ -8,7 +8,7 @@ license: MIT
 compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # AutoEDA Pin Assignment & Validation
@@ -44,3 +44,8 @@ Design, verify, and synchronize IC pin assignments with deterministic engineerin
 - Never mark a `vendor_xml`/`footprint_ipc` mapping with `verified: true` without a datasheet check, and never present an `assumption` as verified evidence.
 - Never approve proposals or immutable pin matrix revisions (exclusively human via UI/REST).
 - Never self-assign tasks (`suggest_task` only).
+
+
+## MCP 1.8 solver diagnostics
+
+USART peripherals support UART signals and documented timer PWM functions support PWM. Peripheral coherence is scoped by interface and protocol family. Inspect `solver.statesVisited`, `stateLimit`, and `termination`: `budget_exhausted` does not prove infeasibility. Validation notes identify the physical instance that lacks assignments or CAD synchronization.

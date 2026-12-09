@@ -2,18 +2,18 @@
 name: autoeda-architecture
 description: >-
   Design, inspect, and validate electronics system architecture, functional blocks,
-  ports, buses/ICD, voltage-domain level shifting, and ERC checks (ARC-001..ARC-014)
+  ports, buses/ICD, voltage-domain level shifting, and ERC checks (ARC-001..ARC-016)
   in AutoEDA via MCP.
 license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
   author: AutoEDA
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # AutoEDA Architecture & ICD
 
-Design and audit electronic block diagrams, electrical interfaces (ICD), and deterministic ERC rules (`ARC-001..ARC-014`) using AutoEDA MCP as the single source of truth.
+Design and audit electronic block diagrams, electrical interfaces (ICD), and deterministic ERC rules (`ARC-001..ARC-016`) using AutoEDA MCP as the single source of truth.
 
 ## 1. Mandatory Startup Sequence
 
@@ -27,7 +27,7 @@ Design and audit electronic block diagrams, electrical interfaces (ICD), and det
 2. **Ports & Voltage Domains:** Define explicit ports on each block with direction, protocol/signal class, and nominal operating voltage (`voltageV` / I/O domain) so `ARC-*` checks catch mismatches.
 3. **Connections & ICD:** Model point-to-point links (`data.kind: "connection"`) and shared multipoint buses (`data.kind: "bus"`) with `type: "architecture"` entities, isolation crossings, and power feeds (`railId`) (see [Buses and ICD](references/buses-and-icd.md)).
 4. **Traceability & Atomic Batching:** Link every critical block or interface to its governing `REQ-*` and `PWR-*` rail via `create_relation` (when authorized) or inside `create_proposal` using `tempId` (`$tempId`) to reference newly created entities in the same proposal.
-5. **Re-check ERC & Cross-Module Readiness:** Call `get_architecture_overview` after changes or proposals to inspect updated `ARC-001..ARC-014` findings, `notEvaluableChecks`, and `coverage`, and call `validate_project` for cross-module checks (`XMOD-001..XMOD-016`, `XMOD-PIN-BOM`).
+5. **Re-check ERC & Cross-Module Readiness:** Call `get_architecture_overview` after changes or proposals to inspect updated `ARC-001..ARC-016` findings, `notEvaluableChecks`, and `coverage`, and call `validate_project` for cross-module checks (`XMOD-001..XMOD-016`, `XMOD-PIN-BOM`).
 
 ## 3. Domain Context & Governance
 
