@@ -30,3 +30,9 @@ AutoEDA synthesizes the hardware-to-firmware interface from verified Pinout, Pow
 2. **External build/test logging (`record_firmware_build_run`):**
    - Records toolchain version, commit SHA, target chip, warnings/errors, memory footprint (IRAM/DRAM/Flash), and test summary from real local or CI `idf.py` runs.
    - **Hard Governance Rule:** Recording a build run NEVER grants an agent permission to set `fw_test_case.status` to `passed` or `waived`, nor to populate `verifiedBy`. Human verification review is mandatory.
+
+## MCP 2 contract update
+
+`export_firmware_contract` defaults to scope:mcu_active with includeArtifacts:false and includeJsonText:false. Request artifacts explicitly and specify targetInstanceId when more than one MCU exists. The baseline hash covers the complete hardware contract, electrical evidence and revision IDs; filters and generated timestamps do not change it. `contractHash` identifies the requested projection separately. Macros omit power/ground/unused pins; GPIOs require a documented function or unchanged human-confirmed manual mapping. Names are not GPIO evidence. Multiple MCU instances are classified consistently and artifact generation uses an explicit target or namespaced legacy output. Firmware freshness remains global when a caller filters Pinout. Build records, passed tests and approvals remain externally/human governed.
+
+A revision ID alone does not approve an MCU. The latest human revision must belong to that instance and match its current canonical matrix hash; changed mappings remain draft until a human approves a new revision.

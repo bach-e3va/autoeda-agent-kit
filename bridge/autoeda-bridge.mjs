@@ -117,14 +117,14 @@ var AUTOEDA_ENGINE_METADATA = {
   arcRuleRange: "ARC-001..ARC-016",
   pwrRulesVersion: "pwr-rules-1.1.0",
   pwrRuleRange: "PWR-001..PWR-023",
-  pinRulesVersion: "pin-rules-2.2.0",
-  pinRuleRange: "PIN-001..PIN-024",
+  pinRulesVersion: "pin-rules-2.3.0",
+  pinRuleRange: "PIN-001..PIN-026",
   compRuleRange: "COMP-001..COMP-007, COMP-PKG-MISMATCH, COMP-RATINGS, COMP-PROVENANCE",
   bomModelVersion: "1.2.0",
   bomRuleRange: "BOM-001..BOM-005, BOM-LIBTYPE-UNKNOWN, BOM-MODE-COMPAT",
-  cadRulesVersion: "cad-rules-1.1.0",
+  cadRulesVersion: "cad-rules-1.2.0",
   cadRuleRange: "CAD-001..CAD-015",
-  fwRulesVersion: "fw-rules-1.1.0",
+  fwRulesVersion: "fw-rules-1.2.0",
   fwRuleRange: "FW-001..FW-016",
   rskRuleRange: "RSK-001..RSK-004",
   xmodRuleRange: "XMOD-001..XMOD-016, XMOD-PIN-BOM"
@@ -304,7 +304,7 @@ var MCP_TOOL_CATALOG = {
     title: "Validate Project Engineering",
     domain: "validation",
     permission: "read",
-    description: `Ejecuta en vivo la validaci\xF3n determinista integral (${AUTOEDA_ENGINE_METADATA.reqRuleRange}, ${AUTOEDA_ENGINE_METADATA.arcRuleRange}, ${AUTOEDA_ENGINE_METADATA.compRuleRange}, ${AUTOEDA_ENGINE_METADATA.bomRuleRange}, ${AUTOEDA_ENGINE_METADATA.pwrRuleRange}, ${AUTOEDA_ENGINE_METADATA.pinRuleRange}, ${AUTOEDA_ENGINE_METADATA.cadRuleRange}, ${AUTOEDA_ENGINE_METADATA.fwRuleRange}, ${AUTOEDA_ENGINE_METADATA.rskRuleRange}, ${AUTOEDA_ENGINE_METADATA.xmodRuleRange}, suspectRelations, stalePinsSummary y missingDataRequests), filtrable y paginable por m\xF3dulo/severidad/limit/offset. En modo summary limita missingDataRequests (25) y suspectRelations (20) indicando missingDataRequestsTruncated / suspectRelationsTruncated; usa list_missing_data y list_relations(onlySuspect: true) para obtener las listas completas paginadas.`,
+    description: "Ejecuta validaci\xF3n determinista por m\xF3dulo o integral. summary pagina hallazgos y conserva contadores completos; missingDataRequests, suspectRelations y stalePins requieren includeMissingData/includeSuspectRelations/includeStalePins y tienen l\xEDmites/offsets independientes. Un m\xF3dulo seleccionado no ejecuta motores ajenos.",
     annotations: READ_ONLY_ANNOTATIONS("Validate Project Engineering")
   },
   list_missing_data: {
@@ -318,7 +318,7 @@ var MCP_TOOL_CATALOG = {
     title: "Sync Missing Data Research Tasks",
     domain: "validation",
     permission: "propose",
-    description: "Sincroniza en el tablero de tareas las solicitudes de investigaci\xF3n de datos t\xE9cnicos faltantes (crea tareas pending sin asignar deduplicadas por fingerprint y cierra las ya resueltas).",
+    description: "Sincroniza tareas de datos faltantes con gobernanza y sin abrir investigaci\xF3n para piezas descartadas/obsoletas. Devuelve contadores; includeRequests habilita una p\xE1gina opcional limit/offset de solicitudes.",
     annotations: WRITE_ANNOTATIONS("Sync Missing Data Research Tasks", { idempotent: true })
   },
   submit_technical_evidence: {
@@ -332,49 +332,49 @@ var MCP_TOOL_CATALOG = {
     title: "Get Entity Cascade Impact",
     domain: "validation",
     permission: "read",
-    description: "Calcula el impacto en cascada de una entidad del proyecto: relaciones sospechosas, pines obsoletos afectados y hallazgos por m\xF3dulo.",
+    description: "Calcula impacto dirigido por entidad y pin. compact:true agrupa motivos stale y pagina relaciones/pines; findingsLimit controla la muestra conservando contadores por m\xF3dulo. evaluatedModules distingue alcance de evaluaci\xF3n y m\xF3dulos con hallazgos.",
     annotations: READ_ONLY_ANNOTATIONS("Get Entity Cascade Impact")
   },
   render_design_package: {
     title: "Render Design Package",
     domain: "documentation",
     permission: "read",
-    description: "Compila el Paquete T\xE9cnico de Dise\xF1o consolidado desde la fuente de verdad actual o un snapshot inmutable (packageId) en markdown, html o json.",
+    description: "Renderiza markdown/html/json desde estado vivo o snapshot inmutable. Las secciones seleccionan datos y motores antes de evaluar. overview vivo es metadata con validaci\xF3n no evaluada; validation solicita evaluaci\xF3n global. maxXmodFindings acota muestras y conserva totales agrupados.",
     annotations: READ_ONLY_ANNOTATIONS("Render Design Package")
   },
   get_pinout_context: {
     title: "Get Pinout Context",
     domain: "pinout",
     permission: "read",
-    description: 'Devuelve el contexto de ingenier\xEDa de Pinout del proyecto. Por defecto usa detail: "summary" para omitir tablas extensas de pines; pasa detail: "full" o instanceId para inspeccionar matrices y pines concretos.',
+    description: "Devuelve contexto Pinout paginado por instancia; summary omite tablas de pines y findings por defecto. includeFindings y findingsLimitPerInstance controlan evidencia, sin cambiar contadores ni cobertura. Una instancia inexistente o ajena devuelve NOT_FOUND.",
     annotations: READ_ONLY_ANNOTATIONS("Get Pinout Context")
   },
   evaluate_pin_matrix: {
     title: "Evaluate Pin Matrix",
     domain: "pinout",
     permission: "read",
-    description: `Ejecuta el motor determinista ${AUTOEDA_ENGINE_METADATA.pinRulesVersion} (${AUTOEDA_ENGINE_METADATA.pinRuleRange} e invalidaci\xF3n selectiva) sobre la matriz de pines de una instancia f\xEDsica.`,
+    description: "Eval\xFAa PIN-001..PIN-026 e invalidaci\xF3n selectiva de una instancia. detail:summary es el predeterminado; filas, findings y tracking interno requieren sus opciones expl\xEDcitas y p\xE1ginas independientes.",
     annotations: READ_ONLY_ANNOTATIONS("Evaluate Pin Matrix")
   },
   propose_pin_assignments: {
     title: "Propose Pin Assignments",
     domain: "pinout",
     permission: "read",
-    description: "Calcula candidatos deterministas y explicables de asignaci\xF3n de pines para las se\xF1ales pendientes de una instancia f\xEDsica (solo lectura; usa create_proposal para enviarlos).",
+    description: "Propone candidatos deterministas respetando direcci\xF3n, protocolo y recursos. Devuelve solver.statesVisited/stateLimit/termination, evidencia compartida y alternativas acotadas. Un presupuesto agotado no demuestra inviabilidad.",
     annotations: READ_ONLY_ANNOTATIONS("Propose Pin Assignments")
   },
   list_pin_matrix_revisions: {
     title: "List Pin Matrix Revisions",
     domain: "pinout",
     permission: "read",
-    description: "Lista las revisiones inmutables aprobadas de una instancia f\xEDsica o calcula el diff determinista entre fromRevisionId y toRevisionId.",
+    description: "Lista revisiones humanas inmutables con limit/offset y metadatos por defecto. includeSnapshots habilita snapshots y evidencia completa. fromRevisionId/toRevisionId solicitan el diff determinista sin duplicar revisiones.",
     annotations: READ_ONLY_ANNOTATIONS("List Pin Matrix Revisions")
   },
   export_cad_pinout: {
     title: "Export CAD Pinout",
     domain: "pinout",
     permission: "read|propose",
-    description: "Genera el contrato neutro AutoedaCadExchangeV1 y el artefacto nativo para KiCad (.net) o EasyEDA (.enet + script). Requiere revisi\xF3n aprobada salvo allowDraft: true y no persiste estado de sincronizaci\xF3n por defecto (recordSyncState: false; recordSyncState: true requiere permiso propose).",
+    description: "Exporta Pinout con outputMode summary (defecto), exchange, artifact o both. includeExtensionScript:false y recordSyncState:false por defecto. Requiere revisi\xF3n aprobada salvo allowDraft; un componente descartado/retirado/obsolete/EOL no se exporta. Registrar sincronizaci\xF3n requiere propose.",
     annotations: READ_ONLY_ANNOTATIONS("Export CAD Pinout")
   },
   get_cad_sync_status: {
@@ -402,14 +402,14 @@ var MCP_TOOL_CATALOG = {
     title: "List Pin Profile Library",
     domain: "pinout",
     permission: "authenticated",
-    description: "Lista perfiles t\xE9cnicos de pines reutilizables de la biblioteca compartida y cat\xE1logo base verificado (filtrable por q, mpn o includeProjectProfiles para proyectos autorizados; requiere agente activo).",
+    description: "Lista la uni\xF3n deduplicada de perfiles p\xFAblicos, referencias incorporadas y proyectos autorizados. compact:true omite tablas; limit/offset/total/hasMore permiten recorrer todo. SHA-256 real por perfil; las referencias incorporadas requieren verificaci\xF3n humana de pins/pads.",
     annotations: READ_ONLY_ANNOTATIONS("List Pin Profile Library")
   },
   preview_component_replacement_impact: {
     title: "Preview Component Replacement Impact",
     domain: "pinout",
     permission: "read",
-    description: "Simula determin\xEDsticamente el impacto pin-por-pin al sustituir el componente principal de un grupo o CI por otro candidato.",
+    description: "Simula el delta de reemplazo conservando contexto f\xEDsico y errores previos. compact:true pagina instancias y omite pinImpacts/afterFindings salvo includePins/includeFindings. Conserva compatibilidad, contadores y systemImpact; autorreemplazo tiene delta cero.",
     annotations: READ_ONLY_ANNOTATIONS("Preview Component Replacement Impact")
   },
   get_cad_context: {
@@ -423,7 +423,7 @@ var MCP_TOOL_CATALOG = {
     title: "Export Project CAD Artifact",
     domain: "cad",
     permission: "read|propose",
-    description: "Exporta el contrato can\xF3nico y netlist/script del proyecto completo para KiCad (.net) o EasyEDA (.enet + script). Por defecto solo lectura (recordSyncLog: false); con recordSyncLog: true (requiere propose) registra external_sync_logs.",
+    description: "Exporta el modelo CAD can\xF3nico o su artefacto con outputMode summary (defecto), exchange, artifact o both. No genera artefactos ni extensionScript si no se solicitan. includeUnassignedSignals controla tambi\xE9n las redes renderizadas y su hash.",
     annotations: READ_ONLY_ANNOTATIONS("Export Project CAD Artifact")
   },
   import_project_cad_diff: {
@@ -472,7 +472,7 @@ var MCP_TOOL_CATALOG = {
     title: "Export Firmware Hardware Contract",
     domain: "firmware",
     permission: "read",
-    description: "Exporta de forma determinista el contrato HW-FW (`autoeda-hw-contract.v1.json`, `autoeda_board_pins.h` y fragmentos Kconfig/sdkconfig) consumible por ESP-IDF.",
+    description: "Exporta contrato HW-FW estructurado con scope:mcu_active, includeArtifacts:false e includeJsonText:false por defecto. Baseline global independiente del filtro/fecha. Generar artefactos con varios MCUs requiere targetInstanceId; no genera GPIO a partir del nombre de una se\xF1al.",
     annotations: READ_ONLY_ANNOTATIONS("Export Firmware Hardware Contract")
   },
   import_espidf_artifact: {
@@ -549,14 +549,14 @@ var MCP_TOOL_CATALOG = {
     title: "Get Requirements Traceability & Coverage",
     domain: "fsd",
     permission: "read",
-    description: "Eval\xFAa la trazabilidad dirigida por niveles, cobertura real sin related_to, relaciones sospechosas y v\xEDnculos externos CAD/Firmware (soporta compact: true por defecto y unlinkedLimit con flags de conteo/truncado).",
+    description: "Devuelve cobertura y enlaces externos con p\xE1ginas independientes limit/offset y totales exactos. Los contadores globales permanecen en coverage, sin duplicaci\xF3n en la ra\xEDz; compact controla auxiliares de cobertura.",
     annotations: READ_ONLY_ANNOTATIONS("Get Requirements Traceability & Coverage")
   },
   get_cad_firmware_requirements_context: {
     title: "Get CAD & Firmware Requirements Context",
     domain: "fsd",
     permission: "read",
-    description: "Exporta el paquete estructurado de requisitos, restricciones, decisiones y v\xEDnculos para m\xF3dulos externos CAD (KiCad/EasyEDA) y Firmware.",
+    description: "Devuelve requisitos activos de CAD/firmware paginados. compact:true normaliza enlaces anidados sin repetir campos del requisito padre; conserva referencias, versiones, estado y metadata opaca.",
     annotations: READ_ONLY_ANNOTATIONS("Get CAD & Firmware Requirements Context")
   },
   link_external_requirement_artifact: {
@@ -640,7 +640,7 @@ var MCP_TOOL_LIST = MCP_TOOL_NAMES.map((name) => ({
 }));
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "1.8.0";
+var APP_VERSION = "2.0.0";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js
@@ -707,7 +707,7 @@ var PathTraversalError = class extends Error {
   status = 400;
   code = "INVALID_PATH";
 };
-function sha256Hex(content) {
+function sha256Hex2(content) {
   return crypto.createHash("sha256").update(content).digest("hex");
 }
 function safeResolveUnder(rootDir, unsafeRelPath) {
@@ -729,7 +729,7 @@ async function detectDirtyTrackedFiles(rootDir, targetRelPaths, trackedHashes) {
     const expectedHash = trackedHashes[rel];
     try {
       const buf = await fs.readFile(abs);
-      const currentHash = sha256Hex(buf);
+      const currentHash = sha256Hex2(buf);
       if (!expectedHash || currentHash !== expectedHash) {
         dirty.push(rel);
       }
@@ -848,8 +848,10 @@ async function readOptionalUtf8(absPath) {
 async function writeEspIdfHardwareContract(params) {
   const existingLink = await readProjectLink(params.projectDir);
   const trackedHashes = existingLink?.trackedFiles ?? {};
+  const { artifacts, ...contractPayload } = params.contract;
+  const contractJson = artifacts.jsonText ?? JSON.stringify(contractPayload, null, 2);
   const outputs = [
-    { path: "autoeda-hw-contract.v1.json", content: params.contract.artifacts.jsonText },
+    { path: "autoeda-hw-contract.v1.json", content: contractJson },
     {
       path: params.contract.artifacts.headerFilename,
       content: params.contract.artifacts.boardPinsHeaderC
@@ -864,7 +866,7 @@ async function writeEspIdfHardwareContract(params) {
     const abs = safeResolveUnder(params.projectDir, out.path);
     await fs3.mkdir(path3.dirname(abs), { recursive: true });
     await fs3.writeFile(abs, out.content, "utf8");
-    nextTracked[out.path] = sha256Hex(out.content);
+    nextTracked[out.path] = sha256Hex2(out.content);
     writtenPaths.push(out.path);
   }
   await writeProjectLink(params.projectDir, {
@@ -979,7 +981,7 @@ async function materializeKicadBundle(params) {
     const abs = safeResolveUnder(params.targetDir, file.path);
     await fs4.mkdir(path4.dirname(abs), { recursive: true });
     await fs4.writeFile(abs, file.content, "utf8");
-    nextTracked[file.path] = sha256Hex(file.content);
+    nextTracked[file.path] = sha256Hex2(file.content);
     writtenPaths.push(file.path);
   }
   await writeProjectLink(params.targetDir, {

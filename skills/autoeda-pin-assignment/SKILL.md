@@ -3,17 +3,17 @@ name: autoeda-pin-assignment
 description: >-
   Investigate IC pin capabilities from official manufacturer datasheets, define
   physical component instances and signals, generate and validate pin matrices
-  (PIN-001..PIN-024, pin-rules-2.1.0), and run 3-way KiCad/EasyEDA CAD sync via AutoEDA MCP.
+  (PIN-001..PIN-026, pin-rules-2.3.0), and run 3-way KiCad/EasyEDA CAD sync via AutoEDA MCP.
 license: MIT
-compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
+compatibility: AutoEDA MCP >= 2.0.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # AutoEDA Pin Assignment & Validation
 
-Design, verify, and synchronize IC pin assignments with deterministic engineering validation (`PIN-001..PIN-024`, `pin-rules-2.1.0`), documentary provenance, and CAD-agnostic interchange.
+Design, verify, and synchronize IC pin assignments with deterministic engineering validation (`PIN-001..PIN-026`, `pin-rules-2.3.0`), documentary provenance, and CAD-agnostic interchange.
 
 ## 1. Mandatory Startup Sequence
 
@@ -34,7 +34,7 @@ Design, verify, and synchronize IC pin assignments with deterministic engineerin
    - `resourceKey`: optional explicit internal channel (e.g. `"LEDC:CH0"`) for matrix-routed functions.
    - `selectedFunction`: exact alternate function name from `pin_profile`, or the pin `originalName` when a `matrixCapable` pin routes the signal through the flexible matrix.
    - `manualOverride: true` + `justification` (≥ 10 characters) are mandatory to accept a `require_waiver` restriction; `hard_forbid` never accepts an override.
-6. **Run Deterministic Validation:** Always execute `evaluate_pin_matrix` after changes and inspect every `PIN-001..PIN-024` finding (`validated`, `conditional`, `blocked`, `unverified`) under the `pin-rules-2.1.0` engine (`reserved` pins skip unlinked `PIN-005`/`PIN-012` checks cleanly when intentionally reserved; `IO`/`GPIO` signals map cleanly to `CTRL`/`DIAG` or directional matrix GPIOs; `ADC*` domain checks ignore `TOUCH`/`DAC`/`XTAL`).
+6. **Run Deterministic Validation:** Always execute `evaluate_pin_matrix` after changes and inspect every `PIN-001..PIN-026` finding (`validated`, `conditional`, `blocked`, `unverified`) under the `pin-rules-2.3.0` engine (`reserved` pins skip unlinked `PIN-005`/`PIN-012` checks cleanly when intentionally reserved; `IO`/`GPIO` signals map cleanly to `CTRL`/`DIAG` or directional matrix GPIOs; `ADC*` domain checks ignore `TOUCH`/`DAC`/`XTAL`).
 7. **CAD Export & 3-Way Import:** Use `export_cad_pinout` (`kicad` or `easyeda`, optional `revisionId`, `recordSyncState: false` by default for non-destructive agent inspection), `get_cad_sync_status`, and `import_cad_pinout_diff` to detect external CAD modifications, run 3-way diff + passive component presence audit (`CAD-PASSIVE-001..004` for I2C pull-ups, decoupling capacitors, crystal load caps, and reset/strapping resistors) + revalidation, and submit a proposal for human approval.
 8. **Human Governance:** Leave comments (`add_comment`) summarizing evidence and open risks; suggest follow-up review tasks with `suggest_task`.
 
@@ -49,3 +49,7 @@ Design, verify, and synchronize IC pin assignments with deterministic engineerin
 ## MCP 1.8 solver diagnostics
 
 USART peripherals support UART signals and documented timer PWM functions support PWM. Peripheral coherence is scoped by interface and protocol family. Inspect `solver.statesVisited`, `stateLimit`, and `termination`: `budget_exhausted` does not prove infeasibility. Validation notes identify the physical instance that lacks assignments or CAD synchronization.
+
+## MCP 2 response and engineering contract
+
+Requires AutoEDA MCP >= 2.0.0. Read the MCP 2 contract update in the reference linked above for compact defaults, evidence expansion, scoped hashes and human governance.

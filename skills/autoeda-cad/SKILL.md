@@ -5,10 +5,10 @@ description: >-
   validation (CAD-001..CAD-015); export/import UID-tracked 3-way diffs for KiCad and EasyEDA;
   inspect pending sync diff queues and import external ERC/DRC reports into AutoEDA via MCP.
 license: MIT
-compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
+compatibility: AutoEDA MCP >= 2.0.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # AutoEDA CAD Integration & Governance
@@ -34,3 +34,7 @@ Organize schematic and PCB metadata, maintain 3-way synchronization with KiCad 9
 - AutoEDA is NOT a schematic/PCB editor and does NOT run native KiCad/EasyEDA physics ERC/DRC engines; never claim imported ERC/DRC reports were executed by AutoEDA.
 - Never approve CAD proposals or waive (`resolutionStatus: "waived"`) external ERC/DRC findings (human-only governance).
 - Never mutate Pinout pin assignments from CAD without creating a reviewed proposal via `import_cad_pinout_diff` / `create_proposal`.
+
+## MCP 2 response and engineering contract
+
+Requires AutoEDA MCP >= 2.0.0. Read the MCP 2 contract update in the reference linked above for compact defaults, evidence expansion, scoped hashes and human governance.

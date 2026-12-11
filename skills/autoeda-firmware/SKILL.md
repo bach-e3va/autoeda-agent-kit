@@ -5,10 +5,10 @@ description: >-
   tasks, hierarchical FSMs, and HIL/unit test cases), run FW-001..FW-016 checks,
   export HW-FW contracts, parse ESP-IDF manifests/configs, and record external build runs via AutoEDA MCP.
 license: MIT
-compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
+compatibility: AutoEDA MCP >= 2.0.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # AutoEDA Embedded Firmware & ESP-IDF Governance
@@ -35,3 +35,7 @@ Model embedded software architecture cleanly on top of verified Pinout, Architec
 - Never duplicate GPIO pin assignments outside `pinout` or power budgets outside `power`.
 - Never set `fw_test_case.status` to `passed` or `waived` or set `verifiedBy` as an agent (human-only approval).
 - Never invent MCU peripherals, DMA channels, IRQ numbers, or ESP-IDF `sdkconfig` symbols not observed in documentation or imported files.
+
+## MCP 2 response and engineering contract
+
+Requires AutoEDA MCP >= 2.0.0. Read the MCP 2 contract update in the reference linked above for compact defaults, evidence expansion, scoped hashes and human governance.

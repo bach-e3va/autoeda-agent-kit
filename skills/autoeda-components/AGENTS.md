@@ -9,3 +9,5 @@ Read `SKILL.md` first and follow [Selection & AML Guide](references/selection-an
 - Verify electrical and thermal derating (Recommended Operating Conditions vs AMR; MLCC DC-bias, MOSFET `Vds`/`Tj`, TVS standoff) against `get_power_budget` and `get_architecture_overview`, resolving `COMP-RATINGS`, `COMP-PROVENANCE`, and `COMP-PKG-MISMATCH`.
 - Document alternates and lifecycle/single-source risks explicitly; emit implied peripheral/footprint/pinout changes via `DERIVED_PROPOSAL` (`create_proposal`).
 - Default to `create_proposal` (`dryRun: true` before submitting complex batches) and `add_comment`; use `batch_update_components` only when explicitly granted `edit` writes and requested by the user.
+
+- This distribution requires MCP >= 2.0.0. Follow the compact/explicit evidence contract in SKILL.md, preserve exact global counters, and never infer approval from omitted arrays or an unexecuted validation.

@@ -8,7 +8,7 @@ license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
   author: AutoEDA
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # AutoEDA Architecture & ICD
@@ -34,3 +34,7 @@ Design and audit electronic block diagrams, electrical interfaces (ICD), and det
 - Apply domain-specific isolation, ESD, and bus rules from `autoeda-requirements/references/domains/` when relevant (for example `industrial-24v-plc.md`, `automotive-12v-24v.md`, `medical-safety-isolated.md`).
 - Default to `create_proposal` and `add_comment` unless the user explicitly requested direct `edit` writes and `agent_permissions` grants them.
 - Never self-assign tasks; use `suggest_task` for new integration or review follow-ups.
+
+## MCP 2 response and engineering contract
+
+Architecture summary omits embedded ports by default; request includePorts:true to inspect them, and an explicit false is respected even in full mode. Compact relations keep IDs once at the root. CAD/pinout cascades select direct consumers and concrete pins without pulling findings from parent siblings. Use render_design_package with selected sections; a metadata-only overview has not_evaluated global validation and cannot serve as an engineering gate.

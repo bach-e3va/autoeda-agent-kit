@@ -8,7 +8,7 @@ license: MIT
 compatibility: Remote MCP (2026-07-28) over stateless Streamable HTTP and OAuth 2.1 (PKCE S256 + CIMD / DCR).
 metadata:
   author: AutoEDA
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 # AutoEDA MCP
@@ -34,7 +34,7 @@ Load the specialized skill that matches the engineering task (distributed togeth
 - **`autoeda-architecture`** — System blocks, subsystems, directed interfaces, multipoint buses, ICD analysis, and deterministic `ARC-001..ARC-016` checks.
 - **`autoeda-power`** — Power trees (`power_source`, `power_rail`, `power_load`), operating modes, autonomy/thermal calculations, requirement validations, and `PWR-001..PWR-023` checks.
 - **`autoeda-components`** — Commercial part curation via live supplier connectors (`search_supplier_parts`, `get_supplier_part`), `COMP-001..COMP-007` + `COMP-PKG-MISMATCH` + `COMP-RATINGS` + `COMP-PROVENANCE`, `get_bom` (`BOM-001..BOM-005`, `BOM-LIBTYPE-UNKNOWN`, `BOM-MODE-COMPAT`), and ActiveBOM AML alternative groups.
-- **`autoeda-pin-assignment`** — Pinout profiles (`list_pin_profile_library`, `import_vendor_pin_profile`), physical instances (`component_instance`), signal mapping, deterministic `PIN-001..PIN-024` validation (`evaluate_pin_matrix`, `pin-rules-2.1.0`), replacement impact, and 3-way KiCad/EasyEDA sync (`CAD-PASSIVE-001..004`).
+- **`autoeda-pin-assignment`** — Pinout profiles (`list_pin_profile_library`, `import_vendor_pin_profile`), physical instances (`component_instance`), signal mapping, deterministic `PIN-001..PIN-026` validation (`evaluate_pin_matrix`, `pin-rules-2.3.0`), replacement impact, and 3-way KiCad/EasyEDA sync (`CAD-PASSIVE-001..004`).
 - **`autoeda-cad`** — Schematic sheets, symbols, nets, and PCB metadata organization, deterministic `CAD-001..CAD-015` validation, KiCad/EasyEDA 3-way exchange (`export_project_cad`, `import_project_cad_diff`), `sync_diff_sets` queue inspection, and external ERC/DRC report tracking (`import_cad_validation_report`).
 - **`autoeda-firmware`** — Embedded firmware architecture (`fw_component`, drivers linked to Pinout, `fw_interface`, `fw_task`, `fw_state_machine`, `fw_test_case`), deterministic `FW-001..FW-016` checks, HW-FW contract & `autoeda_board_pins.h` generation (`export_firmware_contract`), ESP-IDF parsing (`import_espidf_artifact`), and build/test run evidence (`record_firmware_build_run`).
 - **`autoeda-review`** — Independent cross-module gate audit (`validate_project` covering `XMOD-001..XMOD-016` & `XMOD-PIN-BOM`, FMEA `risk` `RSK-001..RSK-004`, suspect links, stale pins, missing data requests, and `render_design_package`) before human baseline or proposal sign-off.
@@ -195,3 +195,7 @@ Tools declare strict schemas, behavioral annotations, and `structuredContent`. C
 - Update skills cleanly: `npx --yes skills@latest update` or `node scripts/install.mjs update --client <client>` from `https://github.com/bach-e3va/autoeda-agent-kit`.
 - If OAuth fails or is cancelled (`access_denied`), re-run client auth and check `/connections` in AutoEDA.
 - If `/mcp` returns `401` with `WWW-Authenticate`, the remote endpoint is healthy and awaiting OAuth token completion.
+
+## MCP 2 response and engineering contract
+
+Read `get_server_info` before using contracts. MCP 2 exposes native `entity.data` objects and typed metadata, without raw `*Json` storage columns. Summary readers have bounded pages and exact counters; request optional findings/MDRs/stale details explicitly. Use `compact:false` or `detail:full` only when inspecting evidence, and follow independent pagination metadata. A server version or engine mismatch is not permission to autoapprove engineering decisions. REST/Web compatibility does not imply MCP response compatibility.

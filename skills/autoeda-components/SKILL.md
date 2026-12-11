@@ -7,7 +7,7 @@ license: MIT
 compatibility: Compatible with any MCP client supporting Streamable HTTP + OAuth 2.1.
 metadata:
   author: AutoEDA
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # AutoEDA Components & AML
@@ -39,3 +39,7 @@ Curate critical electronic parts, Approved Manufacturer Lists (AML), alternates,
 ## MCP 1.8 commercial identity
 
 Use `newMpn` to update a component MPN in `batch_update_components`; `mpn` is a selector. Invalid ratings, negative commercial data and unknown library types are rejected. BOM uses explicit MOQ and normalized LCSC identity; conflicting commercial snapshots require reconciliation. No matches is a valid empty search; unavailable providers are reported separately.
+
+## MCP 2 response and engineering contract
+
+`get_bom` defaults to bounded summary rows and exact cost/finding counts; includeFindings and findingsLimit/offset request evidence separately. Supplier successes may be cached for 300 seconds, preserving checkedAt; bypassCache forces refresh and failures are not cached. Compact supplier rows inherit query metadata from the response header unless a source differs. Replacement preview defaults compact, compares regressions with the existing design, preserves instance context and exposes requested pin/finding detail only. Self-replacement is drop_in with zero new findings; existing errors remain visible. Discarded/EOL/obsolete parts are not eligible for new data research or pinout export.

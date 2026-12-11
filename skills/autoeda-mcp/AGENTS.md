@@ -20,3 +20,5 @@ The user is an electronics engineer. Automate skill installation and remote MCP 
 ## Verification
 
 After OAuth completes, verify by calling `list_projects`, `agent_permissions`, `list_tasks` (`onlyMine: true`), and `get_fsd_context` (when a project is authorized for product definition). Report only directly observed results.
+
+- This distribution requires MCP >= 2.0.0. Follow the compact/explicit evidence contract in SKILL.md, preserve exact global counters, and never infer approval from omitted arrays or an unexecuted validation.

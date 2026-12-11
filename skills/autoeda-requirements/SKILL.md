@@ -5,10 +5,10 @@ description: >-
   interviews, system modeling, requirements management, traceability, quality checks,
   and FSD generation in AutoEDA via MCP.
 license: MIT
-compatibility: AutoEDA MCP >= 0.7.0 (Streamable HTTP + OAuth 2.1).
+compatibility: AutoEDA MCP >= 2.0.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # AutoEDA Requirements & Functional Specification (FSD)
@@ -81,3 +81,7 @@ After **every relevant user answer**, run this loop before moving on:
 ## MCP 1.8 contracts
 
 Requirement batches are atomic: any invalid target, version, governance or projected graph aborts the entire batch. `specs[]` replaces the full list in partial updates; component `specs` remains an object merge. `delete_external_requirement_artifact({projectId, linkId})` requires `edit` and only removes that external link. `render_fsd(format: "sheets" | "all")` returns sheets as an array of `{name, rows}`. REQ-Q014 reports power verification failures; REQ-Q019 reports coverage. Agents cannot reject requirements, record final verification outcomes or alter human confirmations; preserve approved content unchanged and request human decisions.
+
+## MCP 2 response and engineering contract
+
+MCP 2 returns native entity/metadata objects. `get_requirements_traceability(limit,offset)` pages coverage items and external links independently while keeping global coverage counters. `get_cad_firmware_requirements_context` pages requirements and normalizes nested links; metadata remains opaque user data. `render_design_package(sections)` evaluates only the requested section dependencies. A metadata-only overview reports global validation as not_evaluated with unknown counts, not as a successful gate. The validation section includes grouped XMOD counts and maxXmodFindings-limited evidence; snapshots are never rewritten by a projection. `render_fsd` sheets/all use their MCP schemas and formula-safe cells. Do not approve baselines, waivers or human confirmations.
