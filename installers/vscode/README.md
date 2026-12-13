@@ -1,4 +1,4 @@
-# Visual Studio Code (GitHub Copilot) — Instalación de AutoEDA
+# Visual Studio Code (GitHub Copilot) — Instalación, actualización y reparación de AutoEDA
 
 ## Rutas documentadas
 
@@ -8,23 +8,26 @@
 
 ## Procedimiento
 
-### 1. Instalar Skills
+### 1. Inspeccionar estado e instalar/actualizar los 9 Skills
 
-En workspace:
+En workspace (alcance por defecto en VS Code):
+
+```bash
+node scripts/install.mjs status --client vscode --scope workspace --json
+node scripts/install.mjs install --client vscode --scope workspace
+# o si ya está gestionado:
+node scripts/install.mjs update --client vscode --scope workspace
+```
+
+También compatible con `npx`:
 
 ```bash
 npx --yes skills@latest add bach-e3va/autoeda-agent-kit --agent github-copilot --copy -y
 ```
 
-O con el instalador verificado:
+### 2. Configurar o reparar el MCP remoto
 
-```bash
-node scripts/install.mjs install --client vscode --scope workspace
-```
-
-### 2. Configurar MCP remoto
-
-Usa el enlace oficial desde https://autoeda.pages.dev/mcp (`https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall...`), o fusiona `.vscode/mcp.json`:
+Usa el enlace oficial desde https://autoeda.pages.dev/mcp (`https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall...`), o fusiona `.vscode/mcp.json` conservando otros servidores:
 
 ```json
 {
@@ -39,4 +42,8 @@ Usa el enlace oficial desde https://autoeda.pages.dev/mcp (`https://vscode.dev/r
 
 ### 3. Confiar en el servidor, autorizar OAuth y verificar
 
-Confirma la confianza del servidor cuando VS Code lo solicite, completa OAuth 2.1 y verifica con `list_projects` y `agent_permissions`.
+```bash
+node scripts/install.mjs verify --client vscode --scope workspace --check-remote --json
+```
+
+Confirma la confianza del servidor cuando VS Code lo solicite, completa OAuth 2.1 y verifica en sesión con `get_workspace_info` (**46 herramientas** reales y permisos efectivos). Si VS Code conserva un catálogo MCP antiguo, recarga la ventana o reinicia el servidor MCP desde la paleta de comandos.

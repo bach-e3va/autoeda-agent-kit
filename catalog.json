@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "kitVersion": "3.0.0",
+  "kitVersion": "3.0.1",
   "updatedAt": "2026-12-13",
   "repositoryUrl": "https://github.com/bach-e3va/autoeda-agent-kit",
-  "releaseTag": "v3.0.0",
+  "releaseTag": "v3.0.1",
   "mcp": {
     "url": "https://autoeda-api.bachencode2.workers.dev/mcp",
     "transport": "streamable-http",
@@ -12,7 +12,7 @@
     "pkce": "S256",
     "clientIdMetadataDocuments": true,
     "dynamicClientRegistration": true,
-    "minVersion": "0.7.0"
+    "minVersion": "3.0.0"
   },
   "skills": [
     {
@@ -302,20 +302,20 @@
       "id": "autoeda-power",
       "name": "autoeda-power",
       "displayName": "AutoEDA Power Budget",
-      "version": "3.0.0",
+      "version": "3.0.1",
       "description": "Model, analyze, and audit power trees, sources, regulators, load profiles, efficiency/thermal dissipation, power sequencing, and deterministic PWR-001..PWR-024 checks in AutoEDA via MCP.",
       "skillPath": "skills/autoeda-power/SKILL.md",
       "manifestPath": "skills/autoeda-power/manifest.json",
       "agentGuidePath": "skills/autoeda-power/AGENTS.md",
       "mcpMinVersion": "3.0.0",
       "publishedAt": "2026-12-13",
-      "changelog": "3.0.0: migrado a MCP v3 con readSnapshot, compute_context explícito y evidencia técnica.",
-      "sha256": "8260bcd905161122d25f78e4a0acbade91bbbe5ab82271a3a73fbb6dabe92657",
+      "changelog": "3.0.1: alinea referencia metodológica al rango vigente PWR-001..PWR-024.",
+      "sha256": "0a968070577c09c0a8dc3040277b73c4f970b4e3c6276b713da9ecd192ceae2b",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-power/SKILL.md",
-          "sha256": "8260bcd905161122d25f78e4a0acbade91bbbe5ab82271a3a73fbb6dabe92657",
+          "sha256": "0a968070577c09c0a8dc3040277b73c4f970b4e3c6276b713da9ecd192ceae2b",
           "bytes": 2543
         },
         {
@@ -327,13 +327,13 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-power/manifest.json",
-          "sha256": "3b1d9d4a6e1c13bdc15c3225b19bd0a841e5debcb24bd88a71f852ab350137a4",
-          "bytes": 702
+          "sha256": "688edcd009dfca63d76706700d1aeba8cc9f3cf8b836d90b2de3ee7847b7394b",
+          "bytes": 685
         },
         {
           "path": "references/power-budget-methodology.md",
           "url": "skills/autoeda-power/references/power-budget-methodology.md",
-          "sha256": "f559185961f126298d87b569788d2e813b734160313f0e8a312b1a72469780f7",
+          "sha256": "0d97f81cdda5d8c466485fc28fa16c903a88fcadcfa2181428a225c47c3e0c48",
           "bytes": 2305
         }
       ],
@@ -341,7 +341,7 @@
         {
           "path": "references/power-budget-methodology.md",
           "url": "skills/autoeda-power/references/power-budget-methodology.md",
-          "sha256": "f559185961f126298d87b569788d2e813b734160313f0e8a312b1a72469780f7"
+          "sha256": "0d97f81cdda5d8c466485fc28fa16c903a88fcadcfa2181428a225c47c3e0c48"
         }
       ]
     },
@@ -451,53 +451,6 @@
       ]
     },
     {
-      "id": "autoeda-review",
-      "name": "autoeda-review",
-      "displayName": "AutoEDA Independent Review",
-      "version": "3.0.0",
-      "description": "Conduct independent engineering gate reviews across AutoEDA modules: combine deterministic checks (REQ-Q*, ARC-*, PWR-*) with cross-module semantic audits, classified findings, comments, and task suggestions without self-approving.",
-      "skillPath": "skills/autoeda-review/SKILL.md",
-      "manifestPath": "skills/autoeda-review/manifest.json",
-      "agentGuidePath": "skills/autoeda-review/AGENTS.md",
-      "mcpMinVersion": "3.0.0",
-      "publishedAt": "2026-12-13",
-      "changelog": "3.0.0: migrado a MCP v3 con reutilización de get_validation_report, reconcileTasks explícito y toolset independiente sin mutaciones.",
-      "sha256": "d94918fe9afe0b1a8df02e0599358307fb1cba86548c3d5f3af4b51c59fb3231",
-      "files": [
-        {
-          "path": "SKILL.md",
-          "url": "skills/autoeda-review/SKILL.md",
-          "sha256": "d94918fe9afe0b1a8df02e0599358307fb1cba86548c3d5f3af4b51c59fb3231",
-          "bytes": 4398
-        },
-        {
-          "path": "AGENTS.md",
-          "url": "skills/autoeda-review/AGENTS.md",
-          "sha256": "d9997c6dad2dc3c759d79eb8d9cc0a3c0a28a9ee0c8f5194680fe982f6c40cb3",
-          "bytes": 622
-        },
-        {
-          "path": "manifest.json",
-          "url": "skills/autoeda-review/manifest.json",
-          "sha256": "2e47d2b8133ced586f8f403dd852aa6d68b07e950e45517ec6088755b082be39",
-          "bytes": 773
-        },
-        {
-          "path": "references/gate-checks.md",
-          "url": "skills/autoeda-review/references/gate-checks.md",
-          "sha256": "d2b3b233c7c29153b12859d9962213f12bfcd67c02d41022dbbe84a3ecaa90f9",
-          "bytes": 2529
-        }
-      ],
-      "references": [
-        {
-          "path": "references/gate-checks.md",
-          "url": "skills/autoeda-review/references/gate-checks.md",
-          "sha256": "d2b3b233c7c29153b12859d9962213f12bfcd67c02d41022dbbe84a3ecaa90f9"
-        }
-      ]
-    },
-    {
       "id": "autoeda-cad",
       "name": "autoeda-cad",
       "displayName": "AutoEDA CAD Integration",
@@ -588,6 +541,53 @@
           "path": "references/espidf-contract-and-rtos.md",
           "url": "skills/autoeda-firmware/references/espidf-contract-and-rtos.md",
           "sha256": "4b2d73cd45fe17eb78f36f87410bec2b18de0af1ff04712f079c31ce56cdda83"
+        }
+      ]
+    },
+    {
+      "id": "autoeda-review",
+      "name": "autoeda-review",
+      "displayName": "AutoEDA Independent Review",
+      "version": "3.0.0",
+      "description": "Conduct independent engineering gate reviews across AutoEDA modules: combine deterministic checks (REQ-Q*, ARC-*, PWR-*) with cross-module semantic audits, classified findings, comments, and task suggestions without self-approving.",
+      "skillPath": "skills/autoeda-review/SKILL.md",
+      "manifestPath": "skills/autoeda-review/manifest.json",
+      "agentGuidePath": "skills/autoeda-review/AGENTS.md",
+      "mcpMinVersion": "3.0.0",
+      "publishedAt": "2026-12-13",
+      "changelog": "3.0.0: migrado a MCP v3 con reutilización de get_validation_report, reconcileTasks explícito y toolset independiente sin mutaciones.",
+      "sha256": "d94918fe9afe0b1a8df02e0599358307fb1cba86548c3d5f3af4b51c59fb3231",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "url": "skills/autoeda-review/SKILL.md",
+          "sha256": "d94918fe9afe0b1a8df02e0599358307fb1cba86548c3d5f3af4b51c59fb3231",
+          "bytes": 4398
+        },
+        {
+          "path": "AGENTS.md",
+          "url": "skills/autoeda-review/AGENTS.md",
+          "sha256": "d9997c6dad2dc3c759d79eb8d9cc0a3c0a28a9ee0c8f5194680fe982f6c40cb3",
+          "bytes": 622
+        },
+        {
+          "path": "manifest.json",
+          "url": "skills/autoeda-review/manifest.json",
+          "sha256": "2e47d2b8133ced586f8f403dd852aa6d68b07e950e45517ec6088755b082be39",
+          "bytes": 773
+        },
+        {
+          "path": "references/gate-checks.md",
+          "url": "skills/autoeda-review/references/gate-checks.md",
+          "sha256": "d2b3b233c7c29153b12859d9962213f12bfcd67c02d41022dbbe84a3ecaa90f9",
+          "bytes": 2529
+        }
+      ],
+      "references": [
+        {
+          "path": "references/gate-checks.md",
+          "url": "skills/autoeda-review/references/gate-checks.md",
+          "sha256": "d2b3b233c7c29153b12859d9962213f12bfcd67c02d41022dbbe84a3ecaa90f9"
         }
       ]
     }

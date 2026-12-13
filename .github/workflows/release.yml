@@ -33,17 +33,19 @@ jobs:
       - name: Validate & Test
         run: |
           node scripts/validate.mjs
-          node --test scripts/install.test.mjs
+          node --test scripts/install.test.mjs scripts/package-skills.test.mjs
 
-      - name: Package distribution bundles
+      - name: Package distribution bundles and per-skill ZIPs
         run: |
-          mkdir -p dist/autoeda-agent-kit dist/autoeda-antigravity-plugin
+          mkdir -p dist/autoeda-agent-kit dist/autoeda-antigravity-plugin dist/skills
           cp -r README.md AGENTS.md CHANGELOG.md LICENSE package.json catalog.json skills installers scripts docs dist/autoeda-agent-kit/
           cp -r plugins/antigravity/* dist/autoeda-antigravity-plugin/
           cp -r skills dist/autoeda-antigravity-plugin/skills
           tar -czf "dist/autoeda-agent-kit-${GITHUB_REF_NAME}.tar.gz" -C dist autoeda-agent-kit
           (cd dist/autoeda-agent-kit && zip -rq "../autoeda-agent-kit-${GITHUB_REF_NAME}.zip" .)
           (cd dist/autoeda-antigravity-plugin && zip -rq "../autoeda-antigravity-plugin-${GITHUB_REF_NAME}.zip" .)
+          node scripts/package-skills.mjs --out dist/skills --expected-version "${GITHUB_REF_NAME}"
+          (cd dist/skills && sha256sum -c SHA256SUMS.txt && for f in *.zip; do unzip -tq "$f"; done)
           (cd dist && sha256sum autoeda-agent-kit-*.tar.gz autoeda-agent-kit-*.zip autoeda-antigravity-plugin-*.zip > checksums.txt)
 
       - name: Publish GitHub Release
@@ -58,6 +60,8 @@ jobs:
               "dist/autoeda-agent-kit-${GITHUB_REF_NAME}.zip" \
               "dist/autoeda-antigravity-plugin-${GITHUB_REF_NAME}.zip" \
               "dist/checksums.txt" \
+              dist/skills/*.zip \
+              "dist/skills/SHA256SUMS.txt" \
               --verify-tag \
               --generate-notes \
               --title "AutoEDA Agent Kit ${GITHUB_REF_NAME}"

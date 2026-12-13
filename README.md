@@ -1,123 +1,103 @@
 # AutoEDA Agent Kit
 
-Distribución oficial, instalador y catálogo versionado de **Agent Skills** y configuración **MCP remota** para conectar cualquier agente de IA compatible con **AutoEDA**.
+Distribución oficial, instalador verificado y catálogo SHA-256 de **Agent Skills** y configuración **MCP remota** para conectar clientes de IA compatibles con **AutoEDA** (fuente canónica de versiones y hashes en [`catalog.json`](./catalog.json)).
 
 - **Aplicación web:** https://autoeda.pages.dev
 - **Página de instalación MCP:** https://autoeda.pages.dev/mcp
 - **Guía y autorización del Integration Bridge:** https://autoeda.pages.dev/bridge
 - **Servidor MCP remoto oficial:** `https://autoeda-api.bachencode2.workers.dev/mcp`
 - **Protocolo y transporte:** MCP `2026-07-28` · Streamable HTTP · OAuth 2.1 con PKCE (`S256`), Client ID Metadata Documents (CIMD) y Dynamic Client Registration (DCR)
-- **Versión del Agent Kit:** `1.2.0`
+- **Catálogo MCP vigente (v3):** **46 herramientas** (`18` READ · `17` WRITE · `11` COMPUTE) y **9 Skills oficiales** (ver versiones exactas en [`catalog.json`](./catalog.json))
 
 ---
 
-## Instrucción única para entregar a tu agente
+## Instrucción universal oficial para tu agente
 
-Copia y pega este texto tal cual en tu cliente de IA:
+Copia y entrega esta única instrucción tal cual en tu cliente de IA para instalar, actualizar o reparar AutoEDA:
 
 ```text
-Usa el repositorio https://github.com/bach-e3va/autoeda-agent-kit para instalar AutoEDA y configurar todo lo necesario para trabajar con sus herramientas.
+Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para instalar, actualizar o reparar tu conexión con AutoEDA. Detecta tu entorno, sigue las instrucciones oficiales del Agent Kit, instala los skills compatibles, configura el MCP y verifica la conexión real. Ejecuta autónomamente todo lo posible y solicita mi intervención únicamente cuando sea imprescindible.
 ```
 
-> **Intervención humana obligatoria:** El agente automatiza la instalación de Skills y la configuración del MCP remoto, pero **solo tú** puedes iniciar sesión con Google, completar la autorización OAuth 2.1 y aprobar las confirmaciones de seguridad de tu cliente.
+> **Intervención humana imprescindible:** El agente automatiza la detección, respaldo, instalación de Skills, configuración MCP y verificación cuando el entorno lo permite, pero **solo tú** puedes iniciar sesión con Google, completar el consentimiento OAuth 2.1 en el navegador, aprobar permisos en `/connections` o reiniciar el cliente si su caché conserva un catálogo previo.
 
 ---
 
-## Qué obtiene el agente al instalar AutoEDA
+## Qué incluye el Agent Kit
 
-1. **Skills oficiales completos (estándar [Agent Skills](https://agentskills.io/)):**
-   - **`autoeda-mcp` (`1.4.0`)**: conexión segura al MCP remoto (`MCP 2026-07-28`, OAuth 2.1 CIMD + DCR), reglas por cliente, verificación de herramientas y gobernanza.
-   - **`autoeda-requirements` (`1.2.0`)**: metodología completa de definición de producto (`system_definition`), entrevista continua, calidad (`REQ-Q001..REQ-Q014`), trazabilidad, evaluación de riesgos FMEA y FSD (`references/` incluidas).
-   - **`autoeda-architecture` (`1.1.0`)**: modelado de arquitectura electrónica, bloques funcionales, puertos, buses/ICD, traducción de nivel y verificaciones ERC (`ARC-001..ARC-013`).
-   - **`autoeda-power` (`1.0.0`)**: árboles de alimentación, fuentes, reguladores, perfiles de carga, eficiencia/disipación térmica, secuenciación y comprobaciones `PWR-001..PWR-022`.
-   - **`autoeda-components` (`1.1.0`)**: catálogo electrónico, ActiveBOM/AML, ciclo de vida/NRND, derating eléctrico/térmico y proveedores.
-   - **`autoeda-pin-assignment` (`1.1.0`)**: investigación de pines en datasheets oficiales, instancias físicas, señales, matriz de pines (`PIN-001..PIN-018`) y sincronización CAD (KiCad / EasyEDA).
-   - **`autoeda-cad` (`1.1.0`)**: hojas esquemáticas, símbolos con UID persistente (`AutoEDA_InstanceId`), redes, especificaciones PCB, reglas `CAD-001..CAD-015` y reportes ERC/DRC externos.
-   - **`autoeda-firmware` (`1.1.0`)**: arquitectura de firmware embebido, contratos HW-FW (`autoeda_board_pins.h`), parsers ESP-IDF, reglas `FW-001..FW-016` y registro de build runs.
-   - **`autoeda-review` (`1.1.0`)**: revisiones independientes de compuerta inter-módulo (requisitos, arquitectura, alimentación, componentes, pinout, riesgos, CAD, firmware y documentación).
+1. **9 Skills oficiales completos (estándar [Agent Skills](https://agentskills.io/), con `SKILL.md`, `AGENTS.md`, `manifest.json` y `references/`):**
+   - `autoeda-mcp`: conexión remota MCP v3 (`?toolset=`, separación READ/WRITE/COMPUTE, idempotencia y `get_workspace_info`), gobernanza y recuperación ante errores.
+   - `autoeda-requirements`: definición de producto (`system_definition`), entrevista continua, calidad (`REQ-Q001..REQ-Q019`), trazabilidad, evaluación FMEA y FSD (con 8 Domain Packs en `references/domains/`).
+   - `autoeda-architecture`: arquitectura electrónica, bloques funcionales, puertos, buses/ICD, traducción de nivel y verificaciones ERC (`ARC-001..ARC-016`).
+   - `autoeda-power`: árboles de alimentación, fuentes, reguladores, perfiles de carga, eficiencia/disipación térmica, secuenciación y comprobaciones `PWR-001..PWR-024`.
+   - `autoeda-components`: selección electrónica, ActiveBOM/AML, ciclo de vida/NRND, derating eléctrico/térmico y snapshots de proveedores.
+   - `autoeda-pin-assignment`: investigación de pines en datasheets oficiales, instancias físicas, señales, matriz de pines (`PIN-001..PIN-026`, `pin-rules-2.3.0`) y sincronización CAD.
+   - `autoeda-cad`: hojas esquemáticas, símbolos con UID persistente (`AutoEDA_InstanceId`), redes, especificaciones PCB, reglas `CAD-001..CAD-015` y reportes ERC/DRC externos.
+   - `autoeda-firmware`: arquitectura de firmware embebido, contratos HW-FW v2, parsers ESP-IDF, reglas `FW-001..FW-016` y registro de build runs.
+   - `autoeda-review`: revisiones independientes de compuerta inter-módulo (requisitos, arquitectura, alimentación, componentes, pinout, riesgos, CAD, firmware y documentación).
 2. **Conexión al servidor MCP remoto (`https://autoeda-api.bachencode2.workers.dev/mcp`):**
-   - **66 herramientas MCP** oficiales de AutoEDA (protocolo `2026-07-28`, `@modelcontextprotocol/server`, salidas estructuradas con `outputSchema` y paginación/resúmenes) sobre Cloudflare Workers + D1.
-   - **No** instala ni ejecuta ningún servidor MCP local ni da acceso directo a la base de datos.
+   - **46 herramientas MCP** oficiales (`18 READ / 17 WRITE / 11 COMPUTE`) sobre Cloudflare Workers + D1, con arranque unificado mediante `get_workspace_info`, mutaciones atómicas (`mutate_project`), propuestas (`create_proposal`) y tareas (`manage_task`).
+   - **No** instala ni ejecuta ningún servidor MCP local ni da acceso directo a D1.
 3. **AutoEDA Integration Bridge local ([`bridge/README.md`](./bridge/README.md)):**
-   - Ejecutable autocontenido en [`bridge/autoeda-bridge.mjs`](./bridge/autoeda-bridge.mjs) (requiere únicamente **Node.js ≥ 22**, sin `npm install`) para conectar carpetas locales de **KiCad** (`kicad-cli`), la extensión WebSocket de **EasyEDA Pro** y proyectos locales de **ESP-IDF** sin sobrescribir archivos modificados manualmente (`409 LOCAL_DIRTY`).
-   - Guía y autorización de sesión revocable en https://autoeda.pages.dev/bridge.
+   - Ejecutable autocontenido en [`bridge/autoeda-bridge.mjs`](./bridge/autoeda-bridge.mjs) (requiere **Node.js ≥ 22**, sin `npm install`) para conectar carpetas locales de **KiCad**, la extensión de **EasyEDA Pro** y proyectos **ESP-IDF** sin sobrescribir cambios locales (`409 LOCAL_DIRTY`).
 
 ---
 
-## Matriz de compatibilidad
+## Matriz de compatibilidad real por cliente
 
-| Cliente | MCP remoto (Streamable HTTP + OAuth 2.1) | Agent Skills | Mecanismo recomendado | Estado de validación |
-|---|---|---|---|---|
-| **Google Antigravity** | Soportado | `~/.gemini/config/skills/` · `.agents/skills/` · plugin | `npx skills` / `install.mjs` + `agy mcp add` | **Probado en cliente real** (Windows 11) |
-| **OpenAI Codex** | Soportado (`codex mcp login`) | `~/.agents/skills/` · `.agents/skills/` · `~/.codex/skills/` | `npx skills` / `install.mjs` + `codex mcp add` | **Implementado y probado en perfil aislado** + CLI verificado |
-| **Claude Code** | Soportado (`/mcp`) | `~/.claude/skills/` · `.claude/skills/` | `npx skills` / `install.mjs` + `claude mcp add` | **Implementado y probado en perfil aislado** + CLI verificado |
-| **Cursor** | Soportado | `~/.cursor/skills/` · `.cursor/skills/` · `.agents/skills/` | `npx skills` / `install.mjs` + deep link o JSON merge | **Implementado y probado en perfil aislado** + docs oficiales |
-| **Visual Studio Code** | Soportado | `~/.copilot/skills/` · `.github/skills/` · `.agents/skills/` | `npx skills` / `install.mjs` + `.vscode/mcp.json` | **Implementado y probado en perfil aislado** + docs oficiales |
-| **OpenCode** | Soportado (`opencode mcp auth`) | `~/.config/opencode/skills/` · `.opencode/skills/` · `.agents/skills/` | `npx skills` / `install.mjs` + `opencode mcp add` | **Implementado y probado en perfil aislado** + CLI verificado |
-| **Claude (web)** | Conector remoto URL | Sin sistema de archivos local | Conector web + adjuntar `SKILL.md` y `references/` | **Validado documentalmente / Manual Web** |
-| **ChatGPT (web)** | Conector Workspace (Business/Enterprise) | Sin sistema de archivos local | Conector admin + instrucciones/adjuntos | **Validado documentalmente / Manual Web** |
-| **Cliente MCP genérico** | Requiere Streamable HTTP + OAuth 2.1 | Según cliente | Endpoint + descarga desde `catalog.json` | **Validado documentalmente** |
-
----
-
-## Procedimiento para el agente instalador (9 pasos)
-
-Si eres un agente ejecutando la instalación, sigue exactamente este orden (ver también [`AGENTS.md`](./AGENTS.md)):
-
-1. **Identifica el cliente y entorno:** detecta si corres en Antigravity, Codex, Claude Code, Cursor, VS Code, OpenCode, Claude web, ChatGPT o cliente genérico; comprueba OS (`win32`, `darwin`, `linux`), disponibilidad de `node`/`npx` y permisos de escritura.
-2. **Inspecciona antes de ejecutar:** si clonas o descargas `autoeda-agent-kit`, revisa `catalog.json` y `scripts/install.mjs` antes de ejecutarlos.
-3. **Valida integridad y compatibilidad:** comprueba que el kit cumple `node scripts/validate.mjs` (todos los hashes SHA-256 y manifiestos coinciden).
-4. **Instala los Skills completos (incluyendo `AGENTS.md`, `manifest.json` y `references/`):**
-   - **Opción estándar multi-cliente (`npx skills`):**
-     ```bash
-     npx --yes skills@latest add bach-e3va/autoeda-agent-kit --copy -g -y
-     ```
-     *(Usa `--copy` en Windows para evitar problemas de symlinks; usa `--skill autoeda-mcp` si solo deseas instalar un skill individual; omite `-g` para instalar en el workspace `.agents/skills/`).*
-   - **Opción con instalador verificado de AutoEDA (`scripts/install.mjs`):**
-     ```bash
-     node scripts/install.mjs install --client <cliente>
-     ```
-     Para instalar un skill individual:
-     ```bash
-     node scripts/install.mjs install --client <cliente> --skills autoeda-mcp
-     ```
-   - **Opción plugin nativo en Antigravity:**
-     ```bash
-     node scripts/install.mjs install --client antigravity --plugin
-     ```
-   - **Clientes web sin disco local (Claude web / ChatGPT):** no intentes escribir archivos locales; guía al usuario usando [`installers/web-and-generic/README.md`](./installers/web-and-generic/README.md).
-5. **Configura el servidor MCP remoto sin borrar servidores previos:**
-   - Usa el CLI oficial del cliente si está disponible (`agy mcp add`, `codex mcp add`, `claude mcp add`, `opencode mcp add`), o fusiona únicamente la entrada `autoeda` mediante `node scripts/install.mjs install --client <cliente> --mcp-only`.
-   - **Nunca** sobrescribas el archivo entero borrando otros servidores MCP ni escribas tokens o secretos en disco.
-6. **Solicita la autorización OAuth 2.1 al usuario:**
-   - Inicia el flujo OAuth del cliente (por ejemplo: **Authenticate** en Antigravity, `/mcp` en Claude Code, `codex mcp login autoeda` en Codex, `opencode mcp auth autoeda` en OpenCode).
-   - Pide al usuario que inicie sesión con Google en AutoEDA y autorice el proyecto y nivel de permiso (recomendado inicial: `propose`).
-7. **Verifica la instalación real y la conexión MCP:**
-   - Ejecuta `node scripts/install.mjs verify --client <cliente>` para verificar hashes de Skills y configuración MCP.
-   - Invoca las herramientas MCP reales:
-     - `list_projects`
-     - `agent_permissions`
-     - `list_tasks` (`onlyMine: true`)
-     - `get_fsd_context` / `check_fsd_readiness` (si hay proyecto autorizado para definición de producto)
-8. **Confirma qué Skills están disponibles:** comprueba que los 9 Skills oficiales (`autoeda-mcp`, `autoeda-requirements`, `autoeda-architecture`, `autoeda-power`, `autoeda-components`, `autoeda-pin-assignment`, `autoeda-cad`, `autoeda-firmware`, `autoeda-review`) y sus archivos `references/` son legibles en la ruta del cliente.
-9. **Informa al usuario el resultado real:** enumera únicamente lo verificado, el proyecto/permiso autorizado y cualquier acción pendiente del usuario.
-
-> **Nota crítica:** Instalar AutoEDA **no** otorga permiso para modificar proyectos. No modifiques entidades, tareas ni permisos de proyecto por iniciativa propia durante la instalación.
+| Cliente | Automatización local (Skills + MCP) | Rutas de Skills / Config MCP | Particularidades y límites reales |
+|---|---|---|---|
+| **Google Antigravity** | **Completa** (`install.mjs` + `agy`) | `~/.gemini/config/plugins/autoeda/skills/` (`--plugin`) · `~/.gemini/config/skills/` · `.agents/skills/` · `~/.gemini/config/mcp_config.json` | Mantén un único método activo sin duplicados; puede requerir reinicio completo para refrescar catálogo MCP en caché. |
+| **OpenAI Codex** | **Completa** (`install.mjs` + `codex`) | `~/.agents/skills/` · `.agents/skills/` · `~/.codex/skills/` · `~/.codex/config.toml` / `.codex/config.toml` | `codex mcp login autoeda` completa OAuth; sesiones antiguas pueden retener un catálogo previo (abrir sesión nueva o reiniciar). |
+| **Claude Code** | **Completa** (`install.mjs` + `claude`) | `~/.claude/skills/` · `.claude/skills/` · `~/.claude.json` / `.mcp.json` | Tras `claude mcp add --transport http`, ejecuta `/mcp` para autorizar OAuth en el navegador. |
+| **Cursor** | **Completa** (`install.mjs` / 1-clic) | `~/.cursor/skills/` · `.cursor/skills/` · `~/.agents/skills/` · `~/.cursor/mcp.json` | Soporta enlace 1-clic o fusión JSON sin tokens estáticos. |
+| **Visual Studio Code** | **Completa** (`install.mjs` / 1-clic) | `~/.copilot/skills/` · `.github/skills/` · `~/.agents/skills/` · `.vscode/mcp.json` | Scope por defecto `workspace`; VS Code solicita confirmar confianza del servidor. |
+| **OpenCode** | **Completa** (`install.mjs` + `opencode`) | `~/.config/opencode/skills/` · `.opencode/skills/` · `~/.agents/skills/` · `opencode.jsonc` / `opencode.json` | Soporta JSONC y formato legacy `mcp.autoeda`; usar `opencode mcp auth autoeda` para OAuth. |
+| **Claude (web)** | **No automatizable (Manual)** | Conector remoto en **Customize > Connectors** + adjuntos en chat/proyecto | Sin acceso a disco ni CLI; el usuario agrega URL, completa OAuth y adjunta `SKILL.md` / `references/`. |
+| **ChatGPT (web)** | **No automatizable (Manual)** | Conector en **Workspace > Plugins** + instrucciones/archivos | Sin acceso a disco ni CLI; requiere Business/Enterprise y aprobación de admin. |
+| **Cliente MCP genérico** | **Manual / según cliente** | Descarga desde `catalog.json` + Streamable HTTP + OAuth 2.1 | Verificar manualmente PKCE `S256`, CIMD/DCR y hashes SHA-256. |
 
 ---
 
-## AutoEDA Integration Bridge local (KiCad, EasyEDA Pro y ESP-IDF)
+## Procedimiento para el agente
 
-Si además del agente MCP deseas sincronizar archivos directamente desde tu estación de trabajo (KiCad local con `kicad-cli`, extensión de EasyEDA Pro por WebSocket `127.0.0.1` o metadatos/GPIO de un proyecto ESP-IDF), usa el ejecutable incluido en `bridge/autoeda-bridge.mjs`:
+El procedimiento completo paso a paso (15 pasos, respaldo, detección de duplicados, preservación de otros clientes/servidores, verificación con `get_workspace_info` e instrucción de continuación tras reinicio) está centralizado en [`AGENTS.md`](./AGENTS.md).
+
+Resumen de comandos oficiales (`scripts/install.mjs`):
 
 ```bash
-node bridge/autoeda-bridge.mjs login
-node bridge/autoeda-bridge.mjs link --project <PROJECT_ID> --domain cad --tool kicad --dir ./hardware
-node bridge/autoeda-bridge.mjs export --dir ./hardware
-node bridge/autoeda-bridge.mjs sync --dir ./hardware
+# 1. Validar integridad del kit clonado
+node scripts/validate.mjs
+
+# 2. Inspeccionar estado y duplicados (añadir --plugin o --scope workspace según corresponda)
+node scripts/install.mjs status --client <cliente> --json
+
+# 3. Instalar o actualizar conservando respaldos y otros servidores MCP
+node scripts/install.mjs install --client <cliente>
+# o si ya existe instalación gestionada:
+node scripts/install.mjs update --client <cliente>
+
+# 4. Verificar SHA-256, config MCP y compatibilidad remota
+node scripts/install.mjs verify --client <cliente> --check-remote --json
 ```
 
-Consulta la documentación completa en [`bridge/README.md`](./bridge/README.md) y autoriza tu estación desde [`https://autoeda.pages.dev/bridge`](https://autoeda.pages.dev/bridge).
+> **Regla crítica:** Instalar, actualizar o reparar AutoEDA **no** autoriza modificar proyectos de ingeniería. No modifiques entidades, requisitos, relaciones ni tareas durante este flujo.
+
+---
+
+## Descarga manual en formato ZIP (alternativa sin instalador)
+
+Cuando un cliente no permita ejecutar `scripts/install.mjs` ni `npx skills` (o para importación manual directa), cada release oficial en [GitHub Releases](https://github.com/bach-e3va/autoeda-agent-kit/releases/latest) publica assets con nombres estables:
+
+- **Skill individual (`<skill-id>.zip`):** `https://github.com/bach-e3va/autoeda-agent-kit/releases/latest/download/<skill-id>.zip` (contiene `<skill-id>/SKILL.md`, `AGENTS.md`, `manifest.json` y `references/`).
+- **Paquete completo (`autoeda-skills-all.zip`):** `https://github.com/bach-e3va/autoeda-agent-kit/releases/latest/download/autoeda-skills-all.zip` (los 9 skills organizados en sus carpetas; no confundir con el ZIP del repositorio completo).
+- **Verificación de integridad (`SHA256SUMS.txt`):** `https://github.com/bach-e3va/autoeda-agent-kit/releases/latest/download/SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt` en Linux/macOS o `Get-FileHash` en PowerShell).
+
+### Importación manual según cliente
+
+- **Claude (web / Desktop):** para subir skills mediante ZIP usa los paquetes individuales `<skill-id>.zip` (cada ZIP ya expone la carpeta `<skill-id>/` en la raíz, sin carpeta padre extra).
+- **ChatGPT (web):** extrae `<skill-id>.zip` o `autoeda-skills-all.zip` y adjunta `SKILL.md` y `references/` en el proyecto o GPT personalizado.
+- **Clientes locales (Antigravity, Codex, Claude Code, Cursor, VS Code, OpenCode):** si no usas el instalador autónomo, extrae `<skill-id>.zip` o `autoeda-skills-all.zip` directamente dentro del directorio de skills del cliente evitando duplicados activos.
 
 ---
 
@@ -133,44 +113,17 @@ Consulta la documentación completa en [`bridge/README.md`](./bridge/README.md) 
 
 ---
 
-## Actualización, verificación, reversión y desinstalación
-
-Con `scripts/install.mjs` (o `npx skills`):
-
-```bash
-# Ver estado de instalación y hashes
-node scripts/install.mjs status --client <cliente>
-
-# Verificar integridad SHA-256 + configuración MCP + salud HTTP del endpoint remoto
-node scripts/install.mjs verify --client <cliente> --check-remote
-
-# Actualizar a una nueva versión (preserva configuración MCP y detecta archivos modificados localmente)
-node scripts/install.mjs update --client <cliente>
-
-# Revertir a la versión anterior guardada en .autoeda-backup/
-node scripts/install.mjs rollback --client <cliente>
-
-# Desinstalar únicamente los archivos y entrada MCP gestionados por AutoEDA
-node scripts/install.mjs uninstall --client <cliente>
-```
-
----
-
-## Diagnóstico de errores comunes
+## Diagnóstico rápido
 
 | Síntoma / Error | Causa probable | Solución |
 |---|---|---|
-| OAuth cancelado (`access_denied`) | El usuario cerró o canceló el consentimiento en `/connections` | Reintenta el login OAuth del cliente (`Authenticate`, `/mcp`, `codex mcp login autoeda`) y completa la autorización en el navegador. |
-| `401 Unauthorized` con `WWW-Authenticate` al hacer `curl` a `/mcp` | Comportamiento normal sin token Bearer | El servidor MCP remoto está vivo y protegido por OAuth 2.1. Completa la autenticación desde tu cliente MCP. |
-| MCP sin conexión / timeout | Sin red o URL mal escrita | Verifica conectividad HTTPS a `https://autoeda-api.bachencode2.workers.dev/mcp` y ejecuta `node scripts/install.mjs verify --check-remote`. |
-| Skill incompleto o faltan `references/` | Se copió solo `SKILL.md` manualmente | Reinstala con `npx --yes skills@latest add bach-e3va/autoeda-agent-kit --copy -g -y` o `node scripts/install.mjs install --force`. |
-| `HASH_MISMATCH` en `validate` o `install` | Archivo alterado o descarga corrupta | No instales archivos corruptos; vuelve a descargar desde el tag oficial en GitHub Releases y ejecuta `node scripts/validate.mjs`. |
-| `INCOMPATIBLE_MCP_VERSION` | El servidor MCP es anterior a `mcpMinVersion` del Skill | Usa la versión del Agent Kit compatible con el servidor o actualiza el backend de AutoEDA. |
-| `INVALID_MCP_CONFIG` | El JSON o TOML previo del usuario tiene errores de sintaxis | El instalador se detiene sin sobrescribir. Corrige el archivo manualmente y vuelve a ejecutar `install`. |
-| `LOCAL_MODIFICATIONS_DETECTED` al actualizar | Editaste localmente un archivo de skill gestionado por AutoEDA | Revisa tus cambios; usa `--force` si deseas sobrescribirlos o `rollback` tras actualizar si necesitas recuperar el respaldo. |
-| Cliente sin Node.js (`node` no encontrado) | Entorno mínimo sin runtime Node.js | Usa el CLI nativo del cliente (`agy mcp add`, `claude mcp add`, `codex mcp add`, `opencode mcp add`), copia las carpetas de `skills/` manualmente o usa el deep link de Cursor/VS Code desde https://autoeda.pages.dev/mcp. |
-| Permiso insuficiente en AutoEDA (`read` en vez de `propose`/`edit`) | Autorización de solo lectura en el proyecto | Pide al propietario del proyecto ajustar el permiso del agente en AutoEDA (`Proyecto > Agentes IA`). Nunca intentes elevar permisos desde el cliente. |
-| Token OAuth mostrado con fecha `1970-01-21` en OpenCode | Peculiaridad visual de OpenCode al interpretar `expires_in` (`86400` s, RFC 6749 estándar) como milisegundos | No es un error del servidor MCP; si el token vence tras 24 h o falla con `401`, ejecuta `opencode mcp auth autoeda`. |
+| La sesión muestra herramientas retiradas o un número distinto de 46 | Caché MCP de una sesión o versión anterior del cliente | No reinstales repetidamente ni toques el servidor; reinicia completamente el cliente, abre una sesión nueva y verifica con `get_workspace_info`. |
+| OAuth cancelado (`access_denied`) o `401` en sesión | Consentimiento cancelado o token vencido | Reintenta el flujo OAuth del cliente (`Authenticate`, `/mcp`, `codex mcp login autoeda`, `opencode mcp auth autoeda`). |
+| `401 Unauthorized` con `WWW-Authenticate` al hacer `GET /mcp` sin cliente | Comportamiento normal del endpoint protegido | El servidor remoto está operativo; autentica desde tu cliente MCP. |
+| `HASH_MISMATCH` en `validate` o `install` | Archivo alterado o descarga incompleta | Vuelve a obtener el kit desde el tag/rama oficial y ejecuta `node scripts/validate.mjs`. |
+| `INCOMPATIBLE_MCP_VERSION` | El servidor es anterior a `mcpMinVersion` en `catalog.json` | Verifica el despliegue del servidor AutoEDA o usa la versión de kit compatible. |
+| `INVALID_MCP_CONFIG` | Sintaxis inválida en JSON/JSONC/TOML previo | El instalador se detiene sin sobrescribir; corrige la sintaxis manualmente y reintenta. |
+| `LOCAL_MODIFICATIONS_DETECTED` | Modificaste localmente un skill gestionado | Revisa tus cambios; usa `--force` solo si deseas sobrescribir (con respaldo automático) o `rollback`. |
 
 ---
 

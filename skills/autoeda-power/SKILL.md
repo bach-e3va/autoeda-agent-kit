@@ -8,7 +8,7 @@ license: MIT
 compatibility: AutoEDA MCP >= 3.0.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "3.0.0"
+  version: "3.0.1"
 ---
 
 # AutoEDA Power Budget & Rails

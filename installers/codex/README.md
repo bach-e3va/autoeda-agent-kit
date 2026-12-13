@@ -1,40 +1,58 @@
-# OpenAI Codex — Instalación de AutoEDA
+# OpenAI Codex — Instalación, actualización y reparación de AutoEDA
 
 ## Rutas verificadas
 
 - **Skills globales:** `~/.agents/skills/` (y compatibilidad `~/.codex/skills/`)
-- **Skills por workspace:** `<workspace>/.agents/skills/` (o `.codex/skills/`)
-- **Configuración MCP:** `~/.codex/config.toml` (o `.codex/config.toml`)
+- **Skills por workspace:** `<workspace>/.agents/skills/` (o `<workspace>/.codex/skills/`)
+- **Configuración MCP global:** `~/.codex/config.toml`
+- **Configuración MCP por workspace:** `<workspace>/.codex/config.toml`
+
+> **Configuración efectiva y duplicados:** Comprueba tanto la ruta global como la del workspace para identificar qué configuración MCP y qué copia de skills prevalecen en tu directorio actual. Respalda y retira copias obsoletas dentro del mismo ámbito sin eliminar instalaciones exclusivas de otros clientes.
 
 ## Procedimiento
 
-### 1. Instalar Skills
+### 1. Inspeccionar estado e instalar/actualizar los 9 Skills
+
+```bash
+# Global:
+node scripts/install.mjs status --client codex --json
+node scripts/install.mjs install --client codex
+# o si ya existe instalación gestionada:
+node scripts/install.mjs update --client codex
+
+# Workspace:
+node scripts/install.mjs install --client codex --scope workspace
+```
+
+También compatible con `npx`:
 
 ```bash
 npx --yes skills@latest add bach-e3va/autoeda-agent-kit --agent codex --copy -g -y
 ```
 
-O con el instalador verificado (también fusiona `config.toml` de forma segura):
+### 2. Registrar o reparar el MCP remoto y completar OAuth 2.1
 
 ```bash
-node scripts/install.mjs install --client codex
-```
-
-### 2. Registrar MCP remoto y completar OAuth 2.1
-
-```bash
+codex mcp list
 codex mcp add autoeda --url https://autoeda-api.bachencode2.workers.dev/mcp
 codex mcp login autoeda
 codex mcp list
 ```
 
-Si editas `~/.codex/config.toml` manualmente, **no** añadas `bearer_token_env_var` para que Codex utilice OAuth 2.1 + PKCE:
+Si editas `~/.codex/config.toml` (o `.codex/config.toml`) manualmente, preserva las demás secciones y **no** añadas `bearer_token_env_var` para que Codex utilice OAuth 2.1 + PKCE:
 
 ```toml
 [mcp_servers.autoeda]
 url = "https://autoeda-api.bachencode2.workers.dev/mcp"
 ```
 
-### 3. Verificar
+### 3. Verificar integridad y catálogo efectivo
 
-Ejecuta `codex mcp list` y en sesión usa `/mcp` o llama a `list_projects`, `agent_permissions` y `list_tasks`.
+```bash
+node scripts/install.mjs verify --client codex --check-remote --json
+# añade --scope workspace si instalaste en el workspace
+```
+
+En una sesión autenticada, ejecuta `get_workspace_info` para verificar la versión del servidor, las **46 herramientas** del catálogo completo y tus permisos efectivos (usa únicamente el catálogo v3 vigente, nunca interfaces retiradas de versiones anteriores).
+
+> **Sesiones antiguas en Codex:** Una sesión previa de Codex puede retener un catálogo MCP antiguo en caché tras actualizar MCP o `config.toml`. Si ocurre, abre una **sesión nueva** (o reinicia Codex) y verifica únicamente con `get_workspace_info` sin reinstalar los skills.

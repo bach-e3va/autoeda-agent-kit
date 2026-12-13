@@ -25,5 +25,5 @@ jobs:
       - name: Validate skills, catalog, hashes & secrets
         run: node scripts/validate.mjs
 
-      - name: Run installer unit & failure-case tests
-        run: node --test scripts/install.test.mjs
+      - name: Run installer and skill ZIP packaging tests
+        run: node --test scripts/install.test.mjs scripts/package-skills.test.mjs

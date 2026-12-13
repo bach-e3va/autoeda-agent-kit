@@ -1,33 +1,39 @@
-# Claude Code — Instalación de AutoEDA
+# Claude Code — Instalación, actualización y reparación de AutoEDA
 
 ## Rutas verificadas
 
 - **Skills globales:** `~/.claude/skills/`
 - **Skills por workspace:** `<workspace>/.claude/skills/`
-- **Configuración MCP:** `~/.claude.json` o `<workspace>/.mcp.json`
+- **Configuración MCP:** `~/.claude.json` (global) o `<workspace>/.mcp.json` (workspace)
 
 ## Procedimiento
 
-### 1. Instalar Skills
+### 1. Inspeccionar estado e instalar/actualizar los 9 Skills
+
+```bash
+node scripts/install.mjs status --client claude-code --json
+node scripts/install.mjs install --client claude-code
+# o si ya está gestionado:
+node scripts/install.mjs update --client claude-code
+# para workspace:
+node scripts/install.mjs install --client claude-code --scope workspace
+```
+
+También compatible con `npx`:
 
 ```bash
 npx --yes skills@latest add bach-e3va/autoeda-agent-kit --agent claude-code --copy -g -y
 ```
 
-O con el instalador verificado:
+### 2. Registrar o reparar el MCP remoto (preservando otros servidores)
 
 ```bash
-node scripts/install.mjs install --client claude-code
-```
-
-### 2. Registrar MCP remoto
-
-```bash
+claude mcp list
 claude mcp add --transport http autoeda https://autoeda-api.bachencode2.workers.dev/mcp
 claude mcp list
 ```
 
-Entrada equivalente en `.mcp.json` / `~/.claude.json`:
+Entrada equivalente en `~/.claude.json` / `.mcp.json` (sin tokens estáticos):
 
 ```json
 {
@@ -42,4 +48,8 @@ Entrada equivalente en `.mcp.json` / `~/.claude.json`:
 
 ### 3. Autorizar OAuth 2.1 y verificar
 
-Dentro de Claude Code ejecuta `/mcp`, completa el flujo OAuth en el navegador y verifica llamando a `list_projects`, `agent_permissions` y `list_tasks`.
+```bash
+node scripts/install.mjs verify --client claude-code --check-remote --json
+```
+
+Dentro de Claude Code ejecuta `/mcp`, completa el flujo OAuth 2.1 en el navegador si es necesario y verifica llamando a `get_workspace_info` (**46 herramientas** en catálogo completo y permisos efectivos; si la sesión retiene herramientas antiguas, abre una sesión nueva o reinicia Claude Code).

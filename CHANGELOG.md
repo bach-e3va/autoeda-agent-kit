@@ -5,9 +5,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-13
+
 ### Added
-- Incorporación del ejecutable autocontenido **AutoEDA Integration Bridge** (`bridge/autoeda-bridge.mjs` y `bridge/README.md`) sincronizado desde AutoEDA `v1.5.0` para conectar KiCad, EasyEDA Pro y ESP-IDF locales sin dependencias externas.
-- Catálogo sincronizado a **9 Skills oficiales** (sumando `autoeda-cad` `1.1.0` y `autoeda-firmware` `1.1.0`) y **66 herramientas MCP** en `README.md`.
+- Empaquetado reproducible y determinista de Agent Skills en formato ZIP (`scripts/package-skills.mjs`, `scripts/package-skills.test.mjs`) y publicación automática en GitHub Releases (`.github/workflows/release.yml`) de `<skill-id>.zip` por cada skill del catálogo, `autoeda-skills-all.zip` y `SHA256SUMS.txt` con nombres estables.
+
+### Fixed
+- Alineación documental y de instaladores a **MCP v3.0.0** (**46 herramientas** en catálogo completo `18 READ / 17 WRITE / 11 COMPUTE`, **9 Skills oficiales** y `get_workspace_info`), eliminando referencias a versiones 1.x, conteos antiguos (`7 skills`, `42`/`66 herramientas`) y herramientas retiradas (`list_projects`, `agent_permissions`, `list_tasks`, `get_fsd_context`, `suggest_task`).
+- Instrucción universal oficial unificada en `README.md`, `AGENTS.md` (procedimiento autónomo de 15 pasos e instrucción de continuación tras reinicio) y guías en `installers/*`.
+- `scripts/build-catalog.mjs` ordena los 9 skills canónicos y deriva `mcp.minVersion` desde `skills[*].mcpMinVersion` (`3.0.0`, eliminando `0.7.0`).
+- `scripts/install.mjs` detecta duplicados cruzados en Google Antigravity (`~/.gemini/config/plugins/autoeda/skills/`, `~/.gemini/config/skills/`, `~/.agents/skills/`, `.agents/skills/`) y OpenAI Codex (`~/.agents/skills/`, `.agents/skills/`, `~/.codex/skills/`, `.codex/skills/`).
+- `scripts/validate.mjs` añade comprobaciones automatizadas de coherencia documental, herramientas retiradas, conteos/rangos obsoletos, completitud de skills, metadatos de compatibilidad e instrucción universal.
+
+## [3.0.0] - 2026-12-13
+
+### Changed
+- Consolidación MCP v3 (`46` herramientas, `9` skills oficiales) e incorporación de AutoEDA Integration Bridge (`bridge/autoeda-bridge.mjs`).
 
 ## [1.2.0] - 2026-12-02
 
@@ -30,6 +43,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [1.0.2] - 2026-11-27
 
+### Added
+- Empaquetado reproducible y determinista de Agent Skills en formato ZIP (`scripts/package-skills.mjs`, `scripts/package-skills.test.mjs`) y publicación automática en GitHub Releases (`.github/workflows/release.yml`) de `<skill-id>.zip` por cada skill del catálogo, `autoeda-skills-all.zip` y `SHA256SUMS.txt` con nombres estables.
+
 ### Fixed
 - Soporte JSONC completo (comentarios `//`, `/* */` y comas finales) en `scripts/install.mjs` al leer, verificar o desinstalar configuraciones como `opencode.jsonc`.
 - Detección automática de `opencode.json` si no existe `opencode.jsonc`, y compatibilidad de `verify`, `install`, `--migrate` y `uninstall` tanto con `mcp.servers.autoeda` como con el formato legacy `mcp.autoeda` escrito por `opencode mcp add`.
@@ -40,6 +56,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Documentación de diagnóstico en `README.md` e `installers/opencode/README.md` sobre `expires_in` vs `1970-01-21` en OpenCode.
 
 ## [1.0.1] - 2026-11-27
+
+### Added
+- Empaquetado reproducible y determinista de Agent Skills en formato ZIP (`scripts/package-skills.mjs`, `scripts/package-skills.test.mjs`) y publicación automática en GitHub Releases (`.github/workflows/release.yml`) de `<skill-id>.zip` por cada skill del catálogo, `autoeda-skills-all.zip` y `SHA256SUMS.txt` con nombres estables.
 
 ### Fixed
 - Tolerancia a UTF-8 BOM (`\uFEFF`) en archivos JSON MCP existentes de Windows al ejecutar `scripts/install.mjs`.

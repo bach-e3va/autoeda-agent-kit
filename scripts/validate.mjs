@@ -233,9 +233,158 @@ function validateAntigravityPlugin(kitVersion) {
   }
 }
 
+const UNIVERSAL_INSTALL_PROMPT =
+  'Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para instalar, actualizar o reparar tu conexión con AutoEDA. Detecta tu entorno, sigue las instrucciones oficiales del Agent Kit, instala los skills compatibles, configura el MCP y verifica la conexión real. Ejecuta autónomamente todo lo posible y solicita mi intervención únicamente cuando sea imprescindible.';
+
+const RETIRED_MCP_TOOLS = [
+  'list_projects',
+  'get_project',
+  'agent_permissions',
+  'get_server_info',
+  'list_entities',
+  'get_entity',
+  'create_entity',
+  'update_entity',
+  'patch_entity',
+  'batch_update_components',
+  'batch_update_requirements',
+  'list_proposals',
+  'get_proposal',
+  'list_tasks',
+  'get_task',
+  'suggest_task',
+  'update_task_status',
+  'get_fsd_context',
+  'render_fsd',
+  'render_design_package',
+];
+
+// Operation enum names shared with mutate_project/create_proposal are valid inside quotes ("create_relation"),
+// so only flag them when cited as standalone backticked MCP tools.
+const RETIRED_BACKTICK_ONLY_TOOLS = ['create_relation', 'delete_relation'];
+
+const STALE_DOC_PATTERNS = [
+  { re: /\b7\s+skills\b/i, msg: 'obsolete skill count (should be 9 skills)' },
+  { re: /\b(?:42|62|66)\s+herramientas\b/i, msg: 'obsolete MCP tool count (should be 46)' },
+  { re: /\bARC-001\.\.ARC-01[345]\b/, msg: 'obsolete ARC rule range (should be ARC-001..ARC-016)' },
+  { re: /\bPWR-001\.\.PWR-02[23]\b/, msg: 'obsolete PWR rule range (should be PWR-001..PWR-024)' },
+  { re: /\bPIN-001\.\.PIN-0(?:18|24|25)\b/, msg: 'obsolete PIN rule range (should be PIN-001..PIN-026)' },
+  { re: /\bpin-rules-2\.[012]\.0\b/, msg: 'obsolete pin-rules version (should be pin-rules-2.3.0)' },
+  { re: /\b0\.7\.0\b/, msg: 'obsolete MCP minVersion 0.7.0' },
+  { re: /Versión del Agent Kit:\s*`?1\./i, msg: 'obsolete Agent Kit 1.x version header' },
+];
+
+function compareSemver(a, b) {
+  const pa = String(a)
+    .trim()
+    .replace(/^v/, '')
+    .split('-')[0]
+    .split('.')
+    .map((n) => Number.parseInt(n, 10));
+  const pb = String(b)
+    .trim()
+    .replace(/^v/, '')
+    .split('-')[0]
+    .split('.')
+    .map((n) => Number.parseInt(n, 10));
+  for (let i = 0; i < 3; i += 1) {
+    if ((pa[i] ?? 0) > (pb[i] ?? 0)) return 1;
+    if ((pa[i] ?? 0) < (pb[i] ?? 0)) return -1;
+  }
+  return 0;
+}
+
+function validateDocsAndInstallers(catalog) {
+  const maxSkillMinVersion = catalog.skills
+    .map((s) => s.mcpMinVersion)
+    .sort(compareSemver)
+    .at(-1);
+  if (maxSkillMinVersion && compareSemver(catalog.mcp?.minVersion ?? '0.0.0', maxSkillMinVersion) < 0) {
+    throw new Error(
+      `catalog.json mcp.minVersion (${catalog.mcp?.minVersion}) is older than skill mcpMinVersion (${maxSkillMinVersion})`,
+    );
+  }
+
+  const installerFiles = walkFiles(path.join(ROOT_DIR, 'installers')).filter((f) =>
+    f.endsWith('.md'),
+  );
+  const skillMarkdownFiles = walkFiles(SKILLS_DIR).filter((f) => f.endsWith('.md'));
+  const docTargets = [
+    path.join(ROOT_DIR, 'README.md'),
+    path.join(ROOT_DIR, 'AGENTS.md'),
+    path.join(ROOT_DIR, 'docs/DEVELOPING_SKILLS.md'),
+    PLUGIN_RULES_PATH,
+    ...installerFiles,
+    ...skillMarkdownFiles,
+  ];
+
+  for (const filePath of docTargets) {
+    const rel = path.relative(ROOT_DIR, filePath);
+    const content = fs.readFileSync(filePath, 'utf8');
+    for (const retiredTool of RETIRED_MCP_TOOLS) {
+      if (new RegExp(`\\b${retiredTool}\\b`).test(content)) {
+        throw new Error(`Documentation validation failed: retired MCP tool '${retiredTool}' in ${rel}`);
+      }
+    }
+    for (const retiredBacktickTool of RETIRED_BACKTICK_ONLY_TOOLS) {
+      if (content.includes(`\`${retiredBacktickTool}\``)) {
+        throw new Error(
+          `Documentation validation failed: retired MCP tool '${retiredBacktickTool}' in ${rel}`,
+        );
+      }
+    }
+    for (const check of STALE_DOC_PATTERNS) {
+      if (check.re.test(content)) {
+        throw new Error(`Documentation validation failed in ${rel}: ${check.msg}`);
+      }
+    }
+  }
+
+  const readmeText = fs.readFileSync(path.join(ROOT_DIR, 'README.md'), 'utf8');
+  const agentsText = fs.readFileSync(path.join(ROOT_DIR, 'AGENTS.md'), 'utf8');
+  const webGuideText = fs.readFileSync(
+    path.join(ROOT_DIR, 'installers/web-and-generic/README.md'),
+    'utf8',
+  );
+
+  for (const [label, text] of [
+    ['README.md', readmeText],
+    ['AGENTS.md', agentsText],
+  ]) {
+    if (!text.includes(UNIVERSAL_INSTALL_PROMPT)) {
+      throw new Error(`${label} must contain the exact official universal install prompt`);
+    }
+  }
+
+  for (const [label, text] of [
+    ['README.md', readmeText],
+    ['AGENTS.md', agentsText],
+    ['installers/web-and-generic/README.md', webGuideText],
+  ]) {
+    for (const skill of catalog.skills) {
+      if (!text.includes(skill.id)) {
+        throw new Error(`${label} is missing official skill '${skill.id}'`);
+      }
+    }
+  }
+
+  for (const filePath of [
+    path.join(ROOT_DIR, 'README.md'),
+    path.join(ROOT_DIR, 'AGENTS.md'),
+    ...installerFiles,
+  ]) {
+    const rel = path.relative(ROOT_DIR, filePath);
+    const content = fs.readFileSync(filePath, 'utf8');
+    if (!content.includes('get_workspace_info')) {
+      throw new Error(`${rel} must reference get_workspace_info for live MCP verification`);
+    }
+  }
+}
+
 scanRepoSafety();
 const catalog = validateSkillsAndCatalog();
 validateAntigravityPlugin(catalog.kitVersion);
+validateDocsAndInstallers(catalog);
 console.log(
   `Validation passed: kit v${catalog.kitVersion}, ${catalog.skills.length} skills verified, 0 secrets`,
 );

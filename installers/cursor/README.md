@@ -1,4 +1,4 @@
-# Cursor — Instalación de AutoEDA
+# Cursor — Instalación, actualización y reparación de AutoEDA
 
 ## Rutas documentadas
 
@@ -8,21 +8,26 @@
 
 ## Procedimiento
 
-### 1. Instalar Skills
+### 1. Inspeccionar estado e instalar/actualizar los 9 Skills
+
+```bash
+node scripts/install.mjs status --client cursor --json
+node scripts/install.mjs install --client cursor
+# o si ya está gestionado:
+node scripts/install.mjs update --client cursor
+# para workspace:
+node scripts/install.mjs install --client cursor --scope workspace
+```
+
+También compatible con `npx`:
 
 ```bash
 npx --yes skills@latest add bach-e3va/autoeda-agent-kit --agent cursor --copy -g -y
 ```
 
-O con el instalador verificado:
+### 2. Configurar o reparar el MCP remoto
 
-```bash
-node scripts/install.mjs install --client cursor
-```
-
-### 2. Configurar MCP remoto
-
-Usa el enlace 1-clic desde https://autoeda.pages.dev/mcp (`cursor://anysphere.cursor-deeplink/mcp/install?...`), o deja que `scripts/install.mjs` fusione en `~/.cursor/mcp.json`:
+Usa el enlace 1-clic desde https://autoeda.pages.dev/mcp (`cursor://anysphere.cursor-deeplink/mcp/install?...`), o deja que `scripts/install.mjs` fusione exclusivamente `autoeda` en `~/.cursor/mcp.json` conservando el resto de servidores:
 
 ```json
 {
@@ -36,4 +41,8 @@ Usa el enlace 1-clic desde https://autoeda.pages.dev/mcp (`cursor://anysphere.cu
 
 ### 3. Autorizar OAuth 2.1 y verificar
 
-Completa el inicio de sesión OAuth cuando Cursor lo solicite y verifica con `list_projects` y `agent_permissions`.
+```bash
+node scripts/install.mjs verify --client cursor --check-remote --json
+```
+
+Completa el inicio de sesión OAuth 2.1 cuando Cursor lo solicite y verifica llamando a `get_workspace_info` (**46 herramientas** reales y permisos efectivos). Si Cursor mantiene herramientas en caché de una sesión previa, recarga la ventana o reinicia Cursor y abre un chat nuevo.

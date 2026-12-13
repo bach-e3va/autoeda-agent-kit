@@ -1,45 +1,60 @@
-# Google Antigravity — Instalación de AutoEDA
+# Google Antigravity — Instalación, actualización y reparación de AutoEDA
 
 ## Rutas reales verificadas
 
+- **Plugin nativo (recomendado si el plugin ya está instalado):** `~/.gemini/config/plugins/autoeda/` (skills en `~/.gemini/config/plugins/autoeda/skills/`)
 - **Skills globales:** `~/.gemini/config/skills/`
 - **Skills por workspace:** `<workspace>/.agents/skills/`
-- **Plugin nativo (alternativa empaquetada):** `~/.gemini/config/plugins/autoeda/`
 - **Configuración MCP global:** `~/.gemini/config/mcp_config.json` (clave `"mcpServers"."autoeda"."url"`, alias legado `"serverUrl"` también aceptado)
 - **Configuración MCP por workspace:** `<workspace>/.agents/mcp_config.json`
 
-## Opción recomendada (Skills + MCP remoto)
+> **Un único método activo:** No mantengas simultáneamente copias de los mismos skills en el plugin nativo, `~/.gemini/config/skills/` y `.agents/skills/`. Si encuentras versiones obsoletas o duplicadas que Antigravity pueda cargar (por ejemplo copias viejas en `~/.gemini/config/skills/autoeda-*`), respáldalas fuera de las rutas activas y retíralas, **sin eliminar** `~/.agents/skills/` si es utilizado por OpenAI Codex u otro agente.
 
-### 1. Instalar Skills completos
+## Procedimiento
 
-Con `npx skills`:
+### 1. Inspeccionar el entorno y elegir método único
 
-```bash
-npx --yes skills@latest add bach-e3va/autoeda-agent-kit --copy -g -y
-```
-
-O con el instalador verificado (incluye validación SHA-256 y soporte de `update` / `rollback`):
+Comprueba si ya existe plugin nativo, skills globales o skills de workspace:
 
 ```bash
-node scripts/install.mjs install --client antigravity
+node scripts/install.mjs status --client antigravity --plugin --json
+node scripts/install.mjs status --client antigravity --json
+node scripts/install.mjs status --client antigravity --scope workspace --json
 ```
 
-Para instalar como **plugin nativo de Antigravity** (en `~/.gemini/config/plugins/autoeda/`, validado con `agy plugin validate --strict`):
+### 2. Instalar o actualizar los 9 Skills completos
 
-```bash
-node scripts/install.mjs install --client antigravity --plugin --skills-only
-```
+- **Opción A — Plugin nativo de Antigravity (recomendado si existe `~/.gemini/config/plugins/autoeda/`):**
+  ```bash
+  node scripts/install.mjs install --client antigravity --plugin --skills-only
+  # o si ya está gestionado:
+  node scripts/install.mjs update --client antigravity --plugin --skills-only
+  ```
+  Si `agy` está disponible, valida el plugin:
+  ```bash
+  agy plugin validate --strict ~/.gemini/config/plugins/autoeda --json
+  ```
+- **Opción B — Skills globales (`~/.gemini/config/skills/`):**
+  ```bash
+  node scripts/install.mjs install --client antigravity
+  # o:
+  node scripts/install.mjs update --client antigravity
+  ```
+- **Opción C — Skills por workspace (`<workspace>/.agents/skills/`):**
+  ```bash
+  node scripts/install.mjs install --client antigravity --scope workspace
+  ```
 
-### 2. Registrar MCP remoto (conservando servidores previos)
+### 3. Configurar o reparar el MCP remoto (conservando servidores previos)
 
-Con CLI oficial de Antigravity:
+Comprueba primero la configuración existente con `agy mcp list` (o inspecciona `~/.gemini/config/mcp_config.json`). Si falta o apunta a otro destino:
 
 ```bash
 agy mcp add autoeda https://autoeda-api.bachencode2.workers.dev/mcp
 agy mcp list
 ```
 
-O dejando que `scripts/install.mjs` fusione de forma idempotente en `~/.gemini/config/mcp_config.json`:
+Equivalente JSON (catálogo completo de 46 herramientas por defecto, sin tokens estáticos):
 
 ```json
 {
@@ -51,16 +66,19 @@ O dejando que `scripts/install.mjs` fusione de forma idempotente en `~/.gemini/c
 }
 ```
 
-### 3. Autorizar OAuth 2.1 (intervención humana)
+### 4. Autorizar OAuth 2.1 (solo si la autorización falta o expiró)
 
-- En **Antigravity App**: abre **Customizations > Installed > MCP Servers** y pulsa **Authenticate** en `autoeda`.
-- En **Antigravity IDE**: abre **Manage MCP Servers** y completa OAuth.
-- En **Antigravity CLI**: ejecuta `/mcp`.
+- **Antigravity App:** **Customizations > Installed > MCP Servers > AutoEDA > Authenticate**.
+- **Antigravity IDE:** **Manage MCP Servers**.
+- **Antigravity CLI:** `/mcp`.
 
-### 4. Verificar
+### 5. Verificar integridad y catálogo efectivo en sesión
 
 ```bash
-node scripts/install.mjs verify --client antigravity --check-remote
+node scripts/install.mjs verify --client antigravity --check-remote --json
+# añade --plugin o --scope workspace según el método elegido
 ```
 
-Y mediante herramientas MCP en el chat: `list_projects`, `agent_permissions`, `list_tasks` (`onlyMine: true`), `get_fsd_context`.
+En la sesión autenticada, comprueba con `get_workspace_info` la versión real del servidor (`3.0.0`+), las **46 herramientas** reales del catálogo completo y tus permisos efectivos (usa únicamente herramientas vigentes de MCP v3, nunca interfaces retiradas de versiones anteriores).
+
+> **Si Antigravity conserva un catálogo antiguo en caché** (por ejemplo 70 herramientas o herramientas retiradas), **no** reinstales repetidamente los skills ni modifiques el servidor remoto: solicita reiniciar completamente la aplicación Antigravity, abrir una sesión nueva y repetir únicamente la verificación con `get_workspace_info`.

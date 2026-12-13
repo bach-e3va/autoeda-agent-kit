@@ -183,6 +183,12 @@ export function getClientProfile(client, options = {}) {
             : options.plugin
               ? path.join(homeDir, '.gemini', 'config', 'plugins', 'autoeda', 'skills')
               : path.join(homeDir, '.gemini', 'config', 'skills'),
+        alternateSkillDirs: [
+          path.join(homeDir, '.gemini', 'config', 'skills'),
+          path.join(homeDir, '.gemini', 'config', 'plugins', 'autoeda', 'skills'),
+          path.join(homeDir, '.agents', 'skills'),
+          path.join(workspaceDir, '.agents', 'skills'),
+        ],
         pluginRoot: options.plugin
           ? path.join(homeDir, '.gemini', 'config', 'plugins', 'autoeda')
           : null,
@@ -202,6 +208,12 @@ export function getClientProfile(client, options = {}) {
           scope === 'workspace'
             ? path.join(workspaceDir, '.agents', 'skills')
             : path.join(homeDir, '.agents', 'skills'),
+        alternateSkillDirs: [
+          path.join(homeDir, '.agents', 'skills'),
+          path.join(workspaceDir, '.agents', 'skills'),
+          path.join(homeDir, '.codex', 'skills'),
+          path.join(workspaceDir, '.codex', 'skills'),
+        ],
         mcpConfigPath:
           scope === 'workspace'
             ? path.join(workspaceDir, '.codex', 'config.toml')
@@ -216,6 +228,10 @@ export function getClientProfile(client, options = {}) {
           scope === 'workspace'
             ? path.join(workspaceDir, '.claude', 'skills')
             : path.join(homeDir, '.claude', 'skills'),
+        alternateSkillDirs: [
+          path.join(homeDir, '.claude', 'skills'),
+          path.join(workspaceDir, '.claude', 'skills'),
+        ],
         mcpConfigPath:
           scope === 'workspace'
             ? path.join(workspaceDir, '.mcp.json')
@@ -232,6 +248,10 @@ export function getClientProfile(client, options = {}) {
           scope === 'workspace'
             ? path.join(workspaceDir, '.cursor', 'skills')
             : path.join(homeDir, '.cursor', 'skills'),
+        alternateSkillDirs: [
+          path.join(homeDir, '.cursor', 'skills'),
+          path.join(workspaceDir, '.cursor', 'skills'),
+        ],
         mcpConfigPath:
           scope === 'workspace'
             ? path.join(workspaceDir, '.cursor', 'mcp.json')
@@ -248,6 +268,10 @@ export function getClientProfile(client, options = {}) {
           scope === 'workspace'
             ? path.join(workspaceDir, '.github', 'skills')
             : path.join(homeDir, '.copilot', 'skills'),
+        alternateSkillDirs: [
+          path.join(homeDir, '.copilot', 'skills'),
+          path.join(workspaceDir, '.github', 'skills'),
+        ],
         mcpConfigPath: path.join(workspaceDir, '.vscode', 'mcp.json'),
         mcpFormat: 'json',
         mcpContainerPath: ['servers'],
@@ -645,6 +669,20 @@ function mergeJsonMcpConfig(profile, mcpUrl, dryRun, options = {}) {
       configPath,
       status: 'unchanged',
       variant: 'canonical',
+      preservedServers: Object.keys(existingContainer).filter((k) => k !== 'autoeda'),
+    };
+  }
+
+  if (
+    !migrate &&
+    existingAutoeda &&
+    existingAutoeda.serverUrl === mcpUrl &&
+    Object.keys(existingAutoeda).length === 1
+  ) {
+    return {
+      configPath,
+      status: 'unchanged',
+      variant: 'legacy',
       preservedServers: Object.keys(existingContainer).filter((k) => k !== 'autoeda'),
     };
   }

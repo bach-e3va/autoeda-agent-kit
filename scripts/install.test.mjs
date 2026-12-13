@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -412,5 +413,146 @@ describe('AutoEDA Agent Kit installer', () => {
     });
     assert.equal(removed.mcp.configPath, wsJson);
     assert.equal(removed.mcp.status, 'removed');
+  });
+
+  it('supports Antigravity plugin install, cross-path duplicate detection, legacy serverUrl preservation, and clean version update', async () => {
+    const homeDir = path.join(tmpRoot, 'home-agy');
+    const workspaceDir = path.join(tmpRoot, 'ws-agy');
+    fs.mkdirSync(workspaceDir, { recursive: true });
+
+    // Existing legacy serverUrl MCP config + unrelated server must be preserved
+    const mcpConfigPath = path.join(homeDir, '.gemini', 'config', 'mcp_config.json');
+    fs.mkdirSync(path.dirname(mcpConfigPath), { recursive: true });
+    fs.writeFileSync(
+      mcpConfigPath,
+      JSON.stringify({
+        mcpServers: {
+          blender: { command: 'uvx', args: ['blender-mcp'] },
+          autoeda: { serverUrl: 'https://autoeda-api.bachencode2.workers.dev/mcp' },
+        },
+      }),
+      'utf8',
+    );
+
+    // Install as Antigravity native plugin
+    const pluginInstall = await runInstaller({
+      command: 'install',
+      client: 'antigravity',
+      plugin: true,
+      homeDir,
+      workspaceDir,
+      kitRoot: KIT_ROOT,
+    });
+    assert.equal(pluginInstall.ok, true);
+    assert.equal(pluginInstall.mcp.status, 'unchanged');
+    assert.equal(pluginInstall.mcp.variant, 'legacy');
+    assert.deepEqual(pluginInstall.mcp.preservedServers, ['blender']);
+    assert.equal(
+      fs.existsSync(path.join(homeDir, '.gemini', 'config', 'plugins', 'autoeda', 'plugin.json')),
+      true,
+    );
+
+    // Duplicate in ~/.gemini/config/skills/ and workspace .agents/skills/ must be detected by status --plugin
+    const globalDup = path.join(homeDir, '.gemini', 'config', 'skills', 'autoeda-mcp');
+    const wsDup = path.join(workspaceDir, '.agents', 'skills', 'autoeda-requirements');
+    fs.mkdirSync(globalDup, { recursive: true });
+    fs.mkdirSync(wsDup, { recursive: true });
+    fs.writeFileSync(path.join(globalDup, 'SKILL.md'), '# old', 'utf8');
+    fs.writeFileSync(path.join(wsDup, 'SKILL.md'), '# ws dup', 'utf8');
+
+    const st = await runInstaller({
+      command: 'status',
+      client: 'antigravity',
+      plugin: true,
+      homeDir,
+      workspaceDir,
+      kitRoot: KIT_ROOT,
+    });
+    assert.equal(st.duplicateSkills.length, 2);
+    assert.ok(st.warnings.some((w) => w.includes('autoeda-mcp')));
+    assert.ok(st.warnings.some((w) => w.includes('autoeda-requirements')));
+
+    // Clean update from a prior managed version (simulated 2.0.0) creates backup and restores latest hashes
+    const managedPath = path.join(
+      homeDir,
+      '.gemini',
+      'config',
+      'plugins',
+      'autoeda',
+      'skills',
+      '.autoeda-managed.json',
+    );
+    const managed = JSON.parse(fs.readFileSync(managedPath, 'utf8'));
+    managed.kitVersion = '2.0.0';
+    managed.skills['autoeda-mcp'].version = '2.0.0';
+    fs.writeFileSync(managedPath, `${JSON.stringify(managed, null, 2)}\n`, 'utf8');
+
+    const stBeforeUpdate = await runInstaller({
+      command: 'status',
+      client: 'antigravity',
+      plugin: true,
+      homeDir,
+      workspaceDir,
+      kitRoot: KIT_ROOT,
+    });
+    assert.equal(stBeforeUpdate.availableUpdates.length, 1);
+    assert.equal(stBeforeUpdate.availableUpdates[0].id, 'autoeda-mcp');
+
+    const updated = await runInstaller({
+      command: 'update',
+      client: 'antigravity',
+      plugin: true,
+      skillsOnly: true,
+      homeDir,
+      workspaceDir,
+      kitRoot: KIT_ROOT,
+    });
+    assert.equal(updated.ok, true);
+    assert.ok(updated.skills.backupDir);
+    assert.equal(fs.existsSync(updated.skills.backupDir), true);
+
+    const verified = await runInstaller({
+      command: 'verify',
+      client: 'antigravity',
+      plugin: true,
+      homeDir,
+      workspaceDir,
+      kitRoot: KIT_ROOT,
+    });
+    assert.equal(verified.ok, true);
+    assert.equal(verified.mcpConfigured, true);
+  });
+
+  it('validate.mjs catches retired tools, contradictory catalog minVersion, and missing skills in docs', () => {
+    const kitCopy = path.join(tmpRoot, 'kit-validate');
+    fs.cpSync(KIT_ROOT, kitCopy, { recursive: true });
+    const runValidate = () =>
+      execFileSync(process.execPath, [path.join(kitCopy, 'scripts', 'validate.mjs')], {
+        cwd: kitCopy,
+        stdio: 'pipe',
+      });
+
+    runValidate();
+
+    // 1. Retired MCP tool in an installer guide
+    const codexGuide = path.join(kitCopy, 'installers', 'codex', 'README.md');
+    const origCodex = fs.readFileSync(codexGuide, 'utf8');
+    fs.appendFileSync(codexGuide, '\nUsa `list_projects` para probar.\n');
+    assert.throws(runValidate, /retired MCP tool 'list_projects'/);
+    fs.writeFileSync(codexGuide, origCodex);
+
+    // 2. Missing official skill in AGENTS.md
+    const agentsMd = path.join(kitCopy, 'AGENTS.md');
+    const origAgents = fs.readFileSync(agentsMd, 'utf8');
+    fs.writeFileSync(agentsMd, origAgents.replace('autoeda-firmware', 'autoeda-fw-removed'));
+    assert.throws(runValidate, /missing official skill 'autoeda-firmware'/);
+    fs.writeFileSync(agentsMd, origAgents);
+
+    // 3. Contradictory mcp.minVersion vs skill mcpMinVersion
+    const buildCat = path.join(kitCopy, 'scripts', 'build-catalog.mjs');
+    const origBuild = fs.readFileSync(buildCat, 'utf8');
+    fs.writeFileSync(buildCat, origBuild.replace('derivedMcpMinVersion ?? DEFAULT_MCP_MIN_VERSION', "'0.7.0'"));
+    execFileSync(process.execPath, [buildCat], { cwd: kitCopy, stdio: 'pipe' });
+    assert.throws(runValidate, /older than skill mcpMinVersion/);
   });
 });

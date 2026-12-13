@@ -9,8 +9,28 @@ const CATALOG_PATH = path.join(ROOT_DIR, 'catalog.json');
 const PACKAGE_JSON_PATH = path.join(ROOT_DIR, 'package.json');
 
 const MCP_URL = 'https://autoeda-api.bachencode2.workers.dev/mcp';
-const MCP_MIN_VERSION = '0.7.0';
+const DEFAULT_MCP_MIN_VERSION = '3.0.0';
 const REPOSITORY_URL = 'https://github.com/bach-e3va/autoeda-agent-kit';
+
+function compareSemver(a, b) {
+  const pa = String(a)
+    .trim()
+    .replace(/^v/, '')
+    .split('-')[0]
+    .split('.')
+    .map((n) => Number.parseInt(n, 10));
+  const pb = String(b)
+    .trim()
+    .replace(/^v/, '')
+    .split('-')[0]
+    .split('.')
+    .map((n) => Number.parseInt(n, 10));
+  for (let i = 0; i < 3; i += 1) {
+    if ((pa[i] ?? 0) > (pb[i] ?? 0)) return 1;
+    if ((pa[i] ?? 0) < (pb[i] ?? 0)) return -1;
+  }
+  return 0;
+}
 
 function sha256Buffer(buffer) {
   return createHash('sha256').update(buffer).digest('hex');
@@ -29,6 +49,8 @@ function listSkillDirs() {
     'autoeda-power',
     'autoeda-components',
     'autoeda-pin-assignment',
+    'autoeda-cad',
+    'autoeda-firmware',
     'autoeda-review',
   ];
   return entries.sort((a, b) => {
@@ -100,6 +122,11 @@ export function generateCatalogObject() {
     .filter(Boolean)
     .sort()
     .at(-1);
+  const derivedMcpMinVersion = skills
+    .map((s) => s.mcpMinVersion)
+    .filter(Boolean)
+    .sort(compareSemver)
+    .at(-1);
 
   return {
     version: 2,
@@ -115,7 +142,7 @@ export function generateCatalogObject() {
       pkce: 'S256',
       clientIdMetadataDocuments: true,
       dynamicClientRegistration: true,
-      minVersion: MCP_MIN_VERSION,
+      minVersion: derivedMcpMinVersion ?? DEFAULT_MCP_MIN_VERSION,
     },
     skills,
   };
