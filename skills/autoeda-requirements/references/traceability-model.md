@@ -15,12 +15,12 @@ requirement (requisitos atómicos 3D + acceptance + verification)
 architecture    component          power_source/rail/load   verification / power_verification
 (BLK/IF/BUS)    (blockId + AML)    (validates relación)     (resultado y evidencia)
    │              │                   │
-   └──────────────┴───────────────────┴──► BOM / Pinout / Render FSD (`render_fsd`)
+   └──────────────┴───────────────────┴──► BOM / Pinout / Render FSD (`render_document`)
 ```
 
-## 2. Reglas de enlaces tipados y cobertura real (`get_requirements_traceability`)
+## 2. Reglas de enlaces tipados y cobertura real (`get_requirements_context` `traceability`)
 
-1. **Descomposición jerárquica:** usar `data.parentId` para jerarquía (`stakeholder_need -> stakeholder_requirement -> system -> subsystem`) y `create_relation` con `derived_from` (origen derivado -> destino padre) o `supersedes` (sin ciclos).
+1. **Descomposición jerárquica:** usar `data.parentId` para jerarquía (`stakeholder_need -> stakeholder_requirement -> system -> subsystem`) y `mutate_project` (`"create_relation"`) o `create_proposal` con `derived_from` (origen derivado -> destino padre) o `supersedes` (sin ciclos).
 2. **Asignación e implementación:**
    - `allocates`: requisito origen -> bloque/componente/alimentación/pinout destino (cuenta para etapa `allocated`).
    - `implements`: elemento de diseño origen -> requisito destino (cuenta para etapa `implemented`).
@@ -29,7 +29,7 @@ architecture    component          power_source/rail/load   verification / power
    - `validates`: elemento o validación -> requisito/`system_definition` destino.
    - `related_to`: referencia informativa **excluida** de la cobertura real.
 4. **Enlaces sospechosos y revisión:** si cambia cualquiera de los dos extremos tras `createdAt`/`reviewedAt`, la relación se marca `suspect: true` hasta que un humano la revise.
-5. **Contratos CAD y Firmware externos:** usar `get_cad_firmware_requirements_context`, `link_external_requirement_artifact` (`kicad`, `easyeda`, `esp_idf`, `generic`) y `notify_external_artifact_change` (marca vínculos externos como `needs_revalidation` sin sobrescribir requisitos).
+5. **Contratos CAD y Firmware externos:** usar `get_requirements_context` (`sections: ["domain_requirements"]`, `domain: "cad" | "firmware"`), `manage_external_requirement_links` (`kicad`, `easyeda`, `esp_idf`, `generic`) y `notify_revalidation` (`target: "requirement_artifact"`, marca vínculos externos como `needs_revalidation` sin sobrescribir requisitos).
 
 ## 3. Qué evitar
 

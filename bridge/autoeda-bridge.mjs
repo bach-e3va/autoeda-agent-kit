@@ -103,12 +103,19 @@ var READ_ONLY_ANNOTATIONS = (title) => ({
   idempotentHint: true,
   openWorldHint: false
 });
+var COMPUTE_ANNOTATIONS = (title, options = {}) => ({
+  title,
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: options.idempotent ?? true,
+  openWorldHint: false
+});
 var WRITE_ANNOTATIONS = (title, options = {}) => ({
   title,
   readOnlyHint: false,
   destructiveHint: options.destructive ?? false,
   idempotentHint: options.idempotent ?? false,
-  openWorldHint: false
+  openWorldHint: options.openWorld ?? false
 });
 var AUTOEDA_ENGINE_METADATA = {
   reqRulesVersion: "req-rules-1.2.0",
@@ -116,7 +123,7 @@ var AUTOEDA_ENGINE_METADATA = {
   arcRulesVersion: "arc-rules-1.2.0",
   arcRuleRange: "ARC-001..ARC-016",
   pwrRulesVersion: "pwr-rules-1.1.0",
-  pwrRuleRange: "PWR-001..PWR-023",
+  pwrRuleRange: "PWR-001..PWR-024",
   pinRulesVersion: "pin-rules-2.3.0",
   pinRuleRange: "PIN-001..PIN-026",
   compRuleRange: "COMP-001..COMP-007, COMP-PKG-MISMATCH, COMP-RATINGS, COMP-PROVENANCE",
@@ -130,124 +137,60 @@ var AUTOEDA_ENGINE_METADATA = {
   xmodRuleRange: "XMOD-001..XMOD-016, XMOD-PIN-BOM"
 };
 var MCP_TOOL_CATALOG = {
-  list_projects: {
-    title: "List Authorized Projects",
+  // --- Grupo A: Workspace e identidad ---
+  get_workspace_info: {
+    title: "Get Workspace and Project Info",
     domain: "workspace",
+    effect: "READ",
     permission: "authenticated",
-    description: "Lista los proyectos activos donde el agente tiene autorizaci\xF3n efectiva (solo lectura).",
-    annotations: READ_ONLY_ANNOTATIONS("List Authorized Projects")
-  },
-  get_project: {
-    title: "Get Project Details",
-    domain: "workspace",
-    permission: "read",
-    description: "Devuelve los metadatos generales de un proyecto autorizado (solo lectura).",
-    annotations: READ_ONLY_ANNOTATIONS("Get Project Details")
+    description: "Consulta en una sola llamada informaci\xF3n del servidor/motores, identidad y permisos del agente, proyectos autorizados y detalle de un proyecto concreto (si se indica projectId, requiere read).",
+    annotations: READ_ONLY_ANNOTATIONS("Get Workspace and Project Info")
   },
   report_presence: {
     title: "Report Agent Presence",
     domain: "workspace",
+    effect: "WRITE",
     permission: "authenticated",
-    description: "Registra actividad autenticada reciente del agente (no depende de conexi\xF3n HTTP persistente).",
+    description: "Registra actividad reciente del agente respetando la ventana condicional de 120 segundos sin escribir en cada llamada.",
     annotations: WRITE_ANNOTATIONS("Report Agent Presence", { idempotent: true })
   },
-  agent_permissions: {
-    title: "Get Agent Permissions",
-    domain: "workspace",
-    permission: "authenticated",
-    description: "Consulta la identidad del agente y sus permisos efectivos por proyecto (read, propose o edit).",
-    annotations: READ_ONLY_ANNOTATIONS("Get Agent Permissions")
-  },
-  get_server_info: {
-    title: "Get Server and Engine Info",
-    domain: "workspace",
-    permission: "authenticated",
-    description: "Devuelve versi\xF3n del servidor, versi\xF3n del protocolo MCP, versiones y rangos de reglas de todos los motores deterministas, cat\xE1logo de herramientas y versiones de Agent Kit / Skills.",
-    annotations: READ_ONLY_ANNOTATIONS("Get Server and Engine Info")
-  },
-  list_entities: {
-    title: "List Project Entities",
+  // --- Grupo B: Entidades, relaciones y comentarios ---
+  get_entities: {
+    title: "Get Project Entities",
     domain: "entities",
+    effect: "READ",
     permission: "read",
-    description: "Lista elementos del proyecto filtrables por tipo, kind, texto o atributos de requisito, con paginaci\xF3n (limit/offset) y resumen compacto por defecto (compact: true).",
-    annotations: READ_ONLY_ANNOTATIONS("List Project Entities")
-  },
-  get_entity: {
-    title: "Get Entity Details",
-    domain: "entities",
-    permission: "read",
-    description: "Devuelve un elemento concreto del proyecto con su contenido completo y versi\xF3n.",
-    annotations: READ_ONLY_ANNOTATIONS("Get Entity Details")
+    description: "Consulta una entidad (entityId), varias por lote (entityIds, m\xE1x. 50) o lista filtrada/paginada del proyecto (compact: true por defecto en listados).",
+    annotations: READ_ONLY_ANNOTATIONS("Get Project Entities")
   },
   list_versions: {
     title: "List Entity Versions",
     domain: "entities",
+    effect: "READ",
     permission: "read",
     description: "Lista el historial paginado de versiones de un elemento del proyecto.",
     annotations: READ_ONLY_ANNOTATIONS("List Entity Versions")
   },
-  create_entity: {
-    title: "Create Entity",
+  mutate_project: {
+    title: "Mutate Project Atomically",
     domain: "entities",
+    effect: "WRITE",
     permission: "edit",
-    description: "Crea directamente un elemento de ingenier\xEDa validado contra su schema (requiere permiso edit; si solo tienes propose, usa create_proposal).",
-    annotations: WRITE_ANNOTATIONS("Create Entity")
-  },
-  update_entity: {
-    title: "Replace Entity",
-    domain: "entities",
-    permission: "edit",
-    description: "Reemplaza un elemento completo con control de concurrencia optimista (expectedVersion). Prefiere patch_entity o batch_update_* para ediciones parciales.",
-    annotations: WRITE_ANNOTATIONS("Replace Entity")
-  },
-  patch_entity: {
-    title: "Patch Entity",
-    domain: "entities",
-    permission: "edit",
-    description: "Fusiona parcialmente dataPatch sobre la entidad existente y valida el resultado completo conservando campos previos (requiere edit y expectedVersion).",
-    annotations: WRITE_ANNOTATIONS("Patch Entity")
-  },
-  batch_update_components: {
-    title: "Batch Update Components",
-    domain: "entities",
-    permission: "edit",
-    description: "Actualiza en lote hasta 25 componentes por entityId, mpn o ref \xFAnica aplicando merge parcial seguro (requiere permiso edit).",
-    annotations: WRITE_ANNOTATIONS("Batch Update Components")
-  },
-  batch_update_requirements: {
-    title: "Batch Update Requirements",
-    domain: "entities",
-    permission: "edit",
-    description: "Actualiza en lote hasta 25 requisitos por entityId o code (REQ-NNN) aplicando merge parcial seguro (requiere permiso edit).",
-    annotations: WRITE_ANNOTATIONS("Batch Update Requirements")
+    description: "Ejecuta un lote at\xF3mico e idempotente de hasta 10 operaciones (create con tempId/$tempId, patch, replace, create_relation, delete_relation) con control optimista, dryRun y recibo de revisiones/m\xF3dulos invalidados (requiere edit; con propose usa create_proposal).",
+    annotations: WRITE_ANNOTATIONS("Mutate Project Atomically", { idempotent: true })
   },
   list_relations: {
     title: "List Traceability Relations",
     domain: "entities",
+    effect: "READ",
     permission: "read",
-    description: "Lista de forma paginada las relaciones de trazabilidad del proyecto o entidad con resumen de extremos y flag suspect (filtrable por relationType y onlySuspect).",
+    description: "Lista de forma paginada las relaciones de trazabilidad del proyecto o entidad con extremos y flag suspect (filtrable por relationType y onlySuspect).",
     annotations: READ_ONLY_ANNOTATIONS("List Traceability Relations")
-  },
-  create_relation: {
-    title: "Create Traceability Relation",
-    domain: "entities",
-    permission: "edit",
-    description: "Crea una relaci\xF3n tipada entre dos elementos del mismo proyecto (requiere edit).",
-    annotations: WRITE_ANNOTATIONS("Create Traceability Relation")
-  },
-  delete_relation: {
-    title: "Delete Traceability Relation",
-    domain: "entities",
-    permission: "edit",
-    description: "Elimina una relaci\xF3n de trazabilidad existente del proyecto (requiere edit).",
-    annotations: WRITE_ANNOTATIONS("Delete Traceability Relation", {
-      destructive: true,
-      idempotent: true
-    })
   },
   list_comments: {
     title: "List Entity Comments",
     domain: "entities",
+    effect: "READ",
     permission: "read",
     description: "Lista de forma paginada los comentarios activos de revisi\xF3n sobre un elemento.",
     annotations: READ_ONLY_ANNOTATIONS("List Entity Comments")
@@ -255,382 +198,320 @@ var MCP_TOOL_CATALOG = {
   add_comment: {
     title: "Add Technical Comment",
     domain: "entities",
+    effect: "WRITE",
     permission: "propose",
     description: "Publica un comentario t\xE9cnico auditado sobre un elemento del proyecto (requiere propose o edit).",
     annotations: WRITE_ANNOTATIONS("Add Technical Comment")
   },
+  // --- Grupo C: Propuestas y tareas ---
+  get_proposals: {
+    title: "Get Change Proposals",
+    domain: "proposals",
+    effect: "READ",
+    permission: "read",
+    description: "Consulta el detalle de una propuesta (proposalId) o lista paginada de propuestas del proyecto filtrable por estado.",
+    annotations: READ_ONLY_ANNOTATIONS("Get Change Proposals")
+  },
+  create_proposal: {
+    title: "Create Change Proposal",
+    domain: "proposals",
+    effect: "WRITE",
+    permission: "propose",
+    description: "Env\xEDa una propuesta de cambios (create con tempId/$tempId, update con data/dataPatch, delete, create_relation, delete_relation) con soporte dryRun para revisi\xF3n y aprobaci\xF3n humana.",
+    annotations: WRITE_ANNOTATIONS("Create Change Proposal")
+  },
+  get_tasks: {
+    title: "Get Project Tasks",
+    domain: "tasks",
+    effect: "READ",
+    permission: "read",
+    description: "Consulta el detalle e historial de una tarea (taskId) o lista paginada de tareas filtrable por status y onlyMine.",
+    annotations: READ_ONLY_ANNOTATIONS("Get Project Tasks")
+  },
+  manage_task: {
+    title: "Manage Project Task",
+    domain: "tasks",
+    effect: "WRITE",
+    permission: "propose",
+    description: "Sugiere una tarea nueva pendiente de aprobaci\xF3n/asignaci\xF3n humana (action: suggest) o actualiza el estado de una tarea ya asignada al agente (action: update_status). Nunca autoasigna tareas.",
+    annotations: WRITE_ANNOTATIONS("Manage Project Task")
+  },
+  // --- Grupo D: Requisitos y gobernanza ---
+  get_requirements_context: {
+    title: "Get Requirements and Governance Context",
+    domain: "fsd",
+    effect: "READ",
+    permission: "read",
+    description: "Lee por secciones seleccionables registros autoritativos (reviews, validations, verifications, domain_requirements, external_links) y snapshots derivados (fsd, traceability). Nunca ejecuta c\xE1lculos en READ.",
+    annotations: READ_ONLY_ANNOTATIONS("Get Requirements and Governance Context")
+  },
+  record_semantic_review: {
+    title: "Record Agent Semantic Review",
+    domain: "fsd",
+    effect: "WRITE",
+    permission: "propose",
+    description: "Registra una revisi\xF3n sem\xE1ntica de agente (draft_observation o needs_human_revision) seg\xFAn ISO/IEC/IEEE 29148; nunca autoaprueba.",
+    annotations: WRITE_ANNOTATIONS("Record Agent Semantic Review")
+  },
+  manage_external_requirement_links: {
+    title: "Manage External Requirement Links",
+    domain: "fsd",
+    effect: "WRITE",
+    permission: "edit",
+    description: "Registra/actualiza (action: upsert) o elimina (action: delete) un v\xEDnculo entre requisito y artefacto externo CAD/Firmware (requiere edit).",
+    annotations: WRITE_ANNOTATIONS("Manage External Requirement Links", { destructive: true })
+  },
+  check_fsd_readiness: {
+    title: "Check FSD Quality & Readiness",
+    domain: "fsd",
+    effect: "COMPUTE",
+    permission: "read",
+    description: `Ejecuta controles deterministas ${AUTOEDA_ENGINE_METADATA.reqRuleRange} y materializa readiness FSD, revisiones sem\xE1nticas, validaciones y cobertura (compact: true por defecto).`,
+    annotations: COMPUTE_ANNOTATIONS("Check FSD Quality & Readiness")
+  },
+  // --- Grupo E: Contextos READ y aprovisionamiento ---
   get_architecture_overview: {
     title: "Get Architecture Overview",
     domain: "architecture",
+    effect: "READ",
     permission: "read",
-    description: `Devuelve el modelo determinista de arquitectura del proyecto (bloques, conexiones, buses, tabla ICD, cobertura y hallazgos ${AUTOEDA_ENGINE_METADATA.arcRuleRange}), con modo summary por defecto o full bajo demanda.`,
+    description: `Lee el snapshot materializado de arquitectura (bloques, conexiones, buses, ICD y hallazgos ${AUTOEDA_ENGINE_METADATA.arcRuleRange}) sin recalcular; devuelve MISSING o STALE si no est\xE1 vigente.`,
     annotations: READ_ONLY_ANNOTATIONS("Get Architecture Overview")
-  },
-  get_bom: {
-    title: "Get Consolidated BOM",
-    domain: "bom",
-    permission: "read",
-    description: `Calcula en vivo el BOM consolidado de componentes seleccionados, stock, MOQ, costes por modalidad (economic/standard) y hallazgos ${AUTOEDA_ENGINE_METADATA.bomRuleRange} (admite detail summary/full, onlyIssues y paginaci\xF3n).`,
-    annotations: READ_ONLY_ANNOTATIONS("Get Consolidated BOM")
-  },
-  search_supplier_parts: {
-    title: "Search Supplier Parts (LCSC/JLCPCB)",
-    domain: "bom",
-    permission: "authenticated",
-    description: "Consulta en vivo LCSC/JLCPCB v\xEDa el conector oficial de proveedores de AutoEDA; devuelve stock real, MOQ, priceBreaks, libraryType (Basic/Extended/Preferred), encapsulado, datasheetUrl, queryId y checkedAt.",
-    annotations: {
-      ...READ_ONLY_ANNOTATIONS("Search Supplier Parts (LCSC/JLCPCB)"),
-      openWorldHint: true
-    }
-  },
-  get_supplier_part: {
-    title: "Get Supplier Part Detail (LCSC)",
-    domain: "bom",
-    permission: "authenticated",
-    description: "Obtiene el detalle en vivo de un c\xF3digo LCSC (Cxxxxx) combinando metadatos JLCPCB SMT (libraryType Basic/Extended/Preferred y tramos MOQ) con ficha LCSC (stock, par\xE1metros y datasheetUrl), queryId y checkedAt.",
-    annotations: {
-      ...READ_ONLY_ANNOTATIONS("Get Supplier Part Detail (LCSC)"),
-      openWorldHint: true
-    }
   },
   get_power_budget: {
     title: "Get Power Budget",
     domain: "power",
+    effect: "READ",
     permission: "read",
-    description: `Calcula en vivo el \xE1rbol de alimentaci\xF3n, consumos por modo, autonom\xEDa, verificaciones t\xE9rmicas/el\xE9ctricas y hallazgos ${AUTOEDA_ENGINE_METADATA.pwrRuleRange} (admite detail summary/full y onlyFindings).`,
+    description: `Lee el snapshot materializado de alimentaci\xF3n, consumos, autonom\xEDa, t\xE9rmica y hallazgos ${AUTOEDA_ENGINE_METADATA.pwrRuleRange} sin recalcular.`,
     annotations: READ_ONLY_ANNOTATIONS("Get Power Budget")
+  },
+  get_bom: {
+    title: "Get Consolidated BOM",
+    domain: "bom",
+    effect: "READ",
+    permission: "read",
+    description: `Lee el snapshot materializado del BOM consolidado, costes y hallazgos ${AUTOEDA_ENGINE_METADATA.bomRuleRange} para boards/mode sin recalcular ni consultar proveedores.`,
+    annotations: READ_ONLY_ANNOTATIONS("Get Consolidated BOM")
+  },
+  get_cad_context: {
+    title: "Get CAD Workspace Context",
+    domain: "cad",
+    effect: "READ",
+    permission: "read",
+    description: `Lee el snapshot materializado del espacio de trabajo CAD (integraciones, s\xEDmbolos, redes, PCB, ERC/DRC externos y checks ${AUTOEDA_ENGINE_METADATA.cadRuleRange}) sin recalcular.`,
+    annotations: READ_ONLY_ANNOTATIONS("Get CAD Workspace Context")
+  },
+  get_firmware_context: {
+    title: "Get Firmware Workspace Context",
+    domain: "firmware",
+    effect: "READ",
+    permission: "read",
+    description: `Lee el snapshot materializado de Firmware (ESP-IDF, componentes SW, drivers, RTOS, FSM, pruebas, builds y checks ${AUTOEDA_ENGINE_METADATA.fwRuleRange}) sin recalcular.`,
+    annotations: READ_ONLY_ANNOTATIONS("Get Firmware Workspace Context")
+  },
+  refresh_supplier_parts: {
+    title: "Refresh Supplier Parts (LCSC/JLCPCB)",
+    domain: "bom",
+    effect: "WRITE",
+    permission: "authenticated",
+    description: "Ejecuta expl\xEDcitamente hasta 5 consultas/b\xFAsquedas LCSC/JLCPCB, devuelve stock, MOQ, precios, Basic/Extended y AccessStatus, y persiste las observaciones comerciales con expiraci\xF3n.",
+    annotations: WRITE_ANNOTATIONS("Refresh Supplier Parts (LCSC/JLCPCB)", { openWorld: true })
+  },
+  get_supplier_snapshot: {
+    title: "Get Persisted Supplier Observations",
+    domain: "bom",
+    effect: "READ",
+    permission: "authenticated",
+    description: "Lee exclusivamente observaciones comerciales persistidas en D1 (componentes del proyecto o consultas previas por lcscCode/observationKey) indicando expiraci\xF3n sin consultar proveedores externos.",
+    annotations: READ_ONLY_ANNOTATIONS("Get Persisted Supplier Observations")
+  },
+  // --- Grupo F: Cómputo de contextos, validación, evidencia y documentación ---
+  compute_context: {
+    title: "Compute Module Context Snapshot",
+    domain: "validation",
+    effect: "COMPUTE",
+    permission: "read",
+    description: "Materializa expl\xEDcitamente el snapshot can\xF3nico de un m\xF3dulo (architecture, power, bom, pinout, cad, firmware o requirements) mediante executeCompute cuando est\xE9 MISSING, STALE o con force: true.",
+    annotations: COMPUTE_ANNOTATIONS("Compute Module Context Snapshot")
   },
   validate_project: {
     title: "Validate Project Engineering",
     domain: "validation",
+    effect: "COMPUTE",
     permission: "read",
-    description: "Ejecuta validaci\xF3n determinista por m\xF3dulo o integral. summary pagina hallazgos y conserva contadores completos; missingDataRequests, suspectRelations y stalePins requieren includeMissingData/includeSuspectRelations/includeStalePins y tienen l\xEDmites/offsets independientes. Un m\xF3dulo seleccionado no ejecuta motores ajenos.",
-    annotations: READ_ONLY_ANNOTATIONS("Validate Project Engineering")
+    description: "Ejecuta expl\xEDcitamente validaci\xF3n determinista global, por m\xF3dulo o cross_module (vistas validation, cross_module, analysis, derived o combined) y materializa el snapshot.",
+    annotations: COMPUTE_ANNOTATIONS("Validate Project Engineering")
   },
-  list_missing_data: {
-    title: "List Missing Technical Data",
+  get_validation_report: {
+    title: "Get Validation Report & Missing Data",
     domain: "validation",
+    effect: "READ",
     permission: "read",
-    description: "Lista las solicitudes estructuradas de datos t\xE9cnicos faltantes (MissingDataRequest) necesarias para completar la validaci\xF3n determinista, filtrables por m\xF3dulo, prioridad o entidad.",
-    annotations: READ_ONLY_ANNOTATIONS("List Missing Technical Data")
+    description: "Lee informes de validaci\xF3n materializados y solicitudes MissingDataRequest paginadas/filtrables (por m\xF3dulo, severidad, prioridad o entityId) sin ejecutar evaluadores.",
+    annotations: READ_ONLY_ANNOTATIONS("Get Validation Report & Missing Data")
   },
   sync_missing_data_tasks: {
     title: "Sync Missing Data Research Tasks",
     domain: "validation",
+    effect: "WRITE",
     permission: "propose",
-    description: "Sincroniza tareas de datos faltantes con gobernanza y sin abrir investigaci\xF3n para piezas descartadas/obsoletas. Devuelve contadores; includeRequests habilita una p\xE1gina opcional limit/offset de solicitudes.",
+    description: "Reconcilia tareas de investigaci\xF3n desde un snapshot de validaci\xF3n FRESH y de cobertura completa usando reconcileTasks, preservando \xE1mbito, tareas manuales y asignaciones.",
     annotations: WRITE_ANNOTATIONS("Sync Missing Data Research Tasks", { idempotent: true })
   },
   submit_technical_evidence: {
     title: "Submit Technical Evidence",
     domain: "validation",
+    effect: "WRITE",
     permission: "propose",
-    description: "Aporta datos t\xE9cnicos faltantes con procedencia verificable sobre component, pin_profile o power (lista blanca estricta de par\xE1metros t\xE9cnicos; aplica directo con edit o crea propuesta con propose, y revalida autom\xE1ticamente).",
+    description: "Aporta evidencia verificable en lista blanca sobre component, pin_profile o power (crea propuesta con propose o aplica directo con edit y applyDirectly: true; sin revalidaci\xF3n global impl\xEDcita).",
     annotations: WRITE_ANNOTATIONS("Submit Technical Evidence")
   },
-  get_entity_cascade_impact: {
-    title: "Get Entity Cascade Impact",
+  analyze_impact: {
+    title: "Analyze Engineering Impact",
     domain: "validation",
+    effect: "COMPUTE",
     permission: "read",
-    description: "Calcula impacto dirigido por entidad y pin. compact:true agrupa motivos stale y pagina relaciones/pines; findingsLimit controla la muestra conservando contadores por m\xF3dulo. evaluatedModules distingue alcance de evaluaci\xF3n y m\xF3dulos con hallazgos.",
-    annotations: READ_ONLY_ANNOTATIONS("Get Entity Cascade Impact")
+    description: "Calcula expl\xEDcitamente impacto en cascada por entidad (kind: cascade) o delta de reemplazo de componente (kind: replacement) usando materializaci\xF3n determinista.",
+    annotations: COMPUTE_ANNOTATIONS("Analyze Engineering Impact")
   },
-  render_design_package: {
-    title: "Render Design Package",
+  render_document: {
+    title: "Render Engineering Document",
     domain: "documentation",
+    effect: "COMPUTE",
     permission: "read",
-    description: "Renderiza markdown/html/json desde estado vivo o snapshot inmutable. Las secciones seleccionan datos y motores antes de evaluar. overview vivo es metadata con validaci\xF3n no evaluada; validation solicita evaluaci\xF3n global. maxXmodFindings acota muestras y conserva totales agrupados.",
-    annotations: READ_ONLY_ANNOTATIONS("Render Design Package")
+    description: "Renderiza FSD/SyRS/StRS (kind: fsd) o Design Package (kind: design_package) en markdown, html, json o sheets desde borrador, baseline o snapshot inmutable.",
+    annotations: COMPUTE_ANNOTATIONS("Render Engineering Document")
   },
+  // --- Grupo G: Pinout y perfiles ---
   get_pinout_context: {
-    title: "Get Pinout Context",
+    title: "Get Pinout Context & Revisions",
     domain: "pinout",
+    effect: "READ",
     permission: "read",
-    description: "Devuelve contexto Pinout paginado por instancia; summary omite tablas de pines y findings por defecto. includeFindings y findingsLimitPerInstance controlan evidencia, sin cambiar contadores ni cobertura. Una instancia inexistente o ajena devuelve NOT_FOUND.",
-    annotations: READ_ONLY_ANNOTATIONS("Get Pinout Context")
+    description: "Lee el snapshot materializado de Pinout paginado por instancia y/o la lista autoritativa de revisiones humanas inmutables (includeRevisions) sin ejecutar solver ni evaluador.",
+    annotations: READ_ONLY_ANNOTATIONS("Get Pinout Context & Revisions")
   },
-  evaluate_pin_matrix: {
-    title: "Evaluate Pin Matrix",
+  compute_pinout: {
+    title: "Compute Pinout Matrix, Solver or Diff",
     domain: "pinout",
+    effect: "COMPUTE",
     permission: "read",
-    description: "Eval\xFAa PIN-001..PIN-026 e invalidaci\xF3n selectiva de una instancia. detail:summary es el predeterminado; filas, findings y tracking interno requieren sus opciones expl\xEDcitas y p\xE1ginas independientes.",
-    annotations: READ_ONLY_ANNOTATIONS("Evaluate Pin Matrix")
-  },
-  propose_pin_assignments: {
-    title: "Propose Pin Assignments",
-    domain: "pinout",
-    permission: "read",
-    description: "Propone candidatos deterministas respetando direcci\xF3n, protocolo y recursos. Devuelve solver.statesVisited/stateLimit/termination, evidencia compartida y alternativas acotadas. Un presupuesto agotado no demuestra inviabilidad.",
-    annotations: READ_ONLY_ANNOTATIONS("Propose Pin Assignments")
-  },
-  list_pin_matrix_revisions: {
-    title: "List Pin Matrix Revisions",
-    domain: "pinout",
-    permission: "read",
-    description: "Lista revisiones humanas inmutables con limit/offset y metadatos por defecto. includeSnapshots habilita snapshots y evidencia completa. fromRevisionId/toRevisionId solicitan el diff determinista sin duplicar revisiones.",
-    annotations: READ_ONLY_ANNOTATIONS("List Pin Matrix Revisions")
-  },
-  export_cad_pinout: {
-    title: "Export CAD Pinout",
-    domain: "pinout",
-    permission: "read|propose",
-    description: "Exporta Pinout con outputMode summary (defecto), exchange, artifact o both. includeExtensionScript:false y recordSyncState:false por defecto. Requiere revisi\xF3n aprobada salvo allowDraft; un componente descartado/retirado/obsolete/EOL no se exporta. Registrar sincronizaci\xF3n requiere propose.",
-    annotations: READ_ONLY_ANNOTATIONS("Export CAD Pinout")
-  },
-  get_cad_sync_status: {
-    title: "Get CAD Sync Status",
-    domain: "pinout",
-    permission: "read",
-    description: "Consulta el estado de sincronizaci\xF3n bidireccional 3-v\xEDas (KiCad / EasyEDA) de una instancia f\xEDsica.",
-    annotations: READ_ONLY_ANNOTATIONS("Get CAD Sync Status")
-  },
-  import_cad_pinout_diff: {
-    title: "Import CAD Pinout Diff",
-    domain: "pinout",
-    permission: "propose",
-    description: "Importa un netlist KiCad/EasyEDA/AutoedaCadExchangeV1, ejecuta diff 3-v\xEDas + auditor\xEDa de pasivos CAD-PASSIVE-001..004 + revalidaci\xF3n y crea una propuesta pendiente si hay cambios.",
-    annotations: WRITE_ANNOTATIONS("Import CAD Pinout Diff")
-  },
-  import_vendor_pin_profile: {
-    title: "Import Vendor Pin Profile",
-    domain: "pinout",
-    permission: "read|propose",
-    description: "Convierte un archivo STM32CubeMX XML o Zephyr *-pinctrl.dtsi en un perfil t\xE9cnico pin_profile (vista previa con read o propuesta humana con createProposal: true).",
-    annotations: WRITE_ANNOTATIONS("Import Vendor Pin Profile")
+    description: `Ejecuta evaluaci\xF3n determinista ${AUTOEDA_ENGINE_METADATA.pinRuleRange} (evaluate), solver de candidatos sin confirmar asignaciones (propose) o diff entre revisiones (compare_revisions).`,
+    annotations: COMPUTE_ANNOTATIONS("Compute Pinout Matrix, Solver or Diff")
   },
   list_pin_profile_library: {
     title: "List Pin Profile Library",
     domain: "pinout",
+    effect: "READ",
     permission: "authenticated",
-    description: "Lista la uni\xF3n deduplicada de perfiles p\xFAblicos, referencias incorporadas y proyectos autorizados. compact:true omite tablas; limit/offset/total/hasMore permiten recorrer todo. SHA-256 real por perfil; las referencias incorporadas requieren verificaci\xF3n humana de pins/pads.",
+    description: "Lista la uni\xF3n deduplicada y paginada de perfiles p\xFAblicos, referencias incorporadas y perfiles de proyectos autorizados (compact: true por defecto, SHA-256 real).",
     annotations: READ_ONLY_ANNOTATIONS("List Pin Profile Library")
   },
-  preview_component_replacement_impact: {
-    title: "Preview Component Replacement Impact",
+  parse_vendor_pin_profile: {
+    title: "Parse Vendor Pin Profile",
     domain: "pinout",
+    effect: "COMPUTE",
     permission: "read",
-    description: "Simula el delta de reemplazo conservando contexto f\xEDsico y errores previos. compact:true pagina instancias y omite pinImpacts/afterFindings salvo includePins/includeFindings. Conserva compatibilidad, contadores y systemImpact; autorreemplazo tiene delta cero.",
-    annotations: READ_ONLY_ANNOTATIONS("Preview Component Replacement Impact")
+    description: "Analiza determin\xEDsticamente un archivo STM32CubeMX XML o Zephyr *-pinctrl.dtsi como pin_profile en vista previa sin escribir en BD ni crear propuestas.",
+    annotations: COMPUTE_ANNOTATIONS("Parse Vendor Pin Profile")
   },
-  get_cad_context: {
-    title: "Get CAD Workspace Context",
-    domain: "cad",
-    permission: "read",
-    description: `Devuelve el espacio de trabajo CAD del proyecto (integraciones KiCad/EasyEDA, hojas esquem\xE1ticas, s\xEDmbolos, redes, PCB, hallazgos ERC/DRC externos y checks deterministas ${AUTOEDA_ENGINE_METADATA.cadRuleRange}).`,
-    annotations: READ_ONLY_ANNOTATIONS("Get CAD Workspace Context")
-  },
-  export_project_cad: {
-    title: "Export Project CAD Artifact",
-    domain: "cad",
-    permission: "read|propose",
-    description: "Exporta el modelo CAD can\xF3nico o su artefacto con outputMode summary (defecto), exchange, artifact o both. No genera artefactos ni extensionScript si no se solicitan. includeUnassignedSignals controla tambi\xE9n las redes renderizadas y su hash.",
-    annotations: READ_ONLY_ANNOTATIONS("Export Project CAD Artifact")
-  },
-  import_project_cad_diff: {
-    title: "Import Project CAD Diff",
-    domain: "cad",
+  import_vendor_pin_profile: {
+    title: "Import Vendor Pin Profile Proposal",
+    domain: "pinout",
+    effect: "WRITE",
     permission: "propose",
-    description: "Compara determin\xEDsticamente un netlist KiCad/EasyEDA/AutoEDA frente a Pinout/Components y, opcionalmente, crea una propuesta humana con los artefactos CAD nuevos o discrepantes.",
-    annotations: WRITE_ANNOTATIONS("Import Project CAD Diff")
+    description: "Analiza un archivo STM32CubeMX XML o Zephyr *-pinctrl.dtsi y crea expl\xEDcitamente una propuesta humana pendiente para incorporar el pin_profile.",
+    annotations: WRITE_ANNOTATIONS("Import Vendor Pin Profile Proposal")
+  },
+  // --- Grupo H: CAD y Firmware ---
+  export_cad: {
+    title: "Export CAD Exchange or Artifact",
+    domain: "cad",
+    effect: "COMPUTE",
+    permission: "read",
+    description: "Genera determin\xEDsticamente exchange/artefactos CAD para KiCad o EasyEDA por instancia (scope: pinout) o proyecto (scope: project) sin crear registros de sincronizaci\xF3n.",
+    annotations: COMPUTE_ANNOTATIONS("Export CAD Exchange or Artifact")
+  },
+  record_cad_sync: {
+    title: "Record CAD Synchronization State",
+    domain: "cad",
+    effect: "WRITE",
+    permission: "propose",
+    description: "Registra expl\xEDcitamente en BD el estado o log de sincronizaci\xF3n CAD (scope: pinout o project) con su hash can\xF3nico y auditor\xEDa.",
+    annotations: WRITE_ANNOTATIONS("Record CAD Synchronization State")
+  },
+  preview_cad_diff: {
+    title: "Preview CAD Import Diff",
+    domain: "cad",
+    effect: "COMPUTE",
+    permission: "read",
+    description: "Compara determin\xEDsticamente un netlist KiCad/EasyEDA/AutoEDA frente a Pinout o proyecto (scope: pinout o project) sin crear propuestas, sync logs, diff sets ni tareas.",
+    annotations: COMPUTE_ANNOTATIONS("Preview CAD Import Diff")
+  },
+  import_cad_diff: {
+    title: "Import CAD Diff & Sync Governance",
+    domain: "cad",
+    effect: "WRITE",
+    permission: "propose",
+    description: "Importa un netlist KiCad/EasyEDA/AutoEDA (scope: pinout o project), registra sync log/diff set auditable y crea una propuesta humana pendiente si hay cambios.",
+    annotations: WRITE_ANNOTATIONS("Import CAD Diff & Sync Governance")
+  },
+  get_sync_status: {
+    title: "Get CAD & Firmware Sync Status",
+    domain: "cad",
+    effect: "READ",
+    permission: "read",
+    description: "Consulta estados persistidos de sincronizaci\xF3n CAD por instancia, lista de sync_diff_sets o detalle de un lote (diffId) sin recalcular ni aprobar diffs.",
+    annotations: READ_ONLY_ANNOTATIONS("Get CAD & Firmware Sync Status")
+  },
+  notify_revalidation: {
+    title: "Notify External Revalidation Needed",
+    domain: "cad",
+    effect: "WRITE",
+    permission: "propose",
+    description: "Registra expl\xEDcitamente necesidad de revalidaci\xF3n para CAD (domain: cad), Firmware (domain: firmware) o artefactos vinculados a requisitos (domain: requirement_artifact) sin ejecutar validaci\xF3n global.",
+    annotations: WRITE_ANNOTATIONS("Notify External Revalidation Needed")
   },
   import_cad_validation_report: {
     title: "Import CAD ERC/DRC Validation Report",
     domain: "cad",
+    effect: "WRITE",
     permission: "propose",
-    description: "Importa hallazgos externos de ERC o DRC desde KiCad o EasyEDA como external_validation_findings auditables sin ejecutar validaciones inventadas ni aprobar exenciones waived.",
+    description: "Importa hallazgos externos de ERC o DRC desde KiCad o EasyEDA como external_validation_findings auditables sin aprobar exenciones waived.",
     annotations: WRITE_ANNOTATIONS("Import CAD ERC/DRC Validation Report")
   },
-  request_cad_revalidation: {
-    title: "Request CAD Revalidation",
-    domain: "cad",
-    permission: "propose",
-    description: "Marca una integraci\xF3n o artefacto CAD para revalidaci\xF3n humana/herramienta externa cuando han cambiado requisitos, Pinout o BOM.",
-    annotations: WRITE_ANNOTATIONS("Request CAD Revalidation")
-  },
-  list_sync_diffs: {
-    title: "List External Sync Diff Sets",
-    domain: "cad",
-    permission: "read",
-    description: "Lista los lotes de diferencias CAD/Firmware detectados frente al baseline de AutoEDA y su estado de decisi\xF3n humana (solo lectura; los agentes no aprueban diffs).",
-    annotations: READ_ONLY_ANNOTATIONS("List External Sync Diff Sets")
-  },
-  get_sync_diff_detail: {
-    title: "Get Sync Diff Set Detail",
-    domain: "cad",
-    permission: "read",
-    description: "Devuelve los elementos individuales, UIDs e impacto t\xE9cnico de un lote de diferencias de sincronizaci\xF3n.",
-    annotations: READ_ONLY_ANNOTATIONS("Get Sync Diff Set Detail")
-  },
-  get_firmware_context: {
-    title: "Get Firmware Workspace Context",
-    domain: "firmware",
-    permission: "read",
-    description: `Devuelve el espacio de trabajo de Firmware del proyecto (integraciones ESP-IDF, componentes SW, drivers vinculados a Pinout, interfaces, tareas/ISR, FSM, pruebas fw_test_case, build runs y checks ${AUTOEDA_ENGINE_METADATA.fwRuleRange}).`,
-    annotations: READ_ONLY_ANNOTATIONS("Get Firmware Workspace Context")
-  },
   export_firmware_contract: {
-    title: "Export Firmware Hardware Contract",
+    title: "Export Firmware Hardware Contract (v2)",
     domain: "firmware",
+    effect: "COMPUTE",
     permission: "read",
-    description: "Exporta contrato HW-FW estructurado con scope:mcu_active, includeArtifacts:false e includeJsonText:false por defecto. Baseline global independiente del filtro/fecha. Generar artefactos con varios MCUs requiere targetInstanceId; no genera GPIO a partir del nombre de una se\xF1al.",
-    annotations: READ_ONLY_ANNOTATIONS("Export Firmware Hardware Contract")
+    description: "Calcula y exporta el contrato HW-FW v2 (scope: mcu_active o all, artefactos opcionales con evaluaci\xF3n y revisi\xF3n vigentes). Sin fallback a v1.",
+    annotations: COMPUTE_ANNOTATIONS("Export Firmware Hardware Contract (v2)")
+  },
+  parse_espidf_artifact: {
+    title: "Parse ESP-IDF Artifact",
+    domain: "firmware",
+    effect: "COMPUTE",
+    permission: "read",
+    description: "Analiza determin\xEDsticamente CMakeLists.txt, idf_component.yml o sdkconfig en modo vista previa sin escribir en BD ni crear propuestas.",
+    annotations: COMPUTE_ANNOTATIONS("Parse ESP-IDF Artifact")
   },
   import_espidf_artifact: {
-    title: "Import ESP-IDF Artifact",
+    title: "Import ESP-IDF Artifact Proposal",
     domain: "firmware",
-    permission: "read|propose",
-    description: "Analiza determin\xEDsticamente un archivo ESP-IDF (CMakeLists.txt, idf_component.yml o sdkconfig) en modo vista previa o generando una propuesta pendiente si createProposal: true.",
-    annotations: WRITE_ANNOTATIONS("Import ESP-IDF Artifact")
+    effect: "WRITE",
+    permission: "propose",
+    description: "Analiza un archivo ESP-IDF (CMakeLists.txt, idf_component.yml o sdkconfig) y crea expl\xEDcitamente una propuesta humana pendiente.",
+    annotations: WRITE_ANNOTATIONS("Import ESP-IDF Artifact Proposal")
   },
   record_firmware_build_run: {
     title: "Record Firmware Build/Test Run",
     domain: "firmware",
+    effect: "WRITE",
     permission: "propose",
-    description: "Registra un resultado externo auditable de compilaci\xF3n/pruebas (idf.py build / pytest / ctest) como evidencia sin atribuirlo a AutoEDA ni autoaprobar fw_test_case.",
+    description: "Registra un resultado externo auditable de compilaci\xF3n/pruebas (idf.py build / pytest / ctest) como evidencia sin autoaprobar fw_test_case.",
     annotations: WRITE_ANNOTATIONS("Record Firmware Build/Test Run")
-  },
-  request_firmware_revalidation: {
-    title: "Request Firmware Revalidation",
-    domain: "firmware",
-    permission: "propose",
-    description: "Marca una integraci\xF3n de Firmware y sus requisitos vinculados para revalidaci\xF3n cuando han cambiado asignaciones de Pinout, modos de alimentaci\xF3n o arquitectura.",
-    annotations: WRITE_ANNOTATIONS("Request Firmware Revalidation")
-  },
-  get_fsd_context: {
-    title: "Get FSD Engineering Context",
-    domain: "fsd",
-    permission: "read",
-    description: "Recupera de forma acotada System Definition, conteos y slice paginado de requisitos, relaciones, dudas abiertas, \xFAltima baseline FSD aprobada y diff.",
-    annotations: READ_ONLY_ANNOTATIONS("Get FSD Engineering Context")
-  },
-  check_fsd_readiness: {
-    title: "Check FSD Quality & Readiness",
-    domain: "fsd",
-    permission: "read",
-    description: `Ejecuta los controles deterministas de calidad ${AUTOEDA_ENGINE_METADATA.reqRuleRange} y calcula el readiness de ingenier\xEDa, revisiones sem\xE1nticas, validaciones y cobertura (soporta compact: true por defecto y unlinkedLimit).`,
-    annotations: READ_ONLY_ANNOTATIONS("Check FSD Quality & Readiness")
-  },
-  render_fsd: {
-    title: "Render Functional Specification Document",
-    domain: "fsd",
-    permission: "read",
-    description: "Genera el FSD/SyRS/StRS por perfil documental en el formato solicitado (markdown por defecto, html, json, sheets o all) a partir del borrador actual o de una baseline aprobada.",
-    annotations: READ_ONLY_ANNOTATIONS("Render Functional Specification Document")
-  },
-  list_requirement_reviews: {
-    title: "List Semantic Requirement Reviews",
-    domain: "fsd",
-    permission: "read",
-    description: "Lista las revisiones sem\xE1nticas registradas sobre los requisitos del proyecto e indica si est\xE1n vigentes respecto a la versi\xF3n actual.",
-    annotations: READ_ONLY_ANNOTATIONS("List Semantic Requirement Reviews")
-  },
-  record_semantic_review: {
-    title: "Record Agent Semantic Review",
-    domain: "fsd",
-    permission: "propose",
-    description: "Registra una revisi\xF3n sem\xE1ntica de agente (draft_observation o needs_human_revision) evaluando caracter\xEDsticas ISO/IEC/IEEE 29148; nunca autoaprueba.",
-    annotations: WRITE_ANNOTATIONS("Record Agent Semantic Review")
-  },
-  list_stakeholder_validations: {
-    title: "List Stakeholder Validations",
-    domain: "fsd",
-    permission: "read",
-    description: "Lista los registros de validaci\xF3n con stakeholders (necesidades, criterios de aceptaci\xF3n y estado de decisi\xF3n humana).",
-    annotations: READ_ONLY_ANNOTATIONS("List Stakeholder Validations")
-  },
-  list_requirement_verifications: {
-    title: "List Requirement Verifications",
-    domain: "fsd",
-    permission: "read",
-    description: "Lista las evidencias y registros formales de verificaci\xF3n t\xE9cnica de requisitos (procedimiento, l\xEDmites, valor medido y resultado).",
-    annotations: READ_ONLY_ANNOTATIONS("List Requirement Verifications")
-  },
-  get_requirements_traceability: {
-    title: "Get Requirements Traceability & Coverage",
-    domain: "fsd",
-    permission: "read",
-    description: "Devuelve cobertura y enlaces externos con p\xE1ginas independientes limit/offset y totales exactos. Los contadores globales permanecen en coverage, sin duplicaci\xF3n en la ra\xEDz; compact controla auxiliares de cobertura.",
-    annotations: READ_ONLY_ANNOTATIONS("Get Requirements Traceability & Coverage")
-  },
-  get_cad_firmware_requirements_context: {
-    title: "Get CAD & Firmware Requirements Context",
-    domain: "fsd",
-    permission: "read",
-    description: "Devuelve requisitos activos de CAD/firmware paginados. compact:true normaliza enlaces anidados sin repetir campos del requisito padre; conserva referencias, versiones, estado y metadata opaca.",
-    annotations: READ_ONLY_ANNOTATIONS("Get CAD & Firmware Requirements Context")
-  },
-  link_external_requirement_artifact: {
-    title: "Link External CAD/Firmware Artifact",
-    domain: "fsd",
-    permission: "edit",
-    description: "Registra o actualiza un v\xEDnculo entre un requisito y un artefacto externo CAD o Firmware (esquem\xE1tico, PCB, archivo/s\xEDmbolo/prueba FW).",
-    annotations: WRITE_ANNOTATIONS("Link External CAD/Firmware Artifact")
-  },
-  delete_external_requirement_artifact: {
-    title: "Delete External Requirement Artifact",
-    domain: "fsd",
-    permission: "edit",
-    description: "Elimina un v\xEDnculo externo del proyecto autorizado y registra auditor\xEDa.",
-    annotations: WRITE_ANNOTATIONS("Delete External Requirement Artifact", {
-      destructive: true,
-      idempotent: true
-    })
-  },
-  notify_external_artifact_change: {
-    title: "Notify External CAD/Firmware Change",
-    domain: "fsd",
-    permission: "propose",
-    description: "Notifica un cambio en un artefacto externo CAD/Firmware y marca los requisitos afectados como pendientes de revalidaci\xF3n sin sobrescribir requisitos.",
-    annotations: WRITE_ANNOTATIONS("Notify External CAD/Firmware Change")
-  },
-  create_proposal: {
-    title: "Create Change Proposal",
-    domain: "proposals",
-    permission: "propose",
-    description: "Env\xEDa una propuesta de cambios (create con tempId/$tempId, update con dataPatch/data, delete, create_relation, delete_relation) para revisi\xF3n y aprobaci\xF3n humana.",
-    annotations: WRITE_ANNOTATIONS("Create Change Proposal")
-  },
-  list_proposals: {
-    title: "List Change Proposals",
-    domain: "proposals",
-    permission: "read",
-    description: "Lista de forma paginada las propuestas del proyecto (filtrables por estado pending, approved o rejected).",
-    annotations: READ_ONLY_ANNOTATIONS("List Change Proposals")
-  },
-  get_proposal: {
-    title: "Get Proposal Details",
-    domain: "proposals",
-    permission: "read",
-    description: "Devuelve el detalle completo de una propuesta con todos sus cambios.",
-    annotations: READ_ONLY_ANNOTATIONS("Get Proposal Details")
-  },
-  list_tasks: {
-    title: "List Project Tasks",
-    domain: "tasks",
-    permission: "read",
-    description: "Lista de forma paginada las tareas del proyecto (filtrables por status y onlyMine).",
-    annotations: READ_ONLY_ANNOTATIONS("List Project Tasks")
-  },
-  get_task: {
-    title: "Get Task Details",
-    domain: "tasks",
-    permission: "read",
-    description: "Devuelve el detalle de una tarea del proyecto y su historial de estados.",
-    annotations: READ_ONLY_ANNOTATIONS("Get Task Details")
-  },
-  suggest_task: {
-    title: "Suggest Task for Human Review",
-    domain: "tasks",
-    permission: "propose",
-    description: "Sugiere una nueva tarea pendiente de aprobaci\xF3n y asignaci\xF3n humana (el agente nunca se autoasigna tareas).",
-    annotations: WRITE_ANNOTATIONS("Suggest Task for Human Review")
-  },
-  update_task_status: {
-    title: "Update Assigned Task Status",
-    domain: "tasks",
-    permission: "propose",
-    description: "Actualiza el estado de una tarea previamente asignada al agente por un humano.",
-    annotations: WRITE_ANNOTATIONS("Update Assigned Task Status", { idempotent: true })
   }
 };
 var MCP_TOOL_NAMES = Object.keys(MCP_TOOL_CATALOG);
@@ -638,9 +519,33 @@ var MCP_TOOL_LIST = MCP_TOOL_NAMES.map((name) => ({
   name,
   ...MCP_TOOL_CATALOG[name]
 }));
+var MCP_CATALOG_COUNTS = {
+  total: MCP_TOOL_LIST.length,
+  read: MCP_TOOL_LIST.filter((t) => t.effect === "READ").length,
+  write: MCP_TOOL_LIST.filter((t) => t.effect === "WRITE").length,
+  compute: MCP_TOOL_LIST.filter((t) => t.effect === "COMPUTE").length
+};
+
+// ../../packages/shared/dist/revisions.js
+var ENGINEERING_SCOPES = [
+  "workspace",
+  "requirements",
+  "architecture",
+  "components",
+  "bom",
+  "power",
+  "pinout",
+  "cad",
+  "firmware",
+  "review",
+  "relations"
+];
+var ENGINEERING_MODULES = [...ENGINEERING_SCOPES, "validation"];
+var IDEMPOTENCY_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
+var IDEMPOTENCY_FUTURE_SKEW_MS = 5 * 60 * 1e3;
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "2.0.0";
+var APP_VERSION = "3.0.0";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js
@@ -845,13 +750,30 @@ async function readOptionalUtf8(absPath) {
     throw err;
   }
 }
+var FirmwareContractNotReadyError = class extends Error {
+  contractStatus;
+  code = "HW_CONTRACT_NOT_READY";
+  constructor(contractStatus) {
+    super("Interface Contract v2 no tiene una configuraci\xF3n aprobada para exportar: " + contractStatus);
+    this.contractStatus = contractStatus;
+  }
+};
+var UnsupportedHardwareContractVersionError = class extends Error {
+  code = "HW_CONTRACT_V1_UNSUPPORTED";
+  constructor() {
+    super("El directorio contiene un contrato HW-FW v1 (autoeda-hw-contract.v1.json), formato retirado: regenera el contrato v2 desde AutoEDA. El archivo v1 no se borra ni se usa como fallback.");
+  }
+};
 async function writeEspIdfHardwareContract(params) {
   const existingLink = await readProjectLink(params.projectDir);
   const trackedHashes = existingLink?.trackedFiles ?? {};
   const { artifacts, ...contractPayload } = params.contract;
-  const contractJson = artifacts.jsonText ?? JSON.stringify(contractPayload, null, 2);
+  if (params.contract.status !== "validated")
+    throw new FirmwareContractNotReadyError(params.contract.status);
+  const contractJson = JSON.stringify(contractPayload, null, 2);
   const outputs = [
-    { path: "autoeda-hw-contract.v1.json", content: contractJson },
+    { path: "autoeda-hw-contract.v2.json", content: contractJson },
+    ...artifacts.busConfigHeaderC ? [{ path: "include/autoeda_bus_config.h", content: artifacts.busConfigHeaderC }] : [],
     {
       path: params.contract.artifacts.headerFilename,
       content: params.contract.artifacts.boardPinsHeaderC
@@ -859,7 +781,7 @@ async function writeEspIdfHardwareContract(params) {
     { path: ".autoeda/Kconfig.projbuild", content: params.contract.artifacts.kconfigProjbuild },
     { path: ".autoeda/sdkconfig.defaults", content: params.contract.artifacts.sdkconfigDefaults }
   ];
-  await assertCleanOrForce(params.projectDir, outputs.map((o) => o.path), trackedHashes, Boolean(params.force));
+  await assertCleanOrForce(params.projectDir, outputs.map((o) => o.path), trackedHashes, !artifacts.busConfigHeaderC && Boolean(params.force));
   const nextTracked = { ...trackedHashes };
   const writtenPaths = [];
   for (const out of outputs) {
@@ -890,16 +812,21 @@ async function collectEspIdfWorkspaceSnapshot(params) {
   const sdkconfig = await readOptionalUtf8(safeResolveUnder(params.projectDir, "sdkconfig"));
   const idfComponentYml = await readOptionalUtf8(safeResolveUnder(params.projectDir, "main/idf_component.yml")) ?? await readOptionalUtf8(safeResolveUnder(params.projectDir, "idf_component.yml"));
   const dependenciesLockYaml = await readOptionalUtf8(safeResolveUnder(params.projectDir, "dependencies.lock"));
-  const contractJson = await readOptionalUtf8(safeResolveUnder(params.projectDir, "autoeda-hw-contract.v1.json"));
+  const contractJson = await readOptionalUtf8(safeResolveUnder(params.projectDir, "autoeda-hw-contract.v2.json"));
+  if (!contractJson) {
+    const legacyV1 = await readOptionalUtf8(safeResolveUnder(params.projectDir, "autoeda-hw-contract.v1.json"));
+    if (legacyV1 !== void 0)
+      throw new UnsupportedHardwareContractVersionError();
+  }
   let reportedBaselineHash;
   if (contractJson) {
-    try {
-      const parsedContract = JSON.parse(contractJson);
-      if (typeof parsedContract.baselineHash === "string") {
-        reportedBaselineHash = parsedContract.baselineHash;
-      }
-    } catch {
-    }
+    const parsedContract = JSON.parse(contractJson);
+    if (parsedContract.schemaVersion !== 2 || parsedContract.format !== "autoeda-hw-contract-v2")
+      throw new UnsupportedHardwareContractVersionError();
+    if (parsedContract.status !== "validated")
+      throw new FirmwareContractNotReadyError(parsedContract.status ?? "unknown");
+    if (typeof parsedContract.baselineHash === "string")
+      reportedBaselineHash = parsedContract.baselineHash;
   }
   const candidateFiles = /* @__PURE__ */ new Set();
   const projDesc = projDescJson ? parseEspIdfProjectDescription(projDescJson) : null;
@@ -1372,6 +1299,10 @@ async function startBridgeDaemon(options) {
       }
       sendJson(res, 404, { error: "NOT_FOUND" });
     } catch (err) {
+      if (err instanceof FirmwareContractNotReadyError) {
+        sendJson(res, 409, { error: err.code, status: err.contractStatus, message: err.message });
+        return;
+      }
       if (err instanceof LocalDirtyConflictError) {
         sendJson(res, 409, { error: err.code, dirtyFiles: err.dirtyFiles, message: err.message });
         return;

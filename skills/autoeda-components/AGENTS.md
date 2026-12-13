@@ -1,13 +1,10 @@
-# AGENTS.md — AutoEDA Components & AML
+# AGENTS.md — AutoEDA Components
 
-Read `SKILL.md` first and follow [Selection & AML Guide](references/selection-and-aml.md) plus [Component Research Protocol v2.4](references/component-research-v2.4.md) before curating parts or BOM updates.
+Read `SKILL.md` first (and `autoeda-mcp` for shared MCP v3 rules).
 
 ## Rules
 
-- Always start with `list_projects`, `agent_permissions`, `list_entities` (`type: "component"`), and `get_bom`.
-- Use live connectors (`search_supplier_parts`, `get_supplier_part`) for commercial checks (`queryId`, `checkedAt`, `accessStatus: LIVE|PARTIAL|NONE`, `stock`, `moq`, `libraryType`); apply the `LIVE` / `LISTED_STOCK_UNKNOWN` / `TECHNICAL_PRESELECTION` gate honestly without mixing channels when `jlcpcb` is required.
-- Verify electrical and thermal derating (Recommended Operating Conditions vs AMR; MLCC DC-bias, MOSFET `Vds`/`Tj`, TVS standoff) against `get_power_budget` and `get_architecture_overview`, resolving `COMP-RATINGS`, `COMP-PROVENANCE`, and `COMP-PKG-MISMATCH`.
-- Document alternates and lifecycle/single-source risks explicitly; emit implied peripheral/footprint/pinout changes via `DERIVED_PROPOSAL` (`create_proposal`).
-- Default to `create_proposal` (`dryRun: true` before submitting complex batches) and `add_comment`; use `batch_update_components` only when explicitly granted `edit` writes and requested by the user.
-
-- This distribution requires MCP >= 2.0.0. Follow the compact/explicit evidence contract in SKILL.md, preserve exact global counters, and never infer approval from omitted arrays or an unexecuted validation.
+- Read `get_supplier_snapshot`, `get_bom`, and `get_entities({ projectId, type: "component" })` before querying external suppliers.
+- Use `refresh_supplier_parts` (1–5 requests) for live LCSC/JLCPCB checks; never treat `null` stock as `0` or mark non-`LIVE` parts commercially verified.
+- Verify replacement deltas via `analyze_impact({ kind: "replacement", ... })` and persist selections coherently via `create_proposal`, `mutate_project`, or `submit_technical_evidence`.
+- Recompute BOM/validation explicitly after changes (`compute_context({ projectId, module: "bom" })`, `validate_project({ projectId, module: "components" })`).

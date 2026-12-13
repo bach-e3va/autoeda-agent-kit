@@ -1,11 +1,9 @@
-# AGENTS.md — AutoEDA Embedded Firmware & ESP-IDF Governance
+# AGENTS.md — AutoEDA Firmware
 
-Read `SKILL.md` and [ESP-IDF Contract & RTOS Reference](references/espidf-contract-and-rtos.md) before proposing firmware components, drivers, tasks, FSMs, or ESP-IDF imports.
+Read `SKILL.md` first (and `autoeda-mcp` for shared MCP v3 rules).
 
 ## Rules
 
-- Always run `list_projects`, `agent_permissions`, and `get_firmware_context` first.
-- Bind hardware drivers to existing `pinout` signal IDs and `component` IDs; never duplicate raw GPIO numbers inside firmware entities.
-- Record external `idf.py` build/test outputs via `record_firmware_build_run`; never mark `fw_test_case` as `passed` or `waived` as an agent.
-
-- This distribution requires MCP >= 2.0.0. Follow the compact/explicit evidence contract in SKILL.md, preserve exact global counters, and never infer approval from omitted arrays or an unexecuted validation.
+- Read `get_firmware_context` (`compute_context({ projectId, module: "firmware" })` if `MISSING`/`STALE`) and `get_pinout_context` first.
+- Bind drivers to `pinout` signal IDs and `component` IDs via `hardwareBindings`; never duplicate raw GPIO pins in firmware entities.
+- Use HW-FW v2 exclusively (`export_firmware_contract`), keep `parse_espidf_artifact` (COMPUTE) separate from `import_espidf_artifact` (WRITE), and record external builds via `record_firmware_build_run` without auto-passing `fw_test_case`.

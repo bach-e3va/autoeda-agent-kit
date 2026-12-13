@@ -19,11 +19,11 @@
 - For every critical part:
   - Verify active lifecycle status (avoid `NRND`, `Last Time Buy`, or `Obsolete`).
   - Record at least one drop-in or schematic-reviewed alternate when available, checking pinout compatibility (`EP` thermal pad, enable polarity, package pitch).
-  - Match ambient temperature qualification (`-40..+85 °C`, `-40..+105 °C`, AEC-Q) with the project's environmental specs in `get_fsd_context`.
+  - Match ambient temperature qualification (`-40..+85 °C`, `-40..+105 °C`, AEC-Q) with the project's environmental specs in `get_requirements_context`.
 
 ## 3. MCP Usage Notes
 
-- Run live commercial lookups with `search_supplier_parts` and `get_supplier_part` before updating `supplier` fields so `lcscCode`, `stock`, `moq`, `priceBreaks`, and `libraryType` reflect observed supplier state (`queryId`, `checkedAt`). See [Component Research Protocol v2.4](component-research-v2.4.md).
-- Use `list_entities` (`type: "component"`), `get_entity`, and `get_bom` to inspect MPN, `variant`, manufacturer, category, footprint, `lifecycleStatus` (`active`, `nrnd`, `eol`, `obsolete`, `unknown`), `ratings`, `provenance`, MOQ/pricing (`economic` vs `standard`), and checks (`COMP-001..COMP-007`, `COMP-PKG-MISMATCH`, `COMP-RATINGS`, `COMP-PROVENANCE`, `BOM-001..BOM-005`, `BOM-LIBTYPE-UNKNOWN`, `BOM-MODE-COMPAT`).
-- Link components to `architecture` (`kind: "block"`), `power` (`kind: "power_rail"`), or `requirement` entities via `create_relation` (or inside `create_proposal` using `tempId` / `$<tempId>`) to expose BOM impact when specs change.
-- For bulk field cleanup under explicit `edit` permission, use `batch_update_components` (`dryRun: true` first to pre-check contracts; supports `variant`, `lifecycleStatus`, `ratings`, `provenance`) conservatively and verify diffs afterward.
+- Run explicit commercial lookups with `refresh_supplier_parts` (and inspect persisted observations with `get_supplier_snapshot`) before updating `supplier` fields so `lcscCode`, `stock`, `moq`, `priceBreaks`, and `libraryType` reflect observed supplier state (`queryId`, `checkedAt`). See [Component Research Protocol v2.4](component-research-v2.4.md).
+- Use `get_entities` (`type: "component"` or `entityId`), and `get_bom` to inspect MPN, `variant`, manufacturer, category, footprint, `lifecycleStatus` (`active`, `nrnd`, `eol`, `obsolete`, `unknown`), `ratings`, `provenance`, MOQ/pricing (`economic` vs `standard`), and checks (`COMP-001..COMP-007`, `COMP-PKG-MISMATCH`, `COMP-RATINGS`, `COMP-PROVENANCE`, `BOM-001..BOM-005`, `BOM-LIBTYPE-UNKNOWN`, `BOM-MODE-COMPAT`).
+- Link components to `architecture` (`kind: "block"`), `power` (`kind: "power_rail"`), or `requirement` entities inside `mutate_project` (`edit`, `"create_relation"`) or `create_proposal` (`tempId` / `$<tempId>`) to expose BOM impact when specs change.
+- For bulk field cleanup under explicit `edit` permission, use `mutate_project` (`dryRun: true` first to pre-check contracts; supports `patch` with `expectedVersion` and `idempotencyKey`) conservatively and verify diffs afterward.

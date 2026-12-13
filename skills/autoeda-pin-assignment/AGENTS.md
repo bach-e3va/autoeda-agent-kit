@@ -1,12 +1,9 @@
-# AGENTS.md — AutoEDA Pin Assignment & Validation
+# AGENTS.md — AutoEDA Pin Assignment
 
-Read `SKILL.md` first and load [Pin Validation & Provenance Guide](references/pin-validation-and-provenance.md) before creating pin profiles or proposing pin assignments.
+Read `SKILL.md` first (and `autoeda-mcp` for shared MCP v3 rules).
 
 ## Rules
 
-- Always start with `list_projects`, `agent_permissions`, and `get_pinout_context`.
-- Distinguish `interface` (Architecture), `signal` (`kind: "signal"`), `pin` (`pin_profile`), `pad` (`pinPadMappings`), `net`, and `instance` (`component_instance`).
-- Evidence before inference: cite manufacturer, document title, MPN, package, revision, and table/section in `provenance`. Mark missing specs as incomplete, never guess.
-- Default to `create_proposal` + `add_comment`; never attempt to approve pin matrix revisions or overwrite CAD files silently.
-
-- This distribution requires MCP >= 2.0.0. Follow the compact/explicit evidence contract in SKILL.md, preserve exact global counters, and never infer approval from omitted arrays or an unexecuted validation.
+- Read `get_pinout_context` (`compute_context({ projectId, module: "pinout" })` if `MISSING`/`STALE`) and `list_pin_profile_library` before proposing assignments.
+- Separate parsing/preview (`parse_vendor_pin_profile`, `preview_cad_diff`, `export_cad`) from writes (`import_vendor_pin_profile`, `import_cad_diff`, `record_cad_sync`).
+- Run `compute_pinout` (`propose` / `evaluate` / `compare_revisions`) explicitly; never confirm assignments, mark `verified: true` unverified, or approve pin revisions.

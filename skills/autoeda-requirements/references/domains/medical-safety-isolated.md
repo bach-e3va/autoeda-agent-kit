@@ -1,6 +1,6 @@
 # Domain Pack: Medical & Safety-Isolated Electronics
 
-> **Regla de uso:** Guía bajo demanda para entrevistas y revisión técnica. Propón candidatos de requisitos (`REQ`) o decisiones en `system_definition` mediante `create_proposal` (o `patch_entity` solo con permiso explícito `edit`). **Nunca** inyectes ni apruebes requisitos o decisiones sin confirmación humana explícita.
+> **Regla de uso:** Guía bajo demanda para entrevistas y revisión técnica. Propón candidatos de requisitos (`REQ`) o decisiones en `system_definition` mediante `create_proposal` (o `mutate_project` solo con permiso explícito `edit`). **Nunca** inyectes ni apruebes requisitos o decisiones sin confirmación humana explícita.
 
 ## 1. Preguntas de entrevista prioritarias
 
@@ -29,4 +29,4 @@
 ## 4. Verificación y mapeo en AutoEDA
 
 - Modela cada dominio aislado (`Mains/Adapter`, `Logic`, `Patient Applied Part BF/CF`) como bloques/dominios diferenciados en Arquitectura (`get_architecture_overview`).
-- Utiliza `create_relation` para enlazar requisitos críticos de seguridad con cada barrera de aislamiento, bloque limitador y componentes certificados (transformador médico, aislador digital).
+- Utiliza `mutate_project` (`"create_relation"`) o `create_proposal` para enlazar requisitos críticos de seguridad con cada barrera de aislamiento, bloque limitador y componentes certificados (transformador médico, aislador digital).

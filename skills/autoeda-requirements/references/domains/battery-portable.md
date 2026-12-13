@@ -1,6 +1,6 @@
 # Domain Pack: Battery & Portable Systems
 
-> **Regla de uso:** Guía bajo demanda para entrevistas y revisión técnica. Propón candidatos de requisitos (`REQ`) o decisiones en `system_definition` mediante `create_proposal` (o `patch_entity` solo con permiso explícito `edit`). **Nunca** inyectes ni apruebes requisitos o decisiones sin confirmación humana explícita.
+> **Regla de uso:** Guía bajo demanda para entrevistas y revisión técnica. Propón candidatos de requisitos (`REQ`) o decisiones en `system_definition` mediante `create_proposal` (o `mutate_project` solo con permiso explícito `edit`). **Nunca** inyectes ni apruebes requisitos o decisiones sin confirmación humana explícita.
 
 ## 1. Preguntas de entrevista prioritarias
 
@@ -29,4 +29,4 @@
 ## 4. Verificación y mapeo en AutoEDA
 
 - Registra la celda/batería como fuente en Alimentación (`PWR`) con tensión nominal, máxima y mínima de corte, además de `get_power_budget` para autonomía por modos.
-- Vincula los requisitos de seguridad de celda y autonomía con los bloques BMS/Charger y `source` mediante `create_relation`.
+- Vincula los requisitos de seguridad de celda y autonomía con los bloques BMS/Charger y `source` mediante `mutate_project` (`"create_relation"`) o `create_proposal`.

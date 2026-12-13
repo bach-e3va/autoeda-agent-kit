@@ -1,12 +1,10 @@
-# AGENTS.md — AutoEDA Architecture & ICD
+# AGENTS.md — AutoEDA Architecture
 
-Read `SKILL.md` first and check [Buses and ICD](references/buses-and-icd.md) before modifying architecture entities.
+Read `SKILL.md` first (and `autoeda-mcp` for shared MCP v3 rules).
 
 ## Rules
 
-- Always start with `list_projects`, `agent_permissions`, and `get_architecture_overview`.
-- Model physical hardware subsystems, ports, voltage domains, and ICD links—never firmware abstraction layers.
-- Resolve or explicitly justify `ARC-001..ARC-016` ERC warnings (especially cross-domain voltage mismatches and missing return/isolation details).
-- Use `create_proposal` and `add_comment` by default; never approve proposals or self-assign tasks (`suggest_task` only).
-
-- This distribution requires MCP >= 2.0.0. Follow the compact/explicit evidence contract in SKILL.md, preserve exact global counters, and never infer approval from omitted arrays or an unexecuted validation.
+- Read `get_architecture_overview` (run `compute_context({ projectId, module: "architecture" })` if `MISSING`/`STALE`) before proposing changes.
+- Model hardware subsystems as `type: "architecture"` (`block`, `connection`, `bus`), never software layers (`L0/L1/L2`).
+- Use `interfaceContract` (`contractVersion: 2`) on typed buses; link blocks/interfaces to requirements and rails in atomic batches (`create_proposal` or `mutate_project`).
+- Recompute `compute_context` / `validate_project` explicitly after edits to verify `ARC-001..ARC-016`.

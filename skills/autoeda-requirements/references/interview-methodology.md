@@ -19,7 +19,7 @@ Conduct the interview in focused rounds (3–5 questions per turn) and persist c
    - Derive concrete `system` and `subsystem` requirements linked via `parentId` or typed `derived_from` relations.
 5. **Acceptance Criteria, Specs, Verification & Readiness**
    - Ensure every requirement has measurable `acceptance`, `verificationMethod` (`analysis | test | inspection | demonstration`), and `specs[]` for multiple quantitative bounds.
-   - Run `check_fsd_readiness`, fix blockers, persist semantic observations via `record_semantic_review`, and render `render_fsd` draft (`profile: syrs | strs | subsystem | hardware | firmware`).
+   - Run `check_fsd_readiness`, fix blockers, persist semantic observations via `record_semantic_review`, and render `render_document` (`kind: "fsd"`) draft (`profile: syrs | strs | subsystem | hardware | firmware`).
 
 ## Handling Corrections & Revisions
 

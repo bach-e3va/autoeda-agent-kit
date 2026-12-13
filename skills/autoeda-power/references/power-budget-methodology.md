@@ -22,4 +22,4 @@
 - **Rail overload / insufficient headroom (< 20-30%):** Split high-current loads, upgrade regulator stage, or revise worst-case duty cycle with explicit evidence.
 - **LDO dropout or thermal violations:** Switch to Buck pre-regulation or lower `(Vin - Vout)` drop before final LDO cleanup stage.
 - **Missing mode coverage / disconnected loads:** Ensure every active hardware block in `get_architecture_overview` maps to a power load or explicitly declared unpowered passive role.
-- **Traceability:** Link critical rails and thermal limits to corresponding `REQ-*` items via `create_relation` or `create_proposal`.
+- **Traceability:** Link critical rails and thermal limits to corresponding `REQ-*` items via `mutate_project` (`"create_relation"`) or `create_proposal`.

@@ -12,14 +12,14 @@
 
 | Gate Axis | What to Cross-Check in AutoEDA |
 |---|---|
-| **Spec <-> Architecture** | Every functional/interface requirement in `get_fsd_context` traces to >= 1 block/connection in `get_architecture_overview` via `list_relations`. |
+| **Spec <-> Architecture** | Every functional/interface requirement in `get_requirements_context` traces to >= 1 block/connection in `get_architecture_overview` via `list_relations`. |
 | **Architecture <-> Power** | Every active block voltage domain in `get_architecture_overview` maps to an existing rail in `get_power_budget` within tolerance and thermal headroom. |
-| **Power / Spec <-> Components** | Critical ICs, FETs, capacitors, and protectors in `list_entities` (`component`) satisfy `ratings` (ROC vs AMR), `COMP-RATINGS`, `COMP-PROVENANCE`, `COMP-PKG-MISMATCH`, surge, temperature range, and `lifecycleStatus: "active"`; `get_bom` + `search_supplier_parts`/`get_supplier_part` confirm live availability, MOQ, and `economic` vs `standard` fees. |
+| **Power / Spec <-> Components** | Critical ICs, FETs, capacitors, and protectors in `get_entities` (`component`) satisfy `ratings` (ROC vs AMR), `COMP-RATINGS`, `COMP-PROVENANCE`, `COMP-PKG-MISMATCH`, surge, temperature range, and `lifecycleStatus: "active"`; `get_bom` + `get_supplier_snapshot` confirm non-expired availability, MOQ, and `economic` vs `standard` fees. |
 | **Verification Discipline** | No requirement claims `verification.status: "passed"` without non-empty `verification.evidence` and a valid `verificationMethod` (`analysis`, `test`, `inspection`, `demonstration`). |
 | **Domain Pack Risks** | When applicable, check domain criteria in `autoeda-requirements/references/domains/` (battery, RF, motor, 24 V PLC, audio, USB-PD, medical, automotive). |
 
 ## 3. Proposal Review Pattern
 
-1. Call `get_proposal` to inspect exact JSON diff, affected entity IDs, and rationale.
-2. Verify no existing comments (`list_comments`) or pending tasks (`list_tasks`) already supersede the change.
+1. Call `get_proposals` (`proposalId`) to inspect exact JSON diff, affected entity IDs, and rationale.
+2. Verify no existing comments (`list_comments`) or pending tasks (`get_tasks`) already supersede the change.
 3. Leave concise, numbered review notes using `add_comment` referencing entity codes and deterministic check IDs—leaving final approval (`Approve` / `Reject`) strictly to the human reviewer in AutoEDA UI.

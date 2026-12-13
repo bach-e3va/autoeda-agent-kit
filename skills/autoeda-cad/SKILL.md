@@ -5,36 +5,36 @@ description: >-
   validation (CAD-001..CAD-015); export/import UID-tracked 3-way diffs for KiCad and EasyEDA;
   inspect pending sync diff queues and import external ERC/DRC reports into AutoEDA via MCP.
 license: MIT
-compatibility: AutoEDA MCP >= 2.0.0 (Streamable HTTP + OAuth 2.1).
+compatibility: AutoEDA MCP >= 3.0.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "1.4.0"
+  version: "3.0.0"
 ---
 
 # AutoEDA CAD Integration & Governance
 
-Organize schematic and PCB metadata, maintain 3-way synchronization with KiCad 9 and EasyEDA Pro, and execute deterministic cross-checks (`CAD-001..CAD-015`, `XMOD-009..XMOD-016`) against Components, Pinout, Architecture, and Power.
+Organize schematic/PCB metadata, maintain 3-way KiCad 9 / EasyEDA Pro synchronization, and run deterministic checks (`CAD-001..CAD-015`, `XMOD-009..XMOD-016`) using `toolset=cad` and `autoeda-mcp`.
 
-## 1. Mandatory Startup Sequence
+## 1. Context Loading
 
-1. Run `list_projects` and `agent_permissions` to verify project authorization (`read`, `propose`, or `edit`).
-2. Load CAD state with `get_cad_context` (`detail: "summary"` by default, or `"full"` when inspecting entities, ERC/DRC findings, and sync logs).
-3. Cross-check against upstream sources of truth (`get_pinout_context`, `get_architecture_overview`, `get_power_budget`, `list_entities` for `component`).
+1. Read `get_cad_context({ projectId })` (if `MISSING`/`STALE`, call `compute_context({ projectId, module: "cad" })`).
+2. Cross-check upstream hardware sources (`get_pinout_context`, `get_architecture_overview`, `get_bom`, `get_requirements_context({ projectId, sections: ["domain_requirements"], domain: "cad" })`).
 
 ## 2. Core Workflow
 
-1. **Maintain Structural CAD Entities:** Propose `cad` entities (`cad_schematic_sheet`, `cad_symbol_instance`, `cad_net`, `cad_pcb_spec`) through `create_proposal` (`propose`) or `patch_entity` (`edit`). Always map symbols to `componentId`/`instanceId` and nets to `signalId`/`interfaceId`/`railId`. For `cad_pcb_spec`, provide `boardWidthMm` and `boardHeightMm` when known.
-2. **Export Canonical CAD Artifacts:** Run `export_project_cad` (`cadTool: "kicad" | "easyeda"`) to generate deterministic `.net` or `.enet.json` + EasyEDA Pro extension scripts with canonical hashes. `includeArtifacts` defaults to `true`; set it to `false` when only the structured `exchange` is needed. By default `recordSyncLog` is `false` (pure `read` inspection); pass `recordSyncLog: true` only when recording an official checkpoint (`propose`). See [CAD Integration & 3-Way UID Sync Reference](references/cad-sync-and-erc.md).
-3. **Import & Diff 3-Way CAD Changes:** Pass modified netlists to `import_project_cad_diff` (`createProposal: true` by default for agents) so discrepant symbols, footprints, or nets are reconciled via `AutoEDA_InstanceId` / `AutoEDA_ComponentId` without overwriting AutoEDA decisions silently. Inspect queued diffs read-only using `list_sync_diffs` and `get_sync_diff_detail`.
-4. **Import External ERC/DRC Reports:** Use `import_cad_validation_report` (`kicad_erc_json`, `kicad_drc_json`, `easyeda_erc_json`, `normalized_json`) so KiCad/EasyEDA errors are tracked auditable external evidence.
-5. **Revalidation & Whole-Project Checks:** Trigger `request_cad_revalidation` when upstream hardware changes invalidate synced sheets/boards, and verify project consistency with `validate_project` (`module: "cad"` or full project).
+1. **Structural CAD Entities:** Propose `cad` entities (`cad_schematic_sheet`, `cad_symbol_instance`, `cad_net`, `cad_pcb_spec` with `boardWidthMm`/`boardHeightMm`) via `create_proposal` (`propose`) or `mutate_project` (`edit`), mapping symbols to `componentId`/`instanceId` and nets to `signalId`/`interfaceId`/`railId`.
+2. **Export vs Sync Recording (Strict Separation):**
+   - Generate canonical `.net` / `.enet.json` or exchange JSON without DB writes via `export_cad({ scope: "project" | "pinout", projectId, cadTool, outputMode })`.
+   - Explicitly record a sync checkpoint in BD only via `record_cad_sync({ scope: "project" | "pinout", projectId, cadTool })` (`propose`). See [CAD Integration & 3-Way UID Sync Reference](references/cad-sync-and-erc.md).
+3. **Preview vs Import 3-Way Diffs:**
+   - Preview netlist comparison with zero writes via `preview_cad_diff({ scope: "project" | "pinout", projectId, cadTool, format, content })`.
+   - Persist sync log, `sync_diff_set`, and human proposal via `import_cad_diff({ scope: "project" | "pinout", ... })` (reconciles via `AutoEDA_InstanceId` / `AutoEDA_ComponentId`).
+   - Inspect diff queues read-only via `get_sync_status({ projectId, domain?, diffId?, instanceId? })`.
+4. **External ERC/DRC Reports:** Import KiCad/EasyEDA reports via `import_cad_validation_report` (`kicad_erc_json`, `kicad_drc_json`, `easyeda_erc_json`, `normalized_json`).
+5. **Revalidation & Checks:** Flag affected integrations/links via `notify_revalidation({ target: "cad_integration" | "requirement_artifact", ... })` (`propose`, never triggers implicit global validation), then verify with `validate_project({ projectId, module: "cad" })`.
 
 ## 3. Hard Boundaries
 
 - AutoEDA is NOT a schematic/PCB editor and does NOT run native KiCad/EasyEDA physics ERC/DRC engines; never claim imported ERC/DRC reports were executed by AutoEDA.
-- Never approve CAD proposals or waive (`resolutionStatus: "waived"`) external ERC/DRC findings (human-only governance).
-- Never mutate Pinout pin assignments from CAD without creating a reviewed proposal via `import_cad_pinout_diff` / `create_proposal`.
-
-## MCP 2 response and engineering contract
-
-Requires AutoEDA MCP >= 2.0.0. Read the MCP 2 contract update in the reference linked above for compact defaults, evidence expansion, scoped hashes and human governance.
+- Never approve CAD proposals, diff sets, or waive (`resolutionStatus: "waived"`) ERC/DRC findings.
+- Never overwrite Pinout assignments silently from CAD; always use `import_cad_diff` / `create_proposal`.

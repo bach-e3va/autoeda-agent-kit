@@ -27,7 +27,7 @@
 
 1. **Cross-voltage connections:** Insert an explicit level shifter block, open-drain pull-up justification, or resistor divider where valid, rather than silencing the mismatch.
 2. **Dangling / single-ended ports:** Connect external ports to explicit connector blocks or mark unused optional interfaces clearly.
-3. **Orphan blocks without traceability:** Attach at least one `implements` / `related_to` relation to a requirement (`REQ-*`) or power rail (`PWR-*`) via `create_relation` or `create_proposal`.
+3. **Orphan blocks without traceability:** Attach at least one `implements` / `related_to` relation to a requirement (`REQ-*`) or power rail (`PWR-*`) via `mutate_project` (`"create_relation"`) or `create_proposal`.
 4. **Isolation boundaries:** Keep isolated grounds separated in block descriptions and connection metadata, documenting creepage/clearance requirements.
 
 

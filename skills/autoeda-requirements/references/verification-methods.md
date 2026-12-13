@@ -4,11 +4,11 @@
 
 - **Specification approval (`state: "Aprobado"`):** Human stakeholders agreed the requirement belongs in the baseline. Allowed lifecycle states: `Borrador -> Pendiente -> En revisión -> Aprobado | Rechazado -> Obsoleto` (agents can propose/draft, never approve).
 - **Implementation (`implementationStatus`):** `not_started` -> `in_progress` -> `implemented` (design/architecture/CAD/firmware work completed).
-- **Technical Verification (`verification` + formal records `list_requirement_verifications`):**
+- **Technical Verification (`verification` + formal records via `get_requirements_context` `sections: ["verifications"]`):**
   - `status`: `unverified` -> `planned` -> `in_progress` -> `passed` | `failed` | `waived`
   - `plan` / `procedure`, `criteriaLimit`, `measuredValue` / `result`, and traceable `evidence` (or `waiverJustification` if `waived`).
   - Only human engineers can mark verification `passed` or `waived`.
-- **Stakeholder Validation (`list_stakeholder_validations`):** Decoupled confirmation by stakeholders that the specification satisfies intended operational use.
+- **Stakeholder Validation (`get_requirements_context` `sections: ["validations"]`):** Decoupled confirmation by stakeholders that the specification satisfies intended operational use.
 
 ## 2. Four Standard Verification Methods (`verificationMethod`)
 

@@ -56,7 +56,7 @@ node bridge/autoeda-bridge.mjs export --dir ./hardware
 # Exigir revisión de Pinout aprobada antes de exportar
 node bridge/autoeda-bridge.mjs export --baseline-only --dir ./hardware
 
-# ESP-IDF: escribe autoeda-hw-contract.v1.json, include/autoeda_board_pins.h, .autoeda/Kconfig.projbuild y .autoeda/sdkconfig.defaults
+# ESP-IDF: escribe autoeda-hw-contract.v2.json (contrato canónico v2), include/autoeda_board_pins.h, include/autoeda_bus_config.h si aplica, .autoeda/Kconfig.projbuild y .autoeda/sdkconfig.defaults. Un archivo v1 preexistente se rechaza explícitamente, sin fallback ni borrado.
 node bridge/autoeda-bridge.mjs export --dir ./firmware
 ```
 
