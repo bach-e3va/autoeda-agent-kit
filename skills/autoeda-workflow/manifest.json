@@ -1,0 +1,33 @@
+{
+  "id": "autoeda-workflow",
+  "name": "autoeda-workflow",
+  "displayName": "AutoEDA Workflow",
+  "version": "1.0.0",
+  "description": "Coordinate end-to-end electronics engineering projects in AutoEDA across requirements, architecture, components, power, pinout, BOM, CAD, firmware, validation, and review. Use to plan next steps, resume existing projects across sessions or agents, route to specialized AutoEDA skills, manage cross-domain dependencies and iteration loops, and enforce governance and token/tool efficiency without duplicating AutoEDA's deterministic engine.",
+  "mcpMinVersion": "3.0.0",
+  "publishedAt": "2026-12-13",
+  "changelog": "1.0.0: nuevo skill transversal de coordinación metodológica para proyectos electrónicos en AutoEDA v3 (ciclo operativo, red de dependencias, continuidad multiagente, gobernanza y eficiencia operativa).",
+  "skill": "SKILL.md",
+  "agentGuide": "AGENTS.md",
+  "files": [
+    "SKILL.md",
+    "AGENTS.md",
+    "manifest.json",
+    "references/engineering-lifecycle.md",
+    "references/task-planning.md",
+    "references/project-continuity.md",
+    "references/autonomy-and-governance.md",
+    "references/validation-and-iteration.md",
+    "references/operational-efficiency.md",
+    "references/workflow-examples.md"
+  ],
+  "references": [
+    "references/engineering-lifecycle.md",
+    "references/task-planning.md",
+    "references/project-continuity.md",
+    "references/autonomy-and-governance.md",
+    "references/validation-and-iteration.md",
+    "references/operational-efficiency.md",
+    "references/workflow-examples.md"
+  ]
+}

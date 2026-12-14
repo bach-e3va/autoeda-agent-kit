@@ -13,7 +13,7 @@ metadata:
 
 # AutoEDA MCP (v3)
 
-AutoEDA is the deterministic source of truth for electronics engineering (no LLM runs inside the backend). This skill defines client setup, toolset selection, and the shared operational contract used by all 9 AutoEDA skills.
+AutoEDA is the deterministic source of truth for electronics engineering (no LLM runs inside the backend). This skill defines client setup, toolset selection, and the shared operational contract used by all 10 AutoEDA skills.
 
 ## Endpoint, Toolsets & Skills
 
@@ -28,7 +28,7 @@ AutoEDA is the deterministic source of truth for electronics engineering (no LLM
 
 Use a focused `?toolset=<profile>` URL parameter when working in a single domain to reduce schema tokens; unknown toolsets return `400 UNKNOWN_TOOLSET` without falling back to `full`:
 
-- `full` (default, 46 tools: 18 READ / 17 WRITE / 11 COMPUTE)
+- `full` (default, 46 tools: 18 READ / 17 WRITE / 11 COMPUTE; also used by `autoeda-workflow` for cross-domain coordination)
 - `requirements` (`autoeda-requirements`) · `architecture` (`autoeda-architecture`) · `power` (`autoeda-power`) · `components` (`autoeda-components`) · `pinout` (`autoeda-pin-assignment`) · `cad` (`autoeda-cad`) · `firmware` (`autoeda-firmware`) · `review` (`autoeda-review`, independent gate without `mutate_project` / `create_proposal`)
 
 ## Client Setup & Verification

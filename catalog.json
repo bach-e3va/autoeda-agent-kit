@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "kitVersion": "3.0.1",
+  "kitVersion": "3.1.0",
   "updatedAt": "2026-12-13",
   "repositoryUrl": "https://github.com/bach-e3va/autoeda-agent-kit",
-  "releaseTag": "v3.0.1",
+  "releaseTag": "v3.1.0",
   "mcp": {
     "url": "https://autoeda-api.bachencode2.workers.dev/mcp",
     "transport": "streamable-http",
@@ -27,13 +27,13 @@
       "mcpMinVersion": "3.0.0",
       "publishedAt": "2026-12-13",
       "changelog": "3.0.0: catálogo consolidado v3 (46 herramientas), toolsets por dominio, separación estricta READ/WRITE/COMPUTE e idempotencia reforzada.",
-      "sha256": "c4883642935fcff1d1376a034945743f071489a50afa2367be632dbb58d986e1",
+      "sha256": "4405777f63da0d53f4d4d2299d237422ebbe0b2933071e81ca5a5882c9ab29d0",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-mcp/SKILL.md",
-          "sha256": "c4883642935fcff1d1376a034945743f071489a50afa2367be632dbb58d986e1",
-          "bytes": 7813
+          "sha256": "4405777f63da0d53f4d4d2299d237422ebbe0b2933071e81ca5a5882c9ab29d0",
+          "bytes": 7877
         },
         {
           "path": "AGENTS.md",
@@ -49,6 +49,119 @@
         }
       ],
       "references": []
+    },
+    {
+      "id": "autoeda-workflow",
+      "name": "autoeda-workflow",
+      "displayName": "AutoEDA Workflow",
+      "version": "1.0.0",
+      "description": "Coordinate end-to-end electronics engineering projects in AutoEDA across requirements, architecture, components, power, pinout, BOM, CAD, firmware, validation, and review. Use to plan next steps, resume existing projects across sessions or agents, route to specialized AutoEDA skills, manage cross-domain dependencies and iteration loops, and enforce governance and token/tool efficiency without duplicating AutoEDA's deterministic engine.",
+      "skillPath": "skills/autoeda-workflow/SKILL.md",
+      "manifestPath": "skills/autoeda-workflow/manifest.json",
+      "agentGuidePath": "skills/autoeda-workflow/AGENTS.md",
+      "mcpMinVersion": "3.0.0",
+      "publishedAt": "2026-12-13",
+      "changelog": "1.0.0: nuevo skill transversal de coordinación metodológica para proyectos electrónicos en AutoEDA v3 (ciclo operativo, red de dependencias, continuidad multiagente, gobernanza y eficiencia operativa).",
+      "sha256": "606c679a0f906ad935682fc9f4aaf698be4961d32b3ea2366a99dba9707ce85c",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "url": "skills/autoeda-workflow/SKILL.md",
+          "sha256": "606c679a0f906ad935682fc9f4aaf698be4961d32b3ea2366a99dba9707ce85c",
+          "bytes": 10189
+        },
+        {
+          "path": "AGENTS.md",
+          "url": "skills/autoeda-workflow/AGENTS.md",
+          "sha256": "a0ef907f1eb0c432d6526a1af736d43d4ef6bdeb82085ed55a6e69458224b771",
+          "bytes": 888
+        },
+        {
+          "path": "manifest.json",
+          "url": "skills/autoeda-workflow/manifest.json",
+          "sha256": "9a57e4404cf92933bcf851734f3d1a12c22b01003cad2c66dfe024632b225e0c",
+          "bytes": 1591
+        },
+        {
+          "path": "references/engineering-lifecycle.md",
+          "url": "skills/autoeda-workflow/references/engineering-lifecycle.md",
+          "sha256": "2c41e449a8e31020ac934fc5046cd701af5b1ec282898416777687f4e4a0da23",
+          "bytes": 7443
+        },
+        {
+          "path": "references/task-planning.md",
+          "url": "skills/autoeda-workflow/references/task-planning.md",
+          "sha256": "481b42ef8f768781767d8458e5d012816022f8fb94ef2f9e5bccb27635f241f3",
+          "bytes": 5655
+        },
+        {
+          "path": "references/project-continuity.md",
+          "url": "skills/autoeda-workflow/references/project-continuity.md",
+          "sha256": "8a18b768c4804602677a5e4643f975e8bf1bd141e5b95fda08507469d94b3c2b",
+          "bytes": 5021
+        },
+        {
+          "path": "references/autonomy-and-governance.md",
+          "url": "skills/autoeda-workflow/references/autonomy-and-governance.md",
+          "sha256": "c417eed091850749fef3730d238dcd58be7c108455c764690d8f9adc22c03db7",
+          "bytes": 5987
+        },
+        {
+          "path": "references/validation-and-iteration.md",
+          "url": "skills/autoeda-workflow/references/validation-and-iteration.md",
+          "sha256": "138e66945a07f393e2b18e84234faf28e299e58196867cddb073a45210cfa6b7",
+          "bytes": 5236
+        },
+        {
+          "path": "references/operational-efficiency.md",
+          "url": "skills/autoeda-workflow/references/operational-efficiency.md",
+          "sha256": "9cd0f54f3f00ed6cdd1511e620990e1d7aed55b9e3c70f97c5119307458518e6",
+          "bytes": 5152
+        },
+        {
+          "path": "references/workflow-examples.md",
+          "url": "skills/autoeda-workflow/references/workflow-examples.md",
+          "sha256": "cbf3144ef97dbd7d5e291bb10557d837c22df4d7ddafa20b6eb917d016dac271",
+          "bytes": 5769
+        }
+      ],
+      "references": [
+        {
+          "path": "references/engineering-lifecycle.md",
+          "url": "skills/autoeda-workflow/references/engineering-lifecycle.md",
+          "sha256": "2c41e449a8e31020ac934fc5046cd701af5b1ec282898416777687f4e4a0da23"
+        },
+        {
+          "path": "references/task-planning.md",
+          "url": "skills/autoeda-workflow/references/task-planning.md",
+          "sha256": "481b42ef8f768781767d8458e5d012816022f8fb94ef2f9e5bccb27635f241f3"
+        },
+        {
+          "path": "references/project-continuity.md",
+          "url": "skills/autoeda-workflow/references/project-continuity.md",
+          "sha256": "8a18b768c4804602677a5e4643f975e8bf1bd141e5b95fda08507469d94b3c2b"
+        },
+        {
+          "path": "references/autonomy-and-governance.md",
+          "url": "skills/autoeda-workflow/references/autonomy-and-governance.md",
+          "sha256": "c417eed091850749fef3730d238dcd58be7c108455c764690d8f9adc22c03db7"
+        },
+        {
+          "path": "references/validation-and-iteration.md",
+          "url": "skills/autoeda-workflow/references/validation-and-iteration.md",
+          "sha256": "138e66945a07f393e2b18e84234faf28e299e58196867cddb073a45210cfa6b7"
+        },
+        {
+          "path": "references/operational-efficiency.md",
+          "url": "skills/autoeda-workflow/references/operational-efficiency.md",
+          "sha256": "9cd0f54f3f00ed6cdd1511e620990e1d7aed55b9e3c70f97c5119307458518e6"
+        },
+        {
+          "path": "references/workflow-examples.md",
+          "url": "skills/autoeda-workflow/references/workflow-examples.md",
+          "sha256": "cbf3144ef97dbd7d5e291bb10557d837c22df4d7ddafa20b6eb917d016dac271"
+        }
+      ]
     },
     {
       "id": "autoeda-requirements",
