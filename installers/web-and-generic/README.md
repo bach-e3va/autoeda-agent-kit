@@ -23,8 +23,9 @@ Desde [GitHub Releases](https://github.com/bach-e3va/autoeda-agent-kit/releases/
 1. **(Manual)** Abre **Customize > Connectors** y añade un conector remoto con URL:
    `https://autoeda-api.bachencode2.workers.dev/mcp`
 2. **(Manual)** Completa el flujo OAuth 2.1 con tu cuenta de Google en AutoEDA.
-3. **(Manual)** Importa los ZIP individuales `<skill-id>.zip` o adjunta en el Proyecto o conversación los archivos `SKILL.md` (y sus `references/`) de los 9 skills oficiales en `skills/` según tu flujo:
+3. **(Manual)** Importa los ZIP individuales `<skill-id>.zip` o adjunta en el Proyecto o conversación los archivos `SKILL.md` (y sus `references/`) de los 10 skills oficiales en `skills/` según tu flujo:
    - `autoeda-mcp` (conexión remota MCP v3, toolsets, separación READ/WRITE/COMPUTE y permisos)
+   - `autoeda-workflow` (coordinación metodológica transversal, planificación, continuidad D1 y eficiencia operativa)
    - `autoeda-requirements` (`system_definition`, requisitos, calidad y FSD)
    - `autoeda-architecture`, `autoeda-power`, `autoeda-components`, `autoeda-pin-assignment` (arquitectura, potencia, BOM y pinout)
    - `autoeda-cad`, `autoeda-firmware` (integración KiCad/EasyEDA Pro y ESP-IDF / HW-FW v2)
@@ -35,7 +36,7 @@ Desde [GitHub Releases](https://github.com/bach-e3va/autoeda-agent-kit/releases/
 
 1. **(Manual / Admin)** Requiere un workspace Business o Enterprise; un administrador debe registrar el conector remoto `https://autoeda-api.bachencode2.workers.dev/mcp`.
 2. **(Manual)** Completa el consentimiento OAuth 2.1 cuando se solicite.
-3. **(Manual)** Carga los `SKILL.md` y `references/` necesarios de los 9 skills oficiales como conocimiento del proyecto / GPT personalizado.
+3. **(Manual)** Carga los `SKILL.md` y `references/` necesarios de los 10 skills oficiales como conocimiento del proyecto / GPT personalizado.
 4. **(Verificación en sesión)** Comprueba la conexión y permisos efectivos mediante `get_workspace_info`.
 
 ## Cliente MCP genérico
@@ -44,4 +45,4 @@ Requisitos mínimos del cliente:
 - Soporte de protocolo **MCP `2026-07-28`** y transporte **Streamable HTTP** (`/mcp`).
 - Soporte de **OAuth 2.1 con PKCE `S256`**, **Client ID Metadata Documents (CIMD)** o **Dynamic Client Registration** (`/oauth/register`), y descubrimiento RFC 9728/8414 (`/.well-known/oauth-protected-resource/mcp`).
 
-Si el cliente no dispone de instalador específico, descarga los 9 Skills completos desde [`catalog.json`](../../catalog.json) verificando los hashes SHA-256 declarados antes de usarlos y verifica la sesión con `get_workspace_info`.
+Si el cliente no dispone de instalador específico, descarga los 10 Skills completos desde [`catalog.json`](../../catalog.json) verificando los hashes SHA-256 declarados antes de usarlos y verifica la sesión con `get_workspace_info`.

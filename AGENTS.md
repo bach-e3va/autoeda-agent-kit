@@ -13,8 +13,9 @@ Este archivo define el contrato operativo obligatorio para cualquier agente de I
 3. **Obtener la versión oficial compatible del Agent Kit:** usa el checkout/tag oficial vigente compatible con el servidor MCP remoto (`https://autoeda-api.bachencode2.workers.dev/mcp`) e inspecciona `scripts/install.mjs` y `catalog.json` antes de ejecutar nada; ejecuta `node scripts/validate.mjs` cuando trabajes sobre el checkout completo.
 4. **Detectar instalaciones existentes y clasificar la operación:** distingue **instalación nueva**, **actualización** (versión anterior gestionada o no gestionada) o **reparación** (archivos faltantes, hashes corruptos, duplicados activos o configuración MCP rota/obsoleta).
 5. **Inspeccionar el estado e integridad previos:** ejecuta `node scripts/install.mjs status --client <cliente> [--plugin|--scope workspace] --json` y comprueba rutas globales, de plugin y de workspace, así como modificaciones locales personalizadas.
-6. **Instalar o actualizar los 9 skills completos mediante el instalador oficial (cuando el cliente sea compatible):** conserva `SKILL.md`, `AGENTS.md`, `manifest.json` y todas las `references/` de:
+6. **Instalar o actualizar los 10 skills completos mediante el instalador oficial (cuando el cliente sea compatible):** conserva `SKILL.md`, `AGENTS.md`, `manifest.json` y todas las `references/` de:
    - `autoeda-mcp`
+   - `autoeda-workflow`
    - `autoeda-requirements`
    - `autoeda-architecture`
    - `autoeda-power`
@@ -31,7 +32,7 @@ Este archivo define el contrato operativo obligatorio para cualquier agente de I
 12. **Verificar integridad SHA-256, servidor y compatibilidad:** ejecuta `node scripts/install.mjs verify --client <cliente> [--plugin|--scope workspace] --check-remote --json` (y `agy plugin validate --strict` cuando aplique plugin nativo de Antigravity) confirmando hashes SHA-256, disponibilidad del servidor remoto y compatibilidad `mcpVersion >= mcpMinVersion`.
 13. **Verificar las herramientas realmente disponibles en la sesión autenticada:** comprueba que la sesión expone el catálogo completo vigente (**46 herramientas** en MCP v3: `18` READ / `17` WRITE / `11` COMPUTE). No confundas el endpoint de configuración `/api/v1/mcp/setup` con el catálogo en caché de la sesión del cliente.
 14. **Comprobar permisos efectivos con `get_workspace_info`:** invoca `get_workspace_info` (en 1 sola llamada) para confirmar conexión, versión real del servidor, identidad del agente, proyectos autorizados y permiso efectivo (`read`, `propose` o `edit`). Usa exclusivamente las herramientas del catálogo v3 vigente (`get_workspace_info`, `get_entities`, `get_tasks`, `get_requirements_context`, `mutate_project`, `create_proposal`, `manage_task`), nunca herramientas retiradas de versiones 1.x/2.x.
-15. **Informar únicamente resultados comprobados y acciones humanas imprescindibles:** enumera versión del kit, método/rutas reales, estado de los 9 skills y SHA-256, estado de OAuth, versión del servidor, herramientas reales de la sesión, duplicados/obsoletos tratados, permisos efectivos y si hace falta reiniciar el cliente.
+15. **Informar únicamente resultados comprobados y acciones humanas imprescindibles:** enumera versión del kit, método/rutas reales, estado de los 10 skills y SHA-256, estado de OAuth, versión del servidor, herramientas reales de la sesión, duplicados/obsoletos tratados, permisos efectivos y si hace falta reiniciar el cliente.
 
 ## Reinicio del cliente y continuación sin reinstalar
 

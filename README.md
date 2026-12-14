@@ -7,7 +7,7 @@ Distribución oficial, instalador verificado y catálogo SHA-256 de **Agent Skil
 - **Guía y autorización del Integration Bridge:** https://autoeda.pages.dev/bridge
 - **Servidor MCP remoto oficial:** `https://autoeda-api.bachencode2.workers.dev/mcp`
 - **Protocolo y transporte:** MCP `2026-07-28` · Streamable HTTP · OAuth 2.1 con PKCE (`S256`), Client ID Metadata Documents (CIMD) y Dynamic Client Registration (DCR)
-- **Catálogo MCP vigente (v3):** **46 herramientas** (`18` READ · `17` WRITE · `11` COMPUTE) y **9 Skills oficiales** (ver versiones exactas en [`catalog.json`](./catalog.json))
+- **Catálogo MCP vigente (v3):** **46 herramientas** (`18` READ · `17` WRITE · `11` COMPUTE) y **10 Skills oficiales** (ver versiones exactas en [`catalog.json`](./catalog.json))
 
 ---
 
@@ -25,8 +25,9 @@ Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para i
 
 ## Qué incluye el Agent Kit
 
-1. **9 Skills oficiales completos (estándar [Agent Skills](https://agentskills.io/), con `SKILL.md`, `AGENTS.md`, `manifest.json` y `references/`):**
+1. **10 Skills oficiales completos (estándar [Agent Skills](https://agentskills.io/), con `SKILL.md`, `AGENTS.md`, `manifest.json` y `references/`):**
    - `autoeda-mcp`: conexión remota MCP v3 (`?toolset=`, separación READ/WRITE/COMPUTE, idempotencia y `get_workspace_info`), gobernanza y recuperación ante errores.
+   - `autoeda-workflow`: coordinación metodológica transversal (triaje de intención, red no lineal de dependencias, continuidad multiagente en D1, autonomía/gobernanza, validación/iteración y eficiencia operativa).
    - `autoeda-requirements`: definición de producto (`system_definition`), entrevista continua, calidad (`REQ-Q001..REQ-Q019`), trazabilidad, evaluación FMEA y FSD (con 8 Domain Packs en `references/domains/`).
    - `autoeda-architecture`: arquitectura electrónica, bloques funcionales, puertos, buses/ICD, traducción de nivel y verificaciones ERC (`ARC-001..ARC-016`).
    - `autoeda-power`: árboles de alimentación, fuentes, reguladores, perfiles de carga, eficiencia/disipación térmica, secuenciación y comprobaciones `PWR-001..PWR-024`.
@@ -90,7 +91,7 @@ node scripts/install.mjs verify --client <cliente> --check-remote --json
 Cuando un cliente no permita ejecutar `scripts/install.mjs` ni `npx skills` (o para importación manual directa), cada release oficial en [GitHub Releases](https://github.com/bach-e3va/autoeda-agent-kit/releases/latest) publica assets con nombres estables:
 
 - **Skill individual (`<skill-id>.zip`):** `https://github.com/bach-e3va/autoeda-agent-kit/releases/latest/download/<skill-id>.zip` (contiene `<skill-id>/SKILL.md`, `AGENTS.md`, `manifest.json` y `references/`).
-- **Paquete completo (`autoeda-skills-all.zip`):** `https://github.com/bach-e3va/autoeda-agent-kit/releases/latest/download/autoeda-skills-all.zip` (los 9 skills organizados en sus carpetas; no confundir con el ZIP del repositorio completo).
+- **Paquete completo (`autoeda-skills-all.zip`):** `https://github.com/bach-e3va/autoeda-agent-kit/releases/latest/download/autoeda-skills-all.zip` (los 10 skills organizados en sus carpetas; no confundir con el ZIP del repositorio completo).
 - **Verificación de integridad (`SHA256SUMS.txt`):** `https://github.com/bach-e3va/autoeda-agent-kit/releases/latest/download/SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt` en Linux/macOS o `Get-FileHash` en PowerShell).
 
 ### Importación manual según cliente

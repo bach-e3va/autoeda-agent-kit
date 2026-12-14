@@ -8,7 +8,7 @@
 
 ## Procedimiento
 
-### 1. Inspeccionar estado e instalar/actualizar los 9 Skills
+### 1. Inspeccionar estado e instalar/actualizar los 10 Skills
 
 En workspace (alcance por defecto en VS Code):
 

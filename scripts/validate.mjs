@@ -264,7 +264,7 @@ const RETIRED_MCP_TOOLS = [
 const RETIRED_BACKTICK_ONLY_TOOLS = ['create_relation', 'delete_relation'];
 
 const STALE_DOC_PATTERNS = [
-  { re: /\b7\s+skills\b/i, msg: 'obsolete skill count (should be 9 skills)' },
+  { re: /\b(?:7|9)\s+skills\b/i, msg: 'obsolete skill count (should be 10 skills)' },
   { re: /\b(?:42|62|66)\s+herramientas\b/i, msg: 'obsolete MCP tool count (should be 46)' },
   { re: /\bARC-001\.\.ARC-01[345]\b/, msg: 'obsolete ARC rule range (should be ARC-001..ARC-016)' },
   { re: /\bPWR-001\.\.PWR-02[23]\b/, msg: 'obsolete PWR rule range (should be PWR-001..PWR-024)' },

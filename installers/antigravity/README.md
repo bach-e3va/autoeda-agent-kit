@@ -22,7 +22,7 @@ node scripts/install.mjs status --client antigravity --json
 node scripts/install.mjs status --client antigravity --scope workspace --json
 ```
 
-### 2. Instalar o actualizar los 9 Skills completos
+### 2. Instalar o actualizar los 10 Skills completos
 
 - **Opción A — Plugin nativo de Antigravity (recomendado si existe `~/.gemini/config/plugins/autoeda/`):**
   ```bash

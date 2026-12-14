@@ -5,6 +5,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Unreleased]
 
+### Added
+- Documentación, instaladores y orden de catálogo preparados para el décimo skill oficial (`autoeda-workflow`).
+
 ## [3.0.1] - 2026-12-13
 
 ### Added

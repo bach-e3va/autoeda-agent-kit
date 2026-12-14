@@ -44,6 +44,7 @@ function listSkillDirs() {
 
   const preferredOrder = [
     'autoeda-mcp',
+    'autoeda-workflow',
     'autoeda-requirements',
     'autoeda-architecture',
     'autoeda-power',
