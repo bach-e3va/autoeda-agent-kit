@@ -118,8 +118,8 @@ var WRITE_ANNOTATIONS = (title, options = {}) => ({
   openWorldHint: options.openWorld ?? false
 });
 var AUTOEDA_ENGINE_METADATA = {
-  reqRulesVersion: "req-rules-1.2.0",
-  reqRuleRange: "REQ-Q001..REQ-Q019",
+  reqRulesVersion: "req-rules-1.3.0",
+  reqRuleRange: "REQ-Q001..REQ-Q020",
   arcRulesVersion: "arc-rules-1.2.0",
   arcRuleRange: "ARC-001..ARC-016",
   pwrRulesVersion: "pwr-rules-1.1.0",
@@ -242,7 +242,7 @@ var MCP_TOOL_CATALOG = {
     domain: "fsd",
     effect: "READ",
     permission: "read",
-    description: "Lee por secciones seleccionables registros autoritativos (reviews, validations, verifications, domain_requirements, external_links) y snapshots derivados (fsd, traceability). Nunca ejecuta c\xE1lculos en READ.",
+    description: "Lee por secciones seleccionables registros autoritativos (reviews, validations, verifications, domain_requirements, external_links) y snapshots derivados (fsd, readiness, traceability). Nunca ejecuta c\xE1lculos en READ.",
     annotations: READ_ONLY_ANNOTATIONS("Get Requirements and Governance Context")
   },
   record_semantic_review: {
@@ -545,7 +545,7 @@ var IDEMPOTENCY_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 var IDEMPOTENCY_FUTURE_SKEW_MS = 5 * 60 * 1e3;
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "3.1.0";
+var APP_VERSION = "3.2.0";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js

@@ -5,10 +5,11 @@ description: >-
   deterministic checks (REQ-Q*, ARC-*, PWR-*) with cross-module semantic audits,
   classified findings, comments, and task suggestions without self-approving.
 license: MIT
-compatibility: AutoEDA MCP >= 3.0.0 (Streamable HTTP + OAuth 2.1).
+compatibility: AutoEDA MCP >= 3.1.0 (Streamable HTTP + OAuth 2.1). Requires a server
+  exposing the Readiness section of `get_requirements_context`.
 metadata:
   author: AutoEDA
-  version: "3.0.0"
+  version: "3.1.0"
 ---
 
 # AutoEDA Independent Review & Gates
@@ -26,7 +27,7 @@ Perform structured, independent design reviews and pre-baseline gate checks usin
 
 1. **Layer A — Deterministic Backend Checks (Facts):**
    - Global & cross-module (`XMOD-001..XMOD-016`, `XMOD-PIN-BOM`, `RSK-001..RSK-004`, `suspectRelations`, `stalePinsSummary`, `missingDataRequests`, `notEvaluableChecks`, `coreHardwareCoverageRatio`, `moduleCoverageRatio`) via `get_validation_report` / `validate_project`
-   - `REQ-Q001..REQ-Q019` via `check_fsd_readiness`
+   - `REQ-Q001..REQ-Q020` (`req-rules-1.3.0`) via `check_fsd_readiness`; read Requirements eligibility from `get_requirements_context({ projectId, sections: ["readiness"] })` with a `FRESH` envelope, interpreting each finding's `gateImpact` (G1–G4) and `resolutionOwner` — severity is not a gate verdict, and a finding may block G4 without blocking G2. Use each requirement's `effectiveProfile` and derived states (`approvalReadiness`, `designReadiness`, `baselineReadiness`), keeping specification, design, and verification separate.
    - `ARC-001..ARC-016` via `get_architecture_overview`
    - `PWR-001..PWR-024` via `get_power_budget` and `BOM-001..BOM-005` + `BOM-LIBTYPE-UNKNOWN` + `BOM-MODE-COMPAT` via `get_bom`
    - `COMP-001..COMP-007`, `COMP-PKG-MISMATCH`, `COMP-RATINGS`, `COMP-PROVENANCE` via `validate_project({ module: "components" })`
@@ -43,6 +44,7 @@ Perform structured, independent design reviews and pre-baseline gate checks usin
 
 ## 3. Reporting, Reconciliation & Governance
 
-- Classify findings as **Blocker**, **Warning**, or **Observation** with exact entity codes (`REQ-xxx`, `BLK-xxx`, `PWR-xxx`), observed vs expected evidence, and remediation.
+- Classify findings as **Blocker**, **Warning**, or **Observation** with exact entity codes (`REQ-xxx`, `BLK-xxx`, `PWR-xxx`), observed vs expected evidence, and remediation. In Requirements, reconcile semantic findings against the effective review state (`open`, `pending_confirmation`, `valid`, `resolved`, stale, `unknown`) from `get_requirements_context({ sections: ["pending_actions", "reviews"] })`: a resolved observation is history, an agent correction awaiting confirmation is a human decision — neither is a new blocker. Version-only staleness is not evidence; use the semantic fingerprint freshness the backend reports.
 - Publish review notes via `add_comment`, record semantic requirement observations via `record_semantic_review`, suggest follow-up tasks via `manage_task({ action: "suggest", ... })`, and reconcile research tasks only against a `FRESH` full-coverage snapshot via `sync_missing_data_tasks`.
+- **Human independence is not yours to declare:** an AI audit is assistive evidence; it never equals the human independent semantic review. The backend determines `semanticReviewCurrent` and `independentReviewSatisfied`, and G3 in `standard`/`critical` additionally requires those human controls. Never declare a human control satisfied when the engine does not recognize it. The same applies to waivers: they exist only for G3/G4 (never G2), never under effective `critical` nor for `REQ-Q008`/`REQ-Q020`, are exposed per finding as `allowedWaiverGates`, and are granted/revoked only by humans.
 - **Hard Boundary:** Never approve proposals, FSD baselines, pin revisions, or `sync_diff_sets`; never mark `human_verified`, `waived`, or `passed`; never self-assign tasks.

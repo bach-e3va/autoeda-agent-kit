@@ -4,7 +4,7 @@
 
 ## 1. Severity Taxonomy
 
-- **Blocker:** Direct conflict between modules, safety/isolation violation, impossible power budget, missing `Vin_min`/`Vin_max` margin, unapproved/provisional assumption treated as final baseline, or critical deterministic error (`REQ-Q*`, `ARC-*`, `PWR-*`, `PIN-*`, `XMOD-*`).
+- **Blocker:** Direct conflict between modules, safety/isolation violation, impossible power budget, missing `Vin_min`/`Vin_max` margin, unapproved/provisional assumption treated as final baseline, or a deterministic finding whose `gateImpact` blocks the gate under review (`block` on G1/G2/G3/G4 as applicable). Severity alone — including `error`-severity `REQ-Q*` or `XMOD-*` findings — is not a universal blocker: a finding may block G4 without blocking G2. Conversely, never relax safety or verification problems merely because they do not block G2.
 - **Warning:** Weak traceability (`orphan` critical blocks/reqs), missing second-source AML on long-lead/sole-source parts, missing edge-case mode in power budget, or verification method misaligned with metric.
 - **Observation:** Editorial clarity improvements, non-critical naming normalization, or optional test-point / bring-up convenience suggestions.
 

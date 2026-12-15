@@ -5,7 +5,7 @@
 ## 1. Two-Layer Engineering Validation Authority
 
 1. **AutoEDA Deterministic Engine (`@autoeda/engineering`):** Authoritative for modeled structural, traceability, electrical-contract, and consistency checks within its scope:
-   - Requirements & FSD: `REQ-Q001..REQ-Q019` (`check_fsd_readiness`)
+   - Requirements & FSD: `REQ-Q001..REQ-Q020` (`req-rules-1.3.0`, `check_fsd_readiness`)
    - Architecture & ICD: `ARC-001..ARC-016` (`get_architecture_overview` / `compute_context({ module: "architecture" })`)
    - Components & BOM: `COMP-001..COMP-007`, `COMP-PKG-MISMATCH`, `COMP-RATINGS`, `COMP-PROVENANCE`, `BOM-001..BOM-005`, `BOM-LIBTYPE-UNKNOWN`, `BOM-MODE-COMPAT`
    - Power: `PWR-001..PWR-024` (`get_power_budget` / `compute_context({ module: "power" })`)
@@ -51,6 +51,7 @@
 ## 4. Anti-Loop & Anti-Thrash Rules
 
 - **Never repeat an identical operation on unchanged inputs:** If `validate_project`, `compute_pinout`, or `mutate_project` returns the same error/status and nothing changed in D1, retrying will not help.
+- **Requirements correction cycles:** Follow SKL-03 in `autoeda-requirements` (max three cycles on initial creation, two on editing) and its circuit breakers CB-1 (stagnation), CB-2 (oscillation/regression), CB-3 (human dependency), CB-4 (repeated concurrency conflict), and CB-5 (evaluation instability). Do not maintain a second, incompatible limit set here.
 - **Stop micro-tweaking dead ends:** After at most 2–3 failed iterations on the same constraint, step back and:
   1. Re-read the underlying schema/engine finding and upstream entities (`get_entities`, `list_versions`).
   2. Check whether the issue is a physical/architectural incompatibility requiring a strategy pivot (e.g., different IC package, external I2C mux, level shifter, Buck instead of LDO).

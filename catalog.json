@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "kitVersion": "3.1.0",
-  "updatedAt": "2026-12-13",
+  "kitVersion": "3.2.0",
+  "updatedAt": "2026-12-15",
   "repositoryUrl": "https://github.com/bach-e3va/autoeda-agent-kit",
-  "releaseTag": "v3.1.0",
+  "releaseTag": "v3.2.0",
   "mcp": {
     "url": "https://autoeda-api.bachencode2.workers.dev/mcp",
     "transport": "streamable-http",
@@ -12,40 +12,40 @@
     "pkce": "S256",
     "clientIdMetadataDocuments": true,
     "dynamicClientRegistration": true,
-    "minVersion": "3.0.0"
+    "minVersion": "3.1.0"
   },
   "skills": [
     {
       "id": "autoeda-mcp",
       "name": "autoeda-mcp",
       "displayName": "AutoEDA MCP",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "description": "Connect an external AI agent to AutoEDA via remote MCP (Streamable HTTP + OAuth 2.1) and orchestrate the AutoEDA v3 Agent Skills ecosystem.",
       "skillPath": "skills/autoeda-mcp/SKILL.md",
       "manifestPath": "skills/autoeda-mcp/manifest.json",
       "agentGuidePath": "skills/autoeda-mcp/AGENTS.md",
-      "mcpMinVersion": "3.0.0",
-      "publishedAt": "2026-12-13",
-      "changelog": "3.0.0: catálogo consolidado v3 (46 herramientas), toolsets por dominio, separación estricta READ/WRITE/COMPUTE e idempotencia reforzada.",
-      "sha256": "4405777f63da0d53f4d4d2299d237422ebbe0b2933071e81ca5a5882c9ab29d0",
+      "mcpMinVersion": "3.1.0",
+      "publishedAt": "2026-12-15",
+      "changelog": "3.1.0: contratos READ/COMPUTE de Readiness (envoltorios y rutas exactas), gobierno humano sin herramientas MCP, distinción entre idempotencia MCP y REST, y compatibilidad con servidores/cátalogos antiguos.",
+      "sha256": "d0b16f9851c422d52518baabf82574b59e4adaa94c08e879950525c734567490",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-mcp/SKILL.md",
-          "sha256": "4405777f63da0d53f4d4d2299d237422ebbe0b2933071e81ca5a5882c9ab29d0",
-          "bytes": 7877
+          "sha256": "d0b16f9851c422d52518baabf82574b59e4adaa94c08e879950525c734567490",
+          "bytes": 10780
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-mcp/AGENTS.md",
-          "sha256": "a6e3700d4991ee549eef15e949faea2119b2502303b8f3eec3dbe80162aad240",
-          "bytes": 773
+          "sha256": "1b3717bca0a31fb08e699fb925171245bc2e9c9c00c5b006fa1222b21dbc4946",
+          "bytes": 1017
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-mcp/manifest.json",
-          "sha256": "4fa728708c7ba3044db29905ccdf2b8e54c1242e40ca5205d0d71b77120470cb",
-          "bytes": 745
+          "sha256": "098f4bf77defd3de184ddb355f6ed2aad62104b5313b962b886be646017f403a",
+          "bytes": 814
         }
       ],
       "references": []
@@ -54,33 +54,33 @@
       "id": "autoeda-workflow",
       "name": "autoeda-workflow",
       "displayName": "AutoEDA Workflow",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "Coordinate end-to-end electronics engineering projects in AutoEDA across requirements, architecture, components, power, pinout, BOM, CAD, firmware, validation, and review. Use to plan next steps, resume existing projects across sessions or agents, route to specialized AutoEDA skills, manage cross-domain dependencies and iteration loops, and enforce governance and token/tool efficiency without duplicating AutoEDA's deterministic engine.",
       "skillPath": "skills/autoeda-workflow/SKILL.md",
       "manifestPath": "skills/autoeda-workflow/manifest.json",
       "agentGuidePath": "skills/autoeda-workflow/AGENTS.md",
-      "mcpMinVersion": "3.0.0",
-      "publishedAt": "2026-12-13",
-      "changelog": "1.0.0: nuevo skill transversal de coordinación metodológica para proyectos electrónicos en AutoEDA v3 (ciclo operativo, red de dependencias, continuidad multiagente, gobernanza y eficiencia operativa).",
-      "sha256": "606c679a0f906ad935682fc9f4aaf698be4961d32b3ea2366a99dba9707ce85c",
+      "mcpMinVersion": "3.1.0",
+      "publishedAt": "2026-12-15",
+      "changelog": "1.1.0: lectura autoritativa de Readiness, diseño concurrente por designReadiness, gestión de cambios técnicos y reanudación selectiva sin recalcular snapshots a invalidar; rango REQ-Q001..REQ-Q020 (req-rules-1.3.0).",
+      "sha256": "2419f89497570d6ddd4415146e8214ef929bfdeeb3f0fab4f2cac23d8d2cc4d2",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-workflow/SKILL.md",
-          "sha256": "606c679a0f906ad935682fc9f4aaf698be4961d32b3ea2366a99dba9707ce85c",
-          "bytes": 10189
+          "sha256": "2419f89497570d6ddd4415146e8214ef929bfdeeb3f0fab4f2cac23d8d2cc4d2",
+          "bytes": 13018
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-workflow/AGENTS.md",
-          "sha256": "a0ef907f1eb0c432d6526a1af736d43d4ef6bdeb82085ed55a6e69458224b771",
-          "bytes": 888
+          "sha256": "f88b602d4c6385521326707813f0f061433c23490089c7613d4ad8d20b5f5e0c",
+          "bytes": 1188
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-workflow/manifest.json",
-          "sha256": "9a57e4404cf92933bcf851734f3d1a12c22b01003cad2c66dfe024632b225e0c",
-          "bytes": 1591
+          "sha256": "126080776e7397b0f130ee637cf0c66b425ee0cbfc5d7d820b4d1ba470fb7afa",
+          "bytes": 1606
         },
         {
           "path": "references/engineering-lifecycle.md",
@@ -109,8 +109,8 @@
         {
           "path": "references/validation-and-iteration.md",
           "url": "skills/autoeda-workflow/references/validation-and-iteration.md",
-          "sha256": "138e66945a07f393e2b18e84234faf28e299e58196867cddb073a45210cfa6b7",
-          "bytes": 5236
+          "sha256": "89a551e091892612cbe504989942066550ec5a53b33d57558321a98af4358435",
+          "bytes": 5616
         },
         {
           "path": "references/operational-efficiency.md",
@@ -149,7 +149,7 @@
         {
           "path": "references/validation-and-iteration.md",
           "url": "skills/autoeda-workflow/references/validation-and-iteration.md",
-          "sha256": "138e66945a07f393e2b18e84234faf28e299e58196867cddb073a45210cfa6b7"
+          "sha256": "89a551e091892612cbe504989942066550ec5a53b33d57558321a98af4358435"
         },
         {
           "path": "references/operational-efficiency.md",
@@ -167,33 +167,33 @@
       "id": "autoeda-requirements",
       "name": "autoeda-requirements",
       "displayName": "AutoEDA Requirements & FSD",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "description": "Conduct structured electronics engineering product definition, stakeholder interviews, system modeling, requirements management, traceability, quality checks, and FSD generation in AutoEDA via MCP.",
       "skillPath": "skills/autoeda-requirements/SKILL.md",
       "manifestPath": "skills/autoeda-requirements/manifest.json",
       "agentGuidePath": "skills/autoeda-requirements/AGENTS.md",
-      "mcpMinVersion": "3.0.0",
-      "publishedAt": "2026-12-13",
-      "changelog": "3.0.0: migrado a MCP v3 con get_requirements_context por secciones, mutate_project, manage_external_requirement_links y render_document.",
-      "sha256": "b28bdb5ef1e07e3cab2db3ed53c72b1cf3496304bc3b1a1c921127fe3caf5b2b",
+      "mcpMinVersion": "3.1.0",
+      "publishedAt": "2026-12-15",
+      "changelog": "3.1.0: Readiness G1-G4 y perfiles, contratos READ/COMPUTE, procedimiento SKL-01..SKL-08 con disyuntores CB-1..CB-5, promoción sin circularidad, gobierno humano y waivers por allowedWaiverGates.",
+      "sha256": "25556e00e3140d3a6c472bc1133470f279161ad3cd2c863b5c93b9e52c899af8",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-requirements/SKILL.md",
-          "sha256": "b28bdb5ef1e07e3cab2db3ed53c72b1cf3496304bc3b1a1c921127fe3caf5b2b",
-          "bytes": 5310
+          "sha256": "25556e00e3140d3a6c472bc1133470f279161ad3cd2c863b5c93b9e52c899af8",
+          "bytes": 15340
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-requirements/AGENTS.md",
-          "sha256": "3552aa7e5309a2ddae5726853712c8299af0b571cdfebeed922629ab256c3458",
-          "bytes": 630
+          "sha256": "4d30b7c65ddd0e25323193765c1865c96fdb1050052f64c6f69454d20ccd10c1",
+          "bytes": 1188
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-requirements/manifest.json",
-          "sha256": "a5732aa8e011ed92e25d899a8978fbfa59a043cf25ba5ff6b8ee9885cfe941b5",
-          "bytes": 2057
+          "sha256": "d2653dab8358f177a62ddf4ba8f6bf20dac1915b595e40fdce22a267fef2aa8b",
+          "bytes": 2189
         },
         {
           "path": "references/interview-methodology.md",
@@ -216,14 +216,20 @@
         {
           "path": "references/requirement-quality.md",
           "url": "skills/autoeda-requirements/references/requirement-quality.md",
-          "sha256": "bbe929c5ea44888377acd9340a2aadc14662eb1cbc5e467cb1bbda2ff1f47ba7",
-          "bytes": 2559
+          "sha256": "92c88d1c0303c8e702d2e61d0f2091ffee05e5062f54aa263c62b4f99be6b966",
+          "bytes": 5881
+        },
+        {
+          "path": "references/readiness-gates.md",
+          "url": "skills/autoeda-requirements/references/readiness-gates.md",
+          "sha256": "2644ca526b7e6c62aecf2bd9e2ff88efc7d671df9e28be730edbc862075124c3",
+          "bytes": 12481
         },
         {
           "path": "references/fsd-structure.md",
           "url": "skills/autoeda-requirements/references/fsd-structure.md",
-          "sha256": "e4df03ee5aefa8813aa2804a38f74ba2ef5975b68dfd61ffe6963f4914853c71",
-          "bytes": 3421
+          "sha256": "5911313b3d079a05ca015cf8d6fd8011c745d6ea252acee8bda5a737a2838a47",
+          "bytes": 3504
         },
         {
           "path": "references/system-models.md",
@@ -305,12 +311,17 @@
         {
           "path": "references/requirement-quality.md",
           "url": "skills/autoeda-requirements/references/requirement-quality.md",
-          "sha256": "bbe929c5ea44888377acd9340a2aadc14662eb1cbc5e467cb1bbda2ff1f47ba7"
+          "sha256": "92c88d1c0303c8e702d2e61d0f2091ffee05e5062f54aa263c62b4f99be6b966"
+        },
+        {
+          "path": "references/readiness-gates.md",
+          "url": "skills/autoeda-requirements/references/readiness-gates.md",
+          "sha256": "2644ca526b7e6c62aecf2bd9e2ff88efc7d671df9e28be730edbc862075124c3"
         },
         {
           "path": "references/fsd-structure.md",
           "url": "skills/autoeda-requirements/references/fsd-structure.md",
-          "sha256": "e4df03ee5aefa8813aa2804a38f74ba2ef5975b68dfd61ffe6963f4914853c71"
+          "sha256": "5911313b3d079a05ca015cf8d6fd8011c745d6ea252acee8bda5a737a2838a47"
         },
         {
           "path": "references/system-models.md",
@@ -661,46 +672,46 @@
       "id": "autoeda-review",
       "name": "autoeda-review",
       "displayName": "AutoEDA Independent Review",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "description": "Conduct independent engineering gate reviews across AutoEDA modules: combine deterministic checks (REQ-Q*, ARC-*, PWR-*) with cross-module semantic audits, classified findings, comments, and task suggestions without self-approving.",
       "skillPath": "skills/autoeda-review/SKILL.md",
       "manifestPath": "skills/autoeda-review/manifest.json",
       "agentGuidePath": "skills/autoeda-review/AGENTS.md",
-      "mcpMinVersion": "3.0.0",
-      "publishedAt": "2026-12-13",
-      "changelog": "3.0.0: migrado a MCP v3 con reutilización de get_validation_report, reconcileTasks explícito y toolset independiente sin mutaciones.",
-      "sha256": "d94918fe9afe0b1a8df02e0599358307fb1cba86548c3d5f3af4b51c59fb3231",
+      "mcpMinVersion": "3.1.0",
+      "publishedAt": "2026-12-15",
+      "changelog": "3.1.0: clasificación por gateImpact G1-G4 y resolutionOwner sobre Readiness FRESH, independencia humana no declarable por IA, gobierno de waivers G3/G4 y rango REQ-Q001..REQ-Q020.",
+      "sha256": "de939a7d901421ecd31db809cdeb32e668bfce24d548c257801e9de990544cdf",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-review/SKILL.md",
-          "sha256": "d94918fe9afe0b1a8df02e0599358307fb1cba86548c3d5f3af4b51c59fb3231",
-          "bytes": 4398
+          "sha256": "de939a7d901421ecd31db809cdeb32e668bfce24d548c257801e9de990544cdf",
+          "bytes": 6021
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-review/AGENTS.md",
-          "sha256": "d9997c6dad2dc3c759d79eb8d9cc0a3c0a28a9ee0c8f5194680fe982f6c40cb3",
-          "bytes": 622
+          "sha256": "ec6336feea6bd480afcaf5e59feee31b39c1b975180361082e78de0b8c09660e",
+          "bytes": 842
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-review/manifest.json",
-          "sha256": "2e47d2b8133ced586f8f403dd852aa6d68b07e950e45517ec6088755b082be39",
-          "bytes": 773
+          "sha256": "45fee07c38291e3196511a580752c7257cc0aa89cdc9844390d81593be42ddf8",
+          "bytes": 819
         },
         {
           "path": "references/gate-checks.md",
           "url": "skills/autoeda-review/references/gate-checks.md",
-          "sha256": "d2b3b233c7c29153b12859d9962213f12bfcd67c02d41022dbbe84a3ecaa90f9",
-          "bytes": 2529
+          "sha256": "0616282557f5f79282c9ebb4bd29de7d6f00df60c19aa9615570f216339da5a7",
+          "bytes": 2808
         }
       ],
       "references": [
         {
           "path": "references/gate-checks.md",
           "url": "skills/autoeda-review/references/gate-checks.md",
-          "sha256": "d2b3b233c7c29153b12859d9962213f12bfcd67c02d41022dbbe84a3ecaa90f9"
+          "sha256": "0616282557f5f79282c9ebb4bd29de7d6f00df60c19aa9615570f216339da5a7"
         }
       ]
     }

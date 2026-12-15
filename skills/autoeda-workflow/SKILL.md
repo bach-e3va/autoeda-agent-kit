@@ -7,10 +7,11 @@ description: >-
   specialized AutoEDA skills, manage cross-domain dependencies and iteration loops, and
   enforce governance and token/tool efficiency without duplicating AutoEDA's deterministic engine.
 license: MIT
-compatibility: AutoEDA MCP >= 3.0.0 (Streamable HTTP + OAuth 2.1).
+compatibility: AutoEDA MCP >= 3.1.0 (Streamable HTTP + OAuth 2.1). Requires a server
+  exposing the Readiness section of `get_requirements_context`.
 metadata:
   author: AutoEDA
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # AutoEDA Engineering Workflow Coordinator
@@ -77,7 +78,8 @@ Engineering domains form a **non-linear dependency network**, not a rigid waterf
 ## 4. Essential Autonomy, Epistemic & Efficiency Rules
 
 - **Consult the Engineer on Material Decisions:** Ask before deciding or changing mandatory requirements, functional scope, cost ceilings, safety/isolation, core architecture, approved baselines/revisions, destructive edits, or trade-offs tied to user preference. Handle reversible, routine, or pre-authorized steps autonomously within effective permissions.
-- **Human-Only Governance Gates:** Never set `verificationState: "human_verified"`, `requirement.state: "Aprobado"`, `fw_test_case` `passed`/`waived`, or `waived` findings; never approve proposals, FSD baselines, pin revisions, or `sync_diff_sets`; never self-assign tasks (`manage_task` `action: "suggest"` only).
+- **Human-Only Governance Gates:** Never set `verificationState: "human_verified"`, `requirement.state: "Aprobado"`, `fw_test_case` `passed`/`waived`, or `waived` findings; never approve proposals, FSD baselines, pin revisions, or `sync_diff_sets`; never self-assign tasks (`manage_task` `action: "suggest"` only). In Requirements, never resolve semantic observations (`resolvesReviewIds`) or confirm your own corrections: correct the content, then hand off — the observation stays visible as a human pending action until the engineer decides.
+- **Requirements Pending Actions:** For "what remains / what should I do next" in Requirements, read `get_requirements_context({ sections: ["pending_actions"] })` (stable action ids, capability, partial-source status) instead of rebuilding state from scattered findings, reviews, tasks, and proposals. Detail of the correction handoff lives in `autoeda-requirements`.
 - **Epistemic Honesty:** Explicitly separate verified facts, engineer inputs, assumptions, estimates, proposals, and approved decisions. Never report `STALE`, `MISSING`, `budget_exhausted`, `notEvaluableChecks`, or metadata-only `render_document` overviews as validated design passes.
 - **Operational Efficiency (Mandatory):**
   1. Read selectively (`compact: true`, `detail: "summary"`, `entityIds[]`, `sections[]`, pagination); never dump full snapshots by default.
@@ -88,7 +90,18 @@ Engineering domains form a **non-linear dependency network**, not a rigid waterf
 
 ---
 
-## 5. On-Demand Reference Library
+## 5. Requirements Readiness & Cross-Domain Continuity
+
+This skill coordinates; it does not duplicate `autoeda-requirements` readiness logic.
+
+- **Authoritative Requirements Read:** Use `get_requirements_context({ projectId, sections: ["readiness"] })` and its READ envelope (`readiness.status`, `readiness.snapshotId`, `readiness.readiness.project`, `readiness.readiness.byRequirement`, `readiness.readiness.gateToken`, `readiness.findings`). The envelope `status` (`FRESH` | `STALE` | `MISSING`) is authoritative; embedded payloads inside a stale envelope are historical. Load `pending_actions` (returned as `pendingActions`) only when pending decisions/actions are needed. Materialize explicitly with `check_fsd_readiness({ projectId, force: false })` when a current evaluation is needed and none covers the changes.
+- **Concurrent Design:** Use `designReadiness` (`retirado | no_apto_diseno | respaldado_por_aprobacion | respaldado_con_cambio_en_curso | apto_diseno_preliminar`). Permit exploratory design where the state allows it and label it preliminary; block only the scope affected by pertinent G1 impediments. Requirement approval never verifies physical design.
+- **Technical Change Management:** Before material changes with relevant dependents, consult existing impact state or compute `analyze_impact({ kind: "cascade", projectId, entityId })` when needed, inspect the current state of affected entities, then propose (`create_proposal`) without direct authorization or apply the permitted modification with it. Warn about material consequences, preserve approvals and historical baselines, and re-evaluate affected contexts when warranted. Administrative changes do not require `analyze_impact` every time.
+- **Resume:** Identify project and permissions if unknown; read the pertinent live state; recover proposals, tasks, and decisions; reuse `FRESH` evaluations; evaluate before writing only when the decision depends on the result. If drafts to complete are already known, batch the elaboration and evaluate after the block — do not compute a snapshot that an already-determined modification will immediately invalidate.
+
+---
+
+## 6. On-Demand Reference Library
 
 Load a reference file **only** when the current task requires that depth:
 

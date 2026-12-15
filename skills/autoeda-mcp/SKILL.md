@@ -5,10 +5,11 @@ description: >-
   select specialized toolsets, and apply the v3 READ/WRITE/COMPUTE, batch mutation,
   idempotency, snapshot freshness, and recovery contract.
 license: MIT
-compatibility: AutoEDA MCP >= 3.0.0 (Streamable HTTP + OAuth 2.1).
+compatibility: AutoEDA MCP >= 3.1.0 (Streamable HTTP + OAuth 2.1). Requires a server
+  exposing the Readiness section of `get_requirements_context`.
 metadata:
   author: AutoEDA
-  version: "3.0.0"
+  version: "3.1.0"
 ---
 
 # AutoEDA MCP (v3)
@@ -49,7 +50,8 @@ Use a focused `?toolset=<profile>` URL parameter when working in a single domain
 
 ### 1. Strict READ / WRITE / COMPUTE Separation
 
-- **READ (`get_*`, `list_*`):** Reads persisted DB rows or materialized snapshots (`FRESH`, `STALE`, `MISSING`). Never triggers engines, solvers, or external suppliers. Pass `allowStale: true` only when inspecting outdated snapshots intentionally.
+- **READ (`get_*`, `list_*`):** Reads persisted DB rows or materialized snapshots (`FRESH`, `STALE`, `MISSING`). Never triggers engines, solvers, or external suppliers. Pass `allowStale: true` only when inspecting outdated snapshots intentionally (historical information only, never current approval evidence). `get_requirements_context({ projectId, sections })` admits up to nine sections (`fsd`, `readiness`, `reviews`, `validations`, `verifications`, `traceability`, `domain_requirements`, `external_links`, `pending_actions`; default `fsd`; never request all nine by default). `fsd`, `readiness`, and `traceability` are snapshot-backed; `pending_actions` merges materialized data with live sources and never recalculates the engine.
+- **Requirements READ/COMPUTE envelopes:** READ — `get_requirements_context({ projectId, sections: ["readiness", "pending_actions"] })` returns `readiness.status`, `readiness.snapshotId`, `readiness.computedAt`, `readiness.engineVersion`, `readiness.sourceRevisions`, `readiness.currentRevisions`, `readiness.readiness.project`, `readiness.readiness.byRequirement`, `readiness.readiness.gateToken`, `readiness.findings`, and `pendingActions` (the section is `pending_actions`; the returned property is `pendingActions` — never document `response.pending_actions`). Do not assume `readiness.readiness` exists when no materialized snapshot is available. COMPUTE — `check_fsd_readiness({ projectId, force: false })` returns top-level `status`, `snapshotId`, `computedAt`, `engineVersion`, `readiness.project`, `readiness.byRequirement`, `readiness.gateToken`, `findings`. In both tools the envelope status is authoritative.
 - **COMPUTE (`compute_context`, `validate_project`, `check_fsd_readiness`, `compute_pinout`, `analyze_impact`, `render_document`, `export_cad`, `export_firmware_contract`, `preview_cad_diff`, `parse_vendor_pin_profile`, `parse_espidf_artifact`):** Explicitly runs deterministic engines/parsers/exporters and materializes snapshots. Never mutates authoritative entities, approvals, or tasks.
 - **WRITE (`mutate_project`, `create_proposal`, `add_comment`, `manage_task`, `record_semantic_review`, `manage_external_requirement_links`, `refresh_supplier_parts`, `sync_missing_data_tasks`, `submit_technical_evidence`, `import_*`, `record_*`, `notify_revalidation`):** Persists audited changes atomically. Never runs global validation synchronously afterward.
 
@@ -57,7 +59,7 @@ Use a focused `?toolset=<profile>` URL parameter when working in a single domain
 
 - With **`propose`** permission (default): submit coherent changes via `create_proposal` (supports `dryRun: true`, `tempId` / `$<tempId>`, `dataPatch`).
 - With **`edit`** permission: use `mutate_project` with a unique timestamped `idempotencyKey` (`ts:<unix_ms>:<id>` or UUIDv7), `operations[]` (up to 10: `"create"` with `tempId`/`$tempId`, `"patch"` with `expectedVersion`, `"replace"`, `"create_relation"`, `"delete_relation"` with `expectedProjectRevision`), and optional `dryRun: true`.
-- **Strict governance:** Never set `verificationState: "human_verified"`, never approve proposals/baselines/pin revisions/diff sets, never waive findings, and never self-assign tasks (`manage_task` with `action: "suggest"` only suggests; `action: "update_status"` updates already-assigned tasks).
+- **Strict governance:** Never set `verificationState: "human_verified"`, never approve proposals/baselines/pin revisions/diff sets, never waive findings, and never self-assign tasks (`manage_task` with `action: "suggest"` only suggests; `action: "update_status"` updates already-assigned tasks). There are **no MCP tools** to approve requirements, confirm human assumptions, approve baselines, grant waivers, or change a project's `policyProfile` — these are human operations in the AutoEDA UI, and `authorizedBy` on waiver evidence is backend audit data, never an agent-supplied field. Agents may preserve pre-existing human data during legitimate administrative updates, but never grant new human decisions or record semantic resolutions (`resolvesReviewIds`).
 
 ### 3. Error Recovery & Idempotency
 
@@ -69,6 +71,8 @@ Use a focused `?toolset=<profile>` URL parameter when working in a single domain
 - **`INCOMPLETE_COVERAGE`:** `sync_missing_data_tasks` requires a `FRESH` full-coverage snapshot; resolve blocking/partial checks or specify the complete evaluated module.
 - **`FORBIDDEN`:** Use `create_proposal` instead of `mutate_project` when holding `propose`, or ask the user to authorize in `/connections`.
 - **`UPSTREAM_UNAVAILABLE`:** External supplier API failed; check persisted observations via `get_supplier_snapshot` and never fabricate commercial data.
+- **Idempotency contracts are distinct:** the MCP `idempotencyKey` on `mutate_project` (identical retry, 7-day replay window) is not the frontend HTTP `Idempotency-Key` contract (24 h). Never substitute one for the other. Structured G2/G3 conflict objects (`GateConflictDetails`) belong to the human REST governance operations; do not document them as returned by every MCP tool. Repeated concurrency conflicts on the same requirement follow the agent-side circuit breaker CB-4 in `autoeda-requirements`.
+- **Compatibility:** These skills require a server exposing the Readiness capabilities (`mcpMinVersion` 3.1.0). Against an older server, a stale client catalog, or a missing `readiness` section: report the incompatibility, do not rebuild G2/G3 eligibility by inference, do not use obsolete tools, and do not declare current results you cannot verify. A version number alone is not proof — a client may retain an old MCP catalog.
 
 ## Catalog Summary (46 Tools)
 
