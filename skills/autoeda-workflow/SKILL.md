@@ -7,11 +7,11 @@ description: >-
   specialized AutoEDA skills, manage cross-domain dependencies and iteration loops, and
   enforce governance and token/tool efficiency without duplicating AutoEDA's deterministic engine.
 license: MIT
-compatibility: AutoEDA MCP >= 3.1.0 (Streamable HTTP + OAuth 2.1). Requires a server
+compatibility: AutoEDA MCP >= 3.3.0 (Streamable HTTP + OAuth 2.1). Requires a server
   exposing the Readiness section of `get_requirements_context`.
 metadata:
   author: AutoEDA
-  version: "1.1.0"
+  version: "1.4.0"
 ---
 
 # AutoEDA Engineering Workflow Coordinator
@@ -78,13 +78,14 @@ Engineering domains form a **non-linear dependency network**, not a rigid waterf
 ## 4. Essential Autonomy, Epistemic & Efficiency Rules
 
 - **Consult the Engineer on Material Decisions:** Ask before deciding or changing mandatory requirements, functional scope, cost ceilings, safety/isolation, core architecture, approved baselines/revisions, destructive edits, or trade-offs tied to user preference. Handle reversible, routine, or pre-authorized steps autonomously within effective permissions.
-- **Human-Only Governance Gates:** Never set `verificationState: "human_verified"`, `requirement.state: "Aprobado"`, `fw_test_case` `passed`/`waived`, or `waived` findings; never approve proposals, FSD baselines, pin revisions, or `sync_diff_sets`; never self-assign tasks (`manage_task` `action: "suggest"` only). In Requirements, never resolve semantic observations (`resolvesReviewIds`) or confirm your own corrections: correct the content, then hand off — the observation stays visible as a human pending action until the engineer decides.
+- **Human-Only Governance Gates:** Never set `verificationState: "human_verified"`, `requirement.state: "Aprobado"`, `fw_test_case` `passed`/`waived`, or `waived` findings; never approve proposals, FSD baselines, pin revisions, or `sync_diff_sets`; never self-assign tasks (`manage_task` `action: "suggest"` only). In Requirements, never record human semantic dictámenes or confirm your own corrections as a human: correct the content and, when evidence-backed, close the item **technically** via `resolve_requirement_issue` (`edit`; basis + evidence, server-stamped) — that is ordinary technical closure, not the engineer's dictamen, and never substitutes a mandatory independent human review under `critical`.
 - **Requirements Pending Actions:** For "what remains / what should I do next" in Requirements, read `get_requirements_context({ sections: ["pending_actions"] })` (stable action ids, capability, partial-source status) instead of rebuilding state from scattered findings, reviews, tasks, and proposals. Detail of the correction handoff lives in `autoeda-requirements`.
+- **"Resolvamos las alertas de requisitos de este proyecto":** confirm project/permissions, read the canonical `pending_actions` projection (never rebuild it from scattered findings) and its freshness/coverage (`partialErrors`/`sourcesStatus` — unknown is never zero), resolve technically determinable items via `resolve_requirement_issue` (`edit`, mandatory `expectedVersion` + `idempotencyKey`: assumptions, open items, semantic observations — only through that tool, never `record_semantic_review` — suspect relations, system questions/conditions; always with typed evidence linkage), prepare human confirmations (`stakeholder_prepare`, `baseline_prepare`, `waiver_prepare` — preparation only, never decisions; materialize only the snapshot each variant requires — `requirements/overview` for `baseline_prepare`, readiness for `waiver_prepare` — per `autoeda-requirements`), re-evaluate once per coherent block with `check_fsd_readiness` (never after each individual resolution, never `force: true` by default), and hand the engineer only the remaining human decisions. Cross-module impacts (`cross_module_finding`, G4) route to their owning module/entity without reopening approved specifications automatically.
 - **Epistemic Honesty:** Explicitly separate verified facts, engineer inputs, assumptions, estimates, proposals, and approved decisions. Never report `STALE`, `MISSING`, `budget_exhausted`, `notEvaluableChecks`, or metadata-only `render_document` overviews as validated design passes.
 - **Operational Efficiency (Mandatory):**
   1. Read selectively (`compact: true`, `detail: "summary"`, `entityIds[]`, `sections[]`, pagination); never dump full snapshots by default.
   2. Reuse `FRESH` validation/context snapshots when inputs have not changed; prefer targeted module `compute_context` / `validate_project` over repeated global runs.
-  3. Batch coherent writes via `create_proposal` or `mutate_project` (`edit`, max 10 ops) only when batching lowers total cost; avoid redundant read-write-read-validate loops.
+  3. Batch coherent writes via `create_proposal` or `mutate_project` (`edit`, max 10 ops) only when batching lowers total cost; avoid redundant read-write-read-validate loops. Do not repeat `get_workspace_info` once project/identity/permissions are established, and reuse ids/versions returned by successful responses instead of re-reading just-written entities. Never launch concurrent writes on the same entity with a stale version, never invent a batch capability the tool does not have (e.g. for `resolve_requirement_issue`), and stop retrying after repeated concurrency conflicts on the same scope (circuit breaker CB-4 in `autoeda-requirements`).
   4. Check `get_supplier_snapshot` before calling `refresh_supplier_parts`; prioritize primary manufacturer datasheets.
   5. Stop immediately when the requested task reaches sufficient evidence—do not invent extra audits or unrequested changes.
 

@@ -118,7 +118,7 @@ var WRITE_ANNOTATIONS = (title, options = {}) => ({
   openWorldHint: options.openWorld ?? false
 });
 var AUTOEDA_ENGINE_METADATA = {
-  reqRulesVersion: "req-rules-1.3.0",
+  reqRulesVersion: "req-rules-1.4.0",
   reqRuleRange: "REQ-Q001..REQ-Q020",
   arcRulesVersion: "arc-rules-1.2.0",
   arcRuleRange: "ARC-001..ARC-016",
@@ -252,6 +252,14 @@ var MCP_TOOL_CATALOG = {
     permission: "propose",
     description: "Registra una revisi\xF3n sem\xE1ntica de agente (draft_observation o needs_human_revision) seg\xFAn ISO/IEC/IEEE 29148; nunca autoaprueba.",
     annotations: WRITE_ANNOTATIONS("Record Agent Semantic Review")
+  },
+  resolve_requirement_issue: {
+    title: "Resolve Requirement Issue Technically",
+    domain: "fsd",
+    effect: "WRITE",
+    permission: "edit",
+    description: "Resuelve t\xE9cnicamente incidencias de requisitos (supuestos en TBR, elementos abiertos TBD/TBR, observaciones sem\xE1nticas y relaciones sospechosas) adjuntando evidencia y base t\xE9cnica; puede preparar una validaci\xF3n con stakeholders (in_validation) sin decidirla. Requiere edit. Nunca aprueba requisitos, baselines ni exenciones ni emite dict\xE1menes humanos.",
+    annotations: WRITE_ANNOTATIONS("Resolve Requirement Issue Technically")
   },
   manage_external_requirement_links: {
     title: "Manage External Requirement Links",
@@ -545,7 +553,7 @@ var IDEMPOTENCY_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 var IDEMPOTENCY_FUTURE_SKEW_MS = 5 * 60 * 1e3;
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "3.2.0";
+var APP_VERSION = "3.3.0";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js

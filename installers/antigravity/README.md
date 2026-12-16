@@ -54,7 +54,7 @@ agy mcp add autoeda https://autoeda-api.bachencode2.workers.dev/mcp
 agy mcp list
 ```
 
-Equivalente JSON (catálogo completo de 46 herramientas por defecto, sin tokens estáticos):
+Equivalente JSON (catálogo completo de 47 herramientas por defecto, sin tokens estáticos):
 
 ```json
 {
@@ -79,6 +79,6 @@ node scripts/install.mjs verify --client antigravity --check-remote --json
 # añade --plugin o --scope workspace según el método elegido
 ```
 
-En la sesión autenticada, comprueba con `get_workspace_info` la versión real del servidor (`3.0.0`+), las **46 herramientas** reales del catálogo completo y tus permisos efectivos (usa únicamente herramientas vigentes de MCP v3, nunca interfaces retiradas de versiones anteriores).
+En la sesión autenticada, comprueba con `get_workspace_info` la versión real del servidor (`3.0.0`+), las **47 herramientas** reales del catálogo completo y tus permisos efectivos (usa únicamente herramientas vigentes de MCP v3, nunca interfaces retiradas de versiones anteriores).
 
 > **Si Antigravity conserva un catálogo antiguo en caché** (por ejemplo 70 herramientas o herramientas retiradas), **no** reinstales repetidamente los skills ni modifiques el servidor remoto: solicita reiniciar completamente la aplicación Antigravity, abrir una sesión nueva y repetir únicamente la verificación con `get_workspace_info`.

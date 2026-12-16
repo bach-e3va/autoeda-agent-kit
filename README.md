@@ -7,7 +7,7 @@ Distribución oficial, instalador verificado y catálogo SHA-256 de **Agent Skil
 - **Guía y autorización del Integration Bridge:** https://autoeda.pages.dev/bridge
 - **Servidor MCP remoto oficial:** `https://autoeda-api.bachencode2.workers.dev/mcp`
 - **Protocolo y transporte:** MCP `2026-07-28` · Streamable HTTP · OAuth 2.1 con PKCE (`S256`), Client ID Metadata Documents (CIMD) y Dynamic Client Registration (DCR)
-- **Catálogo MCP vigente (v3):** **46 herramientas** (`18` READ · `17` WRITE · `11` COMPUTE) y **10 Skills oficiales** (ver versiones exactas en [`catalog.json`](./catalog.json))
+- **Catálogo MCP vigente (v3):** **47 herramientas** (`18` READ · `18` WRITE · `11` COMPUTE) y **10 Skills oficiales** (ver versiones exactas en [`catalog.json`](./catalog.json))
 
 ---
 
@@ -37,7 +37,7 @@ Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para i
    - `autoeda-firmware`: arquitectura de firmware embebido, contratos HW-FW v2, parsers ESP-IDF, reglas `FW-001..FW-016` y registro de build runs.
    - `autoeda-review`: revisiones independientes de compuerta inter-módulo (requisitos, arquitectura, alimentación, componentes, pinout, riesgos, CAD, firmware y documentación).
 2. **Conexión al servidor MCP remoto (`https://autoeda-api.bachencode2.workers.dev/mcp`):**
-   - **46 herramientas MCP** oficiales (`18 READ / 17 WRITE / 11 COMPUTE`) sobre Cloudflare Workers + D1, con arranque unificado mediante `get_workspace_info`, mutaciones atómicas (`mutate_project`), propuestas (`create_proposal`) y tareas (`manage_task`).
+   - **47 herramientas MCP** oficiales (`18 READ / 18 WRITE / 11 COMPUTE`) sobre Cloudflare Workers + D1, con arranque unificado mediante `get_workspace_info`, mutaciones atómicas (`mutate_project`), propuestas (`create_proposal`) y tareas (`manage_task`).
    - **No** instala ni ejecuta ningún servidor MCP local ni da acceso directo a D1.
 3. **AutoEDA Integration Bridge local ([`bridge/README.md`](./bridge/README.md)):**
    - Ejecutable autocontenido en [`bridge/autoeda-bridge.mjs`](./bridge/autoeda-bridge.mjs) (requiere **Node.js ≥ 22**, sin `npm install`) para conectar carpetas locales de **KiCad**, la extensión de **EasyEDA Pro** y proyectos **ESP-IDF** sin sobrescribir cambios locales (`409 LOCAL_DIRTY`).
@@ -118,7 +118,7 @@ Cuando un cliente no permita ejecutar `scripts/install.mjs` ni `npx skills` (o p
 
 | Síntoma / Error | Causa probable | Solución |
 |---|---|---|
-| La sesión muestra herramientas retiradas o un número distinto de 46 | Caché MCP de una sesión o versión anterior del cliente | No reinstales repetidamente ni toques el servidor; reinicia completamente el cliente, abre una sesión nueva y verifica con `get_workspace_info`. |
+| La sesión muestra herramientas retiradas o un número distinto de 47 | Caché MCP de una sesión o versión anterior del cliente | No reinstales repetidamente ni toques el servidor; reinicia completamente el cliente, abre una sesión nueva y verifica con `get_workspace_info`. |
 | OAuth cancelado (`access_denied`) o `401` en sesión | Consentimiento cancelado o token vencido | Reintenta el flujo OAuth del cliente (`Authenticate`, `/mcp`, `codex mcp login autoeda`, `opencode mcp auth autoeda`). |
 | `401 Unauthorized` con `WWW-Authenticate` al hacer `GET /mcp` sin cliente | Comportamiento normal del endpoint protegido | El servidor remoto está operativo; autentica desde tu cliente MCP. |
 | `HASH_MISMATCH` en `validate` o `install` | Archivo alterado o descarga incompleta | Vuelve a obtener el kit desde el tag/rama oficial y ejecuta `node scripts/validate.mjs`. |

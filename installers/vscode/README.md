@@ -46,4 +46,4 @@ Usa el enlace oficial desde https://autoeda.pages.dev/mcp (`https://vscode.dev/r
 node scripts/install.mjs verify --client vscode --scope workspace --check-remote --json
 ```
 
-Confirma la confianza del servidor cuando VS Code lo solicite, completa OAuth 2.1 y verifica en sesión con `get_workspace_info` (**46 herramientas** reales y permisos efectivos). Si VS Code conserva un catálogo MCP antiguo, recarga la ventana o reinicia el servidor MCP desde la paleta de comandos.
+Confirma la confianza del servidor cuando VS Code lo solicite, completa OAuth 2.1 y verifica en sesión con `get_workspace_info` (**47 herramientas** reales y permisos efectivos). Si VS Code conserva un catálogo MCP antiguo, recarga la ventana o reinicia el servidor MCP desde la paleta de comandos.

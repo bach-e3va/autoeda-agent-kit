@@ -8,6 +8,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Added
 - Documentación, instaladores y orden de catálogo preparados para el décimo skill oficial (`autoeda-workflow`).
 
+## [3.3.0] - 2026-12-16
+
+### Added
+- Sincronización oficial de Skills desde AutoEDA 3.3.0: `autoeda-mcp`, `autoeda-requirements` y `autoeda-review` 3.4.0 y `autoeda-workflow` 1.4.0 (con `mcpMinVersion` 3.3.0), incluyendo la resolución técnica gobernada mediante `resolve_requirement_issue`, la recuperación idempotente corregida (misma clave y payload, ventana de 7 días) y procedimientos de llamada optimizados.
+
+### Changed
+- Documentación e instaladores alineados al catálogo vigente de **47 herramientas** (`18 READ / 18 WRITE / 11 COMPUTE`) y **10 Skills** oficiales.
+- Bundle autocontenido del Integration Bridge actualizado desde la fuente de AutoEDA.
+
+### Fixed
+- Conteos documentales obsoletos (46 herramientas / 17 WRITE) en `README.md`, `AGENTS.md` e instaladores por cliente.
+
 ## [3.0.1] - 2026-12-13
 
 ### Added

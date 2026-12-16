@@ -45,4 +45,4 @@ Usa el enlace 1-clic desde https://autoeda.pages.dev/mcp (`cursor://anysphere.cu
 node scripts/install.mjs verify --client cursor --check-remote --json
 ```
 
-Completa el inicio de sesión OAuth 2.1 cuando Cursor lo solicite y verifica llamando a `get_workspace_info` (**46 herramientas** reales y permisos efectivos). Si Cursor mantiene herramientas en caché de una sesión previa, recarga la ventana o reinicia Cursor y abre un chat nuevo.
+Completa el inicio de sesión OAuth 2.1 cuando Cursor lo solicite y verifica llamando a `get_workspace_info` (**47 herramientas** reales y permisos efectivos). Si Cursor mantiene herramientas en caché de una sesión previa, recarga la ventana o reinicia Cursor y abre un chat nuevo.

@@ -5,7 +5,7 @@
 ## 1. Two-Layer Engineering Validation Authority
 
 1. **AutoEDA Deterministic Engine (`@autoeda/engineering`):** Authoritative for modeled structural, traceability, electrical-contract, and consistency checks within its scope:
-   - Requirements & FSD: `REQ-Q001..REQ-Q020` (`req-rules-1.3.0`, `check_fsd_readiness`)
+   - Requirements & FSD: `REQ-Q001..REQ-Q020` (`req-rules-1.4.0`, `check_fsd_readiness`)
    - Architecture & ICD: `ARC-001..ARC-016` (`get_architecture_overview` / `compute_context({ module: "architecture" })`)
    - Components & BOM: `COMP-001..COMP-007`, `COMP-PKG-MISMATCH`, `COMP-RATINGS`, `COMP-PROVENANCE`, `BOM-001..BOM-005`, `BOM-LIBTYPE-UNKNOWN`, `BOM-MODE-COMPAT`
    - Power: `PWR-001..PWR-024` (`get_power_budget` / `compute_context({ module: "power" })`)

@@ -30,20 +30,20 @@ Este archivo define el contrato operativo obligatorio para cualquier agente de I
 10. **Conservar otros servidores, plugins y skills:** preserva intactos todos los demás servidores MCP, plugins, skills ajenos a AutoEDA y personalizaciones locales documentadas.
 11. **Reutilizar OAuth 2.1 válido o iniciar autenticación cuando sea necesario:** si la autorización OAuth 2.1 existente sigue operativa, reutilízala sin forzar reautenticación innecesaria; solo solicita intervención humana en el navegador cuando falte autorización o haya expirado/fallado.
 12. **Verificar integridad SHA-256, servidor y compatibilidad:** ejecuta `node scripts/install.mjs verify --client <cliente> [--plugin|--scope workspace] --check-remote --json` (y `agy plugin validate --strict` cuando aplique plugin nativo de Antigravity) confirmando hashes SHA-256, disponibilidad del servidor remoto y compatibilidad `mcpVersion >= mcpMinVersion`.
-13. **Verificar las herramientas realmente disponibles en la sesión autenticada:** comprueba que la sesión expone el catálogo completo vigente (**46 herramientas** en MCP v3: `18` READ / `17` WRITE / `11` COMPUTE). No confundas el endpoint de configuración `/api/v1/mcp/setup` con el catálogo en caché de la sesión del cliente.
+13. **Verificar las herramientas realmente disponibles en la sesión autenticada:** comprueba que la sesión expone el catálogo completo vigente (**47 herramientas** en MCP v3: `18` READ / `17` WRITE / `11` COMPUTE). No confundas el endpoint de configuración `/api/v1/mcp/setup` con el catálogo en caché de la sesión del cliente.
 14. **Comprobar permisos efectivos con `get_workspace_info`:** invoca `get_workspace_info` (en 1 sola llamada) para confirmar conexión, versión real del servidor, identidad del agente, proyectos autorizados y permiso efectivo (`read`, `propose` o `edit`). Usa exclusivamente las herramientas del catálogo v3 vigente (`get_workspace_info`, `get_entities`, `get_tasks`, `get_requirements_context`, `mutate_project`, `create_proposal`, `manage_task`), nunca herramientas retiradas de versiones 1.x/2.x.
 15. **Informar únicamente resultados comprobados y acciones humanas imprescindibles:** enumera versión del kit, método/rutas reales, estado de los 10 skills y SHA-256, estado de OAuth, versión del servidor, herramientas reales de la sesión, duplicados/obsoletos tratados, permisos efectivos y si hace falta reiniciar el cliente.
 
 ## Reinicio del cliente y continuación sin reinstalar
 
-Si tras instalar o actualizar el cliente conserva en caché un catálogo MCP anterior (por ejemplo, herramientas retiradas o un conteo distinto de 46) o skills de una sesión previa:
+Si tras instalar o actualizar el cliente conserva en caché un catálogo MCP anterior (por ejemplo, herramientas retiradas o un conteo distinto de 47) o skills de una sesión previa:
 
 1. **No** reinstales repetidamente los skills ni alteres el servidor remoto para combatir la caché del cliente.
 2. Solicita al usuario **reiniciar completamente la aplicación** y abrir una **sesión nueva**.
 3. Entrega esta instrucción breve de continuación para la nueva sesión:
 
 ```text
-AutoEDA ya está instalado y actualizado. Sin reinstalar skills ni modificar proyectos, verifica en esta nueva sesión el catálogo MCP efectivo (46 herramientas), la versión del servidor y los permisos reales con get_workspace_info, e informa el resultado.
+AutoEDA ya está instalado y actualizado. Sin reinstalar skills ni modificar proyectos, verifica en esta nueva sesión el catálogo MCP efectivo (47 herramientas), la versión del servidor y los permisos reales con get_workspace_info, e informa el resultado.
 ```
 
 ## Límites de seguridad y gobernanza

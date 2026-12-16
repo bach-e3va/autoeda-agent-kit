@@ -42,4 +42,4 @@ opencode mcp list
 node scripts/install.mjs verify --client opencode --check-remote --json
 ```
 
-Y en la sesión comprueba conexión, **46 herramientas** y permisos efectivos con `get_workspace_info` (usa únicamente herramientas vigentes de MCP v3).
+Y en la sesión comprueba conexión, **47 herramientas** y permisos efectivos con `get_workspace_info` (usa únicamente herramientas vigentes de MCP v3).

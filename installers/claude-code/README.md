@@ -52,4 +52,4 @@ Entrada equivalente en `~/.claude.json` / `.mcp.json` (sin tokens estáticos):
 node scripts/install.mjs verify --client claude-code --check-remote --json
 ```
 
-Dentro de Claude Code ejecuta `/mcp`, completa el flujo OAuth 2.1 en el navegador si es necesario y verifica llamando a `get_workspace_info` (**46 herramientas** en catálogo completo y permisos efectivos; si la sesión retiene herramientas antiguas, abre una sesión nueva o reinicia Claude Code).
+Dentro de Claude Code ejecuta `/mcp`, completa el flujo OAuth 2.1 en el navegador si es necesario y verifica llamando a `get_workspace_info` (**47 herramientas** en catálogo completo y permisos efectivos; si la sesión retiene herramientas antiguas, abre una sesión nueva o reinicia Claude Code).

@@ -53,6 +53,6 @@ node scripts/install.mjs verify --client codex --check-remote --json
 # añade --scope workspace si instalaste en el workspace
 ```
 
-En una sesión autenticada, ejecuta `get_workspace_info` para verificar la versión del servidor, las **46 herramientas** del catálogo completo y tus permisos efectivos (usa únicamente el catálogo v3 vigente, nunca interfaces retiradas de versiones anteriores).
+En una sesión autenticada, ejecuta `get_workspace_info` para verificar la versión del servidor, las **47 herramientas** del catálogo completo y tus permisos efectivos (usa únicamente el catálogo v3 vigente, nunca interfaces retiradas de versiones anteriores).
 
 > **Sesiones antiguas en Codex:** Una sesión previa de Codex puede retener un catálogo MCP antiguo en caché tras actualizar MCP o `config.toml`. Si ocurre, abre una **sesión nueva** (o reinicia Codex) y verifica únicamente con `get_workspace_info` sin reinstalar los skills.
