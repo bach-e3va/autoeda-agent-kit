@@ -553,7 +553,7 @@ var IDEMPOTENCY_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 var IDEMPOTENCY_FUTURE_SKEW_MS = 5 * 60 * 1e3;
 
 // ../../packages/shared/dist/index.js
-var APP_VERSION = "3.3.0";
+var APP_VERSION = "3.4.0";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js

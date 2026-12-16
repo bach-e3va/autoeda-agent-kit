@@ -8,6 +8,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Added
 - Documentación, instaladores y orden de catálogo preparados para el décimo skill oficial (`autoeda-workflow`).
 
+## [3.4.0] - 2026-12-16
+
+### Added
+- Sincronización oficial de Skills desde AutoEDA 3.4.0: `autoeda-mcp` 3.5.0 (con referencia compacta por variante de `resolve_requirement_issue` en `references/resolve-requirement-issue.md` para clientes que no despliegan el esquema discriminado completo) y `autoeda-power` 3.1.0 (dropout del LDO evaluado en peor caso). Los demás Skills no cambian.
+
+### Fixed
+- Correcciones de validación funcional MCP reflejadas en los procedimientos: independencia del cierre técnico semántico (un agente no cierra su propia observación), REQ-Q008/REQ-Q020 nunca eximibles, códigos de error MCP específicos conservados (`IDEMPOTENCY_CONFLICT`, `IDEMPOTENCY_EXPIRED`, `REVISION_CONFLICT`, `SNAPSHOT_REQUIRED`, `INCOMPLETE_COVERAGE`), snapshots recién calculados representativos aunque contengan entradas expiradas, y respuesta `overview` compacta por defecto.
+
 ## [3.3.0] - 2026-12-16
 
 ### Added

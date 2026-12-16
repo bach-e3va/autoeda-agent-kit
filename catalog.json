@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "kitVersion": "3.3.0",
+  "kitVersion": "3.4.0",
   "updatedAt": "2026-12-15",
   "repositoryUrl": "https://github.com/bach-e3va/autoeda-agent-kit",
-  "releaseTag": "v3.3.0",
+  "releaseTag": "v3.4.0",
   "mcp": {
     "url": "https://autoeda-api.bachencode2.workers.dev/mcp",
     "transport": "streamable-http",
@@ -19,21 +19,21 @@
       "id": "autoeda-mcp",
       "name": "autoeda-mcp",
       "displayName": "AutoEDA MCP",
-      "version": "3.4.0",
+      "version": "3.5.0",
       "description": "Connect an external AI agent to AutoEDA via remote MCP (Streamable HTTP + OAuth 2.1) and orchestrate the AutoEDA v3 Agent Skills ecosystem.",
       "skillPath": "skills/autoeda-mcp/SKILL.md",
       "manifestPath": "skills/autoeda-mcp/manifest.json",
       "agentGuidePath": "skills/autoeda-mcp/AGENTS.md",
       "mcpMinVersion": "3.3.0",
       "publishedAt": "2026-12-15",
-      "changelog": "3.4.0: corrección de la recuperación idempotente de resolve_requirement_issue (misma clave y payload, ventana de 7 días), baseline_prepare exige snapshot requirements/overview FRESH y waiver_prepare readiness FRESH (las escrituras no recomputan FSD), caducidad temporal de snapshots por expiración de waivers, epoch de la observación exigido en las preparaciones, eficiencia de llamadas y mcpMinVersion 3.3.0; 3.3.0: resolve_requirement_issue como única vía MCP de cierre técnico (record_semantic_review nunca cierra), idempotencyKey y versiones obligatorias con recibos reutilizados, variantes system_question/system_condition y preparación de baseline/waiver sin decidir; catálogo estable de 47 herramientas.",
-      "sha256": "52929748c285e6c5604b61aecad8ac928edf153469d6ac7fecd1dcea027e62b8",
+      "changelog": "3.5.0: referencia compacta por variante de resolve_requirement_issue (references/resolve-requirement-issue.md) para clientes que no despliegan el esquema discriminado completo; 3.4.0: corrección de la recuperación idempotente de resolve_requirement_issue (misma clave y payload, ventana de 7 días), baseline_prepare exige snapshot requirements/overview FRESH y waiver_prepare readiness FRESH (las escrituras no recomputan FSD), caducidad temporal de snapshots por expiración de waivers, epoch de la observación exigido en las preparaciones, eficiencia de llamadas y mcpMinVersion 3.3.0; 3.3.0: resolve_requirement_issue como única vía MCP de cierre técnico (record_semantic_review nunca cierra), idempotencyKey y versiones obligatorias con recibos reutilizados, variantes system_question/system_condition y preparación de baseline/waiver sin decidir; catálogo estable de 47 herramientas.",
+      "sha256": "9d456840eb9268e315546055b86cf6897b5f44e5340c3884a537cddc4101809c",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-mcp/SKILL.md",
-          "sha256": "52929748c285e6c5604b61aecad8ac928edf153469d6ac7fecd1dcea027e62b8",
-          "bytes": 15416
+          "sha256": "9d456840eb9268e315546055b86cf6897b5f44e5340c3884a537cddc4101809c",
+          "bytes": 15567
         },
         {
           "path": "AGENTS.md",
@@ -44,11 +44,23 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-mcp/manifest.json",
-          "sha256": "ec8ecca45ca171be1fe4e9f6d32f308b1d2dc7711422701a0f5a78a8555759e1",
-          "bytes": 1327
+          "sha256": "f3186bd9a9277bc90318bcc3e67aebdb7407214302d270db82226db2b9d176d6",
+          "bytes": 1588
+        },
+        {
+          "path": "references/resolve-requirement-issue.md",
+          "url": "skills/autoeda-mcp/references/resolve-requirement-issue.md",
+          "sha256": "17a6d696530068343aa39655314c794f98939695a00b73b8fa05481ab039e7a9",
+          "bytes": 3491
         }
       ],
-      "references": []
+      "references": [
+        {
+          "path": "references/resolve-requirement-issue.md",
+          "url": "skills/autoeda-mcp/references/resolve-requirement-issue.md",
+          "sha256": "17a6d696530068343aa39655314c794f98939695a00b73b8fa05481ab039e7a9"
+        }
+      ]
     },
     {
       "id": "autoeda-workflow",
@@ -426,20 +438,20 @@
       "id": "autoeda-power",
       "name": "autoeda-power",
       "displayName": "AutoEDA Power Budget",
-      "version": "3.0.1",
+      "version": "3.1.0",
       "description": "Model, analyze, and audit power trees, sources, regulators, load profiles, efficiency/thermal dissipation, power sequencing, and deterministic PWR-001..PWR-024 checks in AutoEDA via MCP.",
       "skillPath": "skills/autoeda-power/SKILL.md",
       "manifestPath": "skills/autoeda-power/manifest.json",
       "agentGuidePath": "skills/autoeda-power/AGENTS.md",
       "mcpMinVersion": "3.0.0",
       "publishedAt": "2026-12-13",
-      "changelog": "3.0.1: alinea referencia metodológica al rango vigente PWR-001..PWR-024.",
-      "sha256": "0a968070577c09c0a8dc3040277b73c4f970b4e3c6276b713da9ecd192ceae2b",
+      "changelog": "3.1.0: dropout del LDO evaluado en peor caso (Vin_min - Vout_max con tolerancia física propagada entre raíles); 3.0.1: alinea referencia metodológica al rango vigente PWR-001..PWR-024.",
+      "sha256": "e68559045c868d202b1633cd059b20687a3fe8ca90e60bbd6b1273bdd30259c5",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-power/SKILL.md",
-          "sha256": "0a968070577c09c0a8dc3040277b73c4f970b4e3c6276b713da9ecd192ceae2b",
+          "sha256": "e68559045c868d202b1633cd059b20687a3fe8ca90e60bbd6b1273bdd30259c5",
           "bytes": 2543
         },
         {
@@ -451,21 +463,21 @@
         {
           "path": "manifest.json",
           "url": "skills/autoeda-power/manifest.json",
-          "sha256": "688edcd009dfca63d76706700d1aeba8cc9f3cf8b836d90b2de3ee7847b7394b",
-          "bytes": 685
+          "sha256": "eea214c5c2d3df026f7a9b15a21ce145244342499a6a039c1f292fb07fefdc40",
+          "bytes": 799
         },
         {
           "path": "references/power-budget-methodology.md",
           "url": "skills/autoeda-power/references/power-budget-methodology.md",
-          "sha256": "0d97f81cdda5d8c466485fc28fa16c903a88fcadcfa2181428a225c47c3e0c48",
-          "bytes": 2305
+          "sha256": "97123f43cdd58118920011d454870cb5e04c29fa02c22638f857cb6103364cc2",
+          "bytes": 2560
         }
       ],
       "references": [
         {
           "path": "references/power-budget-methodology.md",
           "url": "skills/autoeda-power/references/power-budget-methodology.md",
-          "sha256": "0d97f81cdda5d8c466485fc28fa16c903a88fcadcfa2181428a225c47c3e0c48"
+          "sha256": "97123f43cdd58118920011d454870cb5e04c29fa02c22638f857cb6103364cc2"
         }
       ]
     },
