@@ -265,11 +265,11 @@ const RETIRED_BACKTICK_ONLY_TOOLS = ['create_relation', 'delete_relation'];
 
 const STALE_DOC_PATTERNS = [
   { re: /\b(?:7|9)\s+skills\b/i, msg: 'obsolete skill count (should be 10 skills)' },
-  { re: /\b(?:42|62|66)\s+herramientas\b/i, msg: 'obsolete MCP tool count (should be 46)' },
-  { re: /\bARC-001\.\.ARC-01[345]\b/, msg: 'obsolete ARC rule range (should be ARC-001..ARC-016)' },
-  { re: /\bPWR-001\.\.PWR-02[23]\b/, msg: 'obsolete PWR rule range (should be PWR-001..PWR-024)' },
+  { re: /\b(?:42|46|62|66)\s+herramientas\b/i, msg: 'obsolete MCP tool count (should be 47)' },
+  { re: /\bARC-001\.\.ARC-0(?:1[3-9]|2[012])\b/, msg: 'obsolete ARC rule range (should be ARC-001..ARC-023)' },
+  { re: /\bPWR-001\.\.PWR-0(?:2[2-9]|3[0-5])\b/, msg: 'obsolete PWR rule range (should be PWR-001..PWR-036)' },
   { re: /\bPIN-001\.\.PIN-0(?:18|24|25)\b/, msg: 'obsolete PIN rule range (should be PIN-001..PIN-026)' },
-  { re: /\bpin-rules-2\.[012]\.0\b/, msg: 'obsolete pin-rules version (should be pin-rules-2.3.0)' },
+  { re: /\bpin-rules-2\.[0123]\.0\b/, msg: 'obsolete pin-rules version (should be pin-rules-2.4.0)' },
   { re: /\b0\.7\.0\b/, msg: 'obsolete MCP minVersion 0.7.0' },
   { re: /Versión del Agent Kit:\s*`?1\./i, msg: 'obsolete Agent Kit 1.x version header' },
 ];
@@ -381,9 +381,21 @@ function validateDocsAndInstallers(catalog) {
   }
 }
 
+function validateBridgeBundle() {
+  const bridgePath = path.join(ROOT_DIR, 'bridge/autoeda-bridge.mjs');
+  if (!fs.existsSync(bridgePath)) {
+    throw new Error('Missing standalone Bridge bundle: bridge/autoeda-bridge.mjs');
+  }
+  const stat = fs.statSync(bridgePath);
+  if (stat.size < 10_000) {
+    throw new Error(`bridge/autoeda-bridge.mjs looks truncated (${stat.size} bytes)`);
+  }
+}
+
 scanRepoSafety();
 const catalog = validateSkillsAndCatalog();
 validateAntigravityPlugin(catalog.kitVersion);
+validateBridgeBundle();
 validateDocsAndInstallers(catalog);
 console.log(
   `Validation passed: kit v${catalog.kitVersion}, ${catalog.skills.length} skills verified, 0 secrets`,

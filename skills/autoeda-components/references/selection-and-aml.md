@@ -27,3 +27,9 @@
 - Use `get_entities` (`type: "component"` or `entityId`), and `get_bom` to inspect MPN, `variant`, manufacturer, category, footprint, `lifecycleStatus` (`active`, `nrnd`, `eol`, `obsolete`, `unknown`), `ratings`, `provenance`, MOQ/pricing (`economic` vs `standard`), and checks (`COMP-001..COMP-007`, `COMP-PKG-MISMATCH`, `COMP-RATINGS`, `COMP-PROVENANCE`, `BOM-001..BOM-005`, `BOM-LIBTYPE-UNKNOWN`, `BOM-MODE-COMPAT`).
 - Link components to `architecture` (`kind: "block"`), `power` (`kind: "power_rail"`), or `requirement` entities inside `mutate_project` (`edit`, `"create_relation"`) or `create_proposal` (`tempId` / `$<tempId>`) to expose BOM impact when specs change.
 - For bulk field cleanup under explicit `edit` permission, use `mutate_project` (`dryRun: true` first to pre-check contracts; supports `patch` with `expectedVersion` and `idempotencyKey`) conservatively and verify diffs afterward.
+
+## Electrical eligibility
+
+Use `basisByQuantity` or `limitBasis` for the electrical bounds used for selection. Keep absolute stress limits separate from guaranteed operation. Use `deratingPct` on current or power capacity, and check startup demand as well as steady load. For passive values, supply guaranteed tolerance and any applicable aging and drift. Operating ambient limits cannot establish junction temperature. When a power verification targets one specification, keep its rail association scoped to that `specId`.
+
+Treat a missing evaluation, missing required evidence, a redesign, a discarded variant and end-of-life or obsolete status as reasons to withhold a recommendation. Local SEL-REQ identifiers are research notes. The engine emits COMP-REQ-001, COMP-REQ-002 and COMP-REQ-003 for requirement checks.

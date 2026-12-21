@@ -80,7 +80,17 @@ node bridge/autoeda-bridge.mjs status --dir ./hardware
 # Rotar credencial activa y comprobar compatibilidad contra /api/v1/health
 node bridge/autoeda-bridge.mjs rotate
 node bridge/autoeda-bridge.mjs update-check
+
+# Puente MCP local opcional sobre stdio (ejecuta @autoeda/engineering localmente, 0 ms CPU en Cloudflare)
+node bridge/autoeda-bridge.mjs mcp-local
 ```
+
+### 5. Modo opcional `mcp-local` (`stdio` para escritorio/IDE)
+
+`autoeda-bridge mcp-local` (o binario `autoeda-mcp-local`) expone 8 herramientas de consulta y cómputo local sobre JSON-RPC 2.0 `stdio` para proyectos grandes o CSP de pinout pesado sin consumir la cuota de `10 ms` de CPU de Cloudflare Workers Free:
+
+- Lee/escribe entidades en D1 exclusivamente a través de la API REST autorizada (nunca accede a D1 directamente ni sustituye al servidor).
+- Todas las respuestas locales incluyen `executionMode: "mcp_local"`, `authoritative: false`, `engineVersion` y `fingerprint`: los hitos certificados (baselines FSD, aprobaciones humanas, snapshots autoritativos) siguen residiendo en el servidor y la UI.
 
 ---
 

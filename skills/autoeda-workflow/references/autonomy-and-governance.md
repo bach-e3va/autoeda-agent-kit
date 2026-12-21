@@ -8,13 +8,13 @@ Never confuse **knowing what to do next** with **having permission to write**:
 
 - **`read`:** Investigate, compute/validate read-only snapshots (`compute_context`, `validate_project`, `analyze_impact`, `render_document`), compare alternatives, and report findings. Never attempt writes.
 - **`propose` (default recommended):** Do all `read`/`compute` work plus `create_proposal`, `add_comment`, `record_semantic_review`, `manage_task({ action: "suggest" })`, `sync_missing_data_tasks`, `submit_technical_evidence` (proposal mode), and `import_*` / `record_*` / `notify_revalidation` within the requested scope.
-- **`edit`:** Direct atomic mutations via `mutate_project` (or `applyDirectly: true` in `submit_technical_evidence`) **only when the user explicitly authorized modifying the project**. Even with `edit`, consider `create_proposal` when proposing high-risk architectural shifts for human sign-off.
+- **`edit`:** Direct atomic mutations via `mutate_project`, `resolve_requirement_issue`, or `submit_technical_evidence({ applyDirectly: true })` **only when the user explicitly authorized modifying the project and the active execution mode permits it** (in **Guided Mode**, present engineering rationale and source data and wait for confirmation before every write). Even with `edit`, consider `create_proposal` for high-risk architectural shifts requiring human sign-off.
 
 ---
 
 ## 2. Autonomy vs. Engineer Consultation Matrix
 
-### Act Autonomously (Within Scope & Permission)
+### Act Autonomously (Within Scope, Permission & Active Execution Mode)
 - Reading project state, running `compute_context` / `validate_project` / `analyze_impact` for affected modules.
 - Researching primary datasheets, checking `get_supplier_snapshot`, or bounded `refresh_supplier_parts` lookups when requested/needed for part selection.
 - Identifying electrical, pinout, thermal, or traceability inconsistencies.

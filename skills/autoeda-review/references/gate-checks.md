@@ -16,6 +16,7 @@
 | **Architecture <-> Power** | Every active block voltage domain in `get_architecture_overview` maps to an existing rail in `get_power_budget` within tolerance and thermal headroom. |
 | **Power / Spec <-> Components** | Critical ICs, FETs, capacitors, and protectors in `get_entities` (`component`) satisfy `ratings` (ROC vs AMR), `COMP-RATINGS`, `COMP-PROVENANCE`, `COMP-PKG-MISMATCH`, surge, temperature range, and `lifecycleStatus: "active"`; `get_bom` + `get_supplier_snapshot` confirm non-expired availability, MOQ, and `economic` vs `standard` fees. |
 | **Verification Discipline** | No requirement claims `verification.status: "passed"` without non-empty `verification.evidence` and a valid `verificationMethod` (`analysis`, `test`, `inspection`, `demonstration`). |
+| **Risk / Compliance** | Prioritize `risk` entities by **AIAG-VDA Action Priority (`H`/`M`/`L`, scale `1-10` or legacy `1-5`; `rpn` informative only)** and check `residualActionPriority`. Keep `compliance.physicallyVerified` strictly separate from human `waived` exemptions. |
 | **Domain Pack Risks** | When applicable, check domain criteria in `autoeda-requirements/references/domains/` (battery, RF, motor, 24 V PLC, audio, USB-PD, medical, automotive). |
 
 ## 3. Proposal Review Pattern

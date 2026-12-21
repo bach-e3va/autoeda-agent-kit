@@ -79,6 +79,8 @@ node scripts/install.mjs verify --client antigravity --check-remote --json
 # añade --plugin o --scope workspace según el método elegido
 ```
 
-En la sesión autenticada, comprueba con `get_workspace_info` la versión real del servidor (`3.0.0`+), las **47 herramientas** reales del catálogo completo y tus permisos efectivos (usa únicamente herramientas vigentes de MCP v3, nunca interfaces retiradas de versiones anteriores).
+En la sesión autenticada, comprueba con `get_workspace_info` la versión real del servidor (`4.0.0`+), las **47 herramientas** reales del catálogo completo (o el `?toolset=` elegido, como `?toolset=inspect`) y tus permisos efectivos (usa únicamente herramientas vigentes de MCP v3, nunca interfaces retiradas de versiones anteriores).
+
+> **Cómputo local opcional en escritorio (`mcp-local`):** Para proyectos grandes o búsquedas CSP pesadas sin consumir la cuota de 10 ms de CPU de Cloudflare Free, puedes añadir opcionalmente `autoeda-local` apuntando a `node /ruta/autoeda-agent-kit/bridge/autoeda-bridge.mjs mcp-local` (autenticado con `abridge_*`; resultados `authoritative: false`). El MCP remoto OAuth sigue siendo la fuente autoritativa.
 
 > **Si Antigravity conserva un catálogo antiguo en caché** (por ejemplo 70 herramientas o herramientas retiradas), **no** reinstales repetidamente los skills ni modifiques el servidor remoto: solicita reiniciar completamente la aplicación Antigravity, abrir una sesión nueva y repetir únicamente la verificación con `get_workspace_info`.

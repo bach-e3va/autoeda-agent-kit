@@ -29,7 +29,7 @@ When multiple valid engineering tasks compete, order work using these 8 criteria
 
 1. **Real technical blockers:** Issues preventing downstream design, export, or safe operation (e.g., missing primary voltage rail, unverified MCU pinout, conflicting voltage domains).
 2. **Cross-domain dependencies:** Upstream definitions needed by multiple modules (e.g., `system_definition` modes, `architecture` blocks/interfaces, `power_rail` definitions).
-3. **Electrical & functional risks:** Safety/isolation violations, thermal runaway (`regulator_tj_c`), AMR exceedance, or high-RPN `risk` items.
+3. **Electrical & functional risks:** Safety/isolation violations, thermal runaway (`regulator_tj_c`), AMR exceedance, or high **AIAG-VDA Action Priority (`H`)** `risk` items (`rpn` informative only).
 4. **Mandatory requirements:** `Alta`-priority, regulatory, safety, or binding `PIN-015` / `MFG-REQ-*` constraints.
 5. **Pending human decisions:** Surface blocking `openQuestions` and pending proposals early so humans are not the late bottleneck, while continuing unblocked branches.
 6. **Manufacturing, cost & availability impact:** Single-source `nrnd`/`eol` parts, package mismatches, MOQ/feeder-fee surprises.

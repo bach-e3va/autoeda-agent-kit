@@ -26,21 +26,21 @@ Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para i
 ## Qué incluye el Agent Kit
 
 1. **10 Skills oficiales completos (estándar [Agent Skills](https://agentskills.io/), con `SKILL.md`, `AGENTS.md`, `manifest.json` y `references/`):**
-   - `autoeda-mcp`: conexión remota MCP v3 (`?toolset=`, separación READ/WRITE/COMPUTE, idempotencia y `get_workspace_info`), gobernanza y recuperación ante errores.
+   - `autoeda-mcp`: conexión remota MCP v3 (`?toolset=inspect` / perfiles de dominio, separación READ/WRITE/COMPUTE, DAG incremental, `mcp-local` opcional e idempotencia), gobernanza y recuperación ante errores.
    - `autoeda-workflow`: coordinación metodológica transversal (triaje de intención, red no lineal de dependencias, continuidad multiagente en D1, autonomía/gobernanza, validación/iteración y eficiencia operativa).
-   - `autoeda-requirements`: definición de producto (`system_definition`), entrevista continua, calidad (`REQ-Q001..REQ-Q019`), trazabilidad, evaluación FMEA y FSD (con 8 Domain Packs en `references/domains/`).
-   - `autoeda-architecture`: arquitectura electrónica, bloques funcionales, puertos, buses/ICD, traducción de nivel y verificaciones ERC (`ARC-001..ARC-016`).
-   - `autoeda-power`: árboles de alimentación, fuentes, reguladores, perfiles de carga, eficiencia/disipación térmica, secuenciación y comprobaciones `PWR-001..PWR-024`.
-   - `autoeda-components`: selección electrónica, ActiveBOM/AML, ciclo de vida/NRND, derating eléctrico/térmico y snapshots de proveedores.
-   - `autoeda-pin-assignment`: investigación de pines en datasheets oficiales, instancias físicas, señales, matriz de pines (`PIN-001..PIN-026`, `pin-rules-2.3.0`) y sincronización CAD.
+   - `autoeda-requirements`: definición de producto (`system_definition`), entrevista continua, calidad (`REQ-Q001..REQ-Q020`), trazabilidad, evaluación FMEA y FSD (con 8 Domain Packs en `references/domains/`).
+   - `autoeda-architecture`: arquitectura electrónica, bloques funcionales, puertos, buses/ICD, traducción de nivel y verificaciones ERC (`ARC-001..ARC-023`).
+   - `autoeda-power`: árboles de alimentación, fuentes, reguladores, perfiles de carga, batería/térmica JEDEC/$\Psi_{JT}$, secuenciación y comprobaciones `PWR-001..PWR-036`.
+   - `autoeda-components`: selección electrónica, ActiveBOM/AML, ciclo de vida/NRND, derating eléctrico/térmico (ROC vs. AMR) y snapshots de proveedores.
+   - `autoeda-pin-assignment`: investigación de pines en datasheets oficiales, instancias físicas, señales, matriz de pines (`PIN-001..PIN-026`, `pin-rules-2.4.0`), CSP tetravaluado y sincronización CAD.
    - `autoeda-cad`: hojas esquemáticas, símbolos con UID persistente (`AutoEDA_InstanceId`), redes, especificaciones PCB, reglas `CAD-001..CAD-015` y reportes ERC/DRC externos.
    - `autoeda-firmware`: arquitectura de firmware embebido, contratos HW-FW v2, parsers ESP-IDF, reglas `FW-001..FW-016` y registro de build runs.
-   - `autoeda-review`: revisiones independientes de compuerta inter-módulo (requisitos, arquitectura, alimentación, componentes, pinout, riesgos, CAD, firmware y documentación).
+   - `autoeda-review`: revisiones independientes de compuerta inter-módulo (`XMOD-001..XMOD-017` + `XMOD-PIN-BOM`, Action Priority AIAG-VDA y cobertura ortogonal).
 2. **Conexión al servidor MCP remoto (`https://autoeda-api.bachencode2.workers.dev/mcp`):**
-   - **47 herramientas MCP** oficiales (`18 READ / 18 WRITE / 11 COMPUTE`) sobre Cloudflare Workers + D1, con arranque unificado mediante `get_workspace_info`, mutaciones atómicas (`mutate_project`), propuestas (`create_proposal`) y tareas (`manage_task`).
-   - **No** instala ni ejecuta ningún servidor MCP local ni da acceso directo a D1.
+   - **47 herramientas MCP** oficiales (`18 READ / 18 WRITE / 11 COMPUTE`) sobre Cloudflare Workers + D1, con arranque unificado mediante `get_workspace_info`, perfil ligero `?toolset=inspect` (7 herramientas READ), perfiles por dominio, mutaciones atómicas (`mutate_project`), propuestas (`create_proposal`) y tareas (`manage_task`).
+   - Es la única fuente autoritativa y no otorga acceso directo a D1.
 3. **AutoEDA Integration Bridge local ([`bridge/README.md`](./bridge/README.md)):**
-   - Ejecutable autocontenido en [`bridge/autoeda-bridge.mjs`](./bridge/autoeda-bridge.mjs) (requiere **Node.js ≥ 22**, sin `npm install`) para conectar carpetas locales de **KiCad**, la extensión de **EasyEDA Pro** y proyectos **ESP-IDF** sin sobrescribir cambios locales (`409 LOCAL_DIRTY`).
+   - Ejecutable autocontenido en [`bridge/autoeda-bridge.mjs`](./bridge/autoeda-bridge.mjs) (requiere **Node.js ≥ 22**, sin `npm install`) para conectar carpetas locales de **KiCad**, la extensión de **EasyEDA Pro**, proyectos **ESP-IDF** (`409 LOCAL_DIRTY`) y el modo opcional de cómputo local en escritorio `autoeda-bridge mcp-local` (`stdio`, `authoritative: false`).
 
 ---
 
@@ -54,8 +54,9 @@ Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para i
 | **Cursor** | **Completa** (`install.mjs` / 1-clic) | `~/.cursor/skills/` · `.cursor/skills/` · `~/.agents/skills/` · `~/.cursor/mcp.json` | Soporta enlace 1-clic o fusión JSON sin tokens estáticos. |
 | **Visual Studio Code** | **Completa** (`install.mjs` / 1-clic) | `~/.copilot/skills/` · `.github/skills/` · `~/.agents/skills/` · `.vscode/mcp.json` | Scope por defecto `workspace`; VS Code solicita confirmar confianza del servidor. |
 | **OpenCode** | **Completa** (`install.mjs` + `opencode`) | `~/.config/opencode/skills/` · `.opencode/skills/` · `~/.agents/skills/` · `opencode.jsonc` / `opencode.json` | Soporta JSONC y formato legacy `mcp.autoeda`; usar `opencode mcp auth autoeda` para OAuth. |
-| **Claude (web)** | **No automatizable (Manual)** | Conector remoto en **Customize > Connectors** + adjuntos en chat/proyecto | Sin acceso a disco ni CLI; el usuario agrega URL, completa OAuth y adjunta `SKILL.md` / `references/`. |
-| **ChatGPT (web)** | **No automatizable (Manual)** | Conector en **Workspace > Plugins** + instrucciones/archivos | Sin acceso a disco ni CLI; requiere Business/Enterprise y aprobación de admin. |
+| **Claude (web / móvil)** | **No automatizable (Manual)** | Conector remoto en **Customize > Connectors** + adjuntos en chat/proyecto | Sin acceso a disco ni CLI; el usuario agrega URL, completa OAuth y adjunta `SKILL.md` / `references/`. |
+| **Google Gemini (web / móvil)** | **No automatizable (Manual)** | **Settings > Connected Apps** (MCP) + **More > Customize > Skills** | Se configura manualmente en `gemini.google.com` y se sincroniza automáticamente con la app móvil de Gemini en la misma cuenta. (Gemini CLI usa `~/.gemini/settings.json` y `~/.gemini/skills/`.) |
+| **ChatGPT (web / móvil)** | **No automatizable (Manual)** | **Settings > Security (Developer Mode)** > **Apps / Connectors** + Project / Custom GPT | Se configura manualmente en `chatgpt.com` y queda disponible en la cuenta en web y móvil (las escrituras en Developer Mode dependen del plan y versión móvil). |
 | **Cliente MCP genérico** | **Manual / según cliente** | Descarga desde `catalog.json` + Streamable HTTP + OAuth 2.1 | Verificar manualmente PKCE `S256`, CIMD/DCR y hashes SHA-256. |
 
 ---
@@ -97,7 +98,8 @@ Cuando un cliente no permita ejecutar `scripts/install.mjs` ni `npx skills` (o p
 ### Importación manual según cliente
 
 - **Claude (web / Desktop):** para subir skills mediante ZIP usa los paquetes individuales `<skill-id>.zip` (cada ZIP ya expone la carpeta `<skill-id>/` en la raíz, sin carpeta padre extra).
-- **ChatGPT (web):** extrae `<skill-id>.zip` o `autoeda-skills-all.zip` y adjunta `SKILL.md` y `references/` en el proyecto o GPT personalizado.
+- **Google Gemini (web / móvil):** en `gemini.google.com`, abre **More > Customize > Skills > Create** (*Upload* o *Create Manually*) y sube `SKILL.md` + `references/` desde el ZIP; luego invócalos con `/` o `@` tanto en web como en la app móvil.
+- **ChatGPT (web / móvil):** extrae `<skill-id>.zip` o `autoeda-skills-all.zip` y adjunta `SKILL.md` y `references/` en tu Project o Custom GPT para reutilizarlos en web y móvil.
 - **Clientes locales (Antigravity, Codex, Claude Code, Cursor, VS Code, OpenCode):** si no usas el instalador autónomo, extrae `<skill-id>.zip` o `autoeda-skills-all.zip` directamente dentro del directorio de skills del cliente evitando duplicados activos.
 
 ---
@@ -110,7 +112,7 @@ Cuando un cliente no permita ejecutar `scripts/install.mjs` ni `npx skills` (o p
 - [Cursor](./installers/cursor/README.md)
 - [Visual Studio Code](./installers/vscode/README.md)
 - [OpenCode](./installers/opencode/README.md)
-- [Clientes Web (Claude, ChatGPT) y MCP Genéricos](./installers/web-and-generic/README.md)
+- [Clientes Web y Móvil (Claude, Google Gemini, ChatGPT) y MCP Genéricos](./installers/web-and-generic/README.md)
 
 ---
 

@@ -13,7 +13,7 @@ metadata:
 
 # AutoEDA CAD Integration & Governance
 
-Organize schematic/PCB metadata, maintain 3-way KiCad 9 / EasyEDA Pro synchronization, and run deterministic checks (`CAD-001..CAD-015`, `XMOD-009..XMOD-016`) using `toolset=cad` and `autoeda-mcp`.
+Organize schematic/PCB metadata, maintain 3-way KiCad 9 / EasyEDA Pro synchronization, and run deterministic checks (`CAD-001..CAD-015`, `XMOD-009..XMOD-011`, `XMOD-014..XMOD-016`) using `toolset=cad` and `autoeda-mcp`.
 
 ## 1. Context Loading
 

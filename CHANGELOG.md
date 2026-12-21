@@ -5,8 +5,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-21
+
 ### Added
-- Documentación, instaladores y orden de catálogo preparados para el décimo skill oficial (`autoeda-workflow`).
+- Sincronización completa de los 10 Skills oficiales desde AutoEDA 4.0.0 (`autoeda-mcp` 4.0.0, `autoeda-power` 4.2.0, `autoeda-requirements` 4.1.0, `autoeda-review` 3.6.0, `autoeda-architecture` 3.1.0, `autoeda-components` 3.1.0, `autoeda-pin-assignment` 3.1.0, `autoeda-cad` 3.0.0, `autoeda-firmware` 3.0.0, `autoeda-workflow` 1.6.0).
+- Soporte y guías actualizadas para **Google Gemini (web y móvil)** (`Settings > Connected Apps` + `More > Customize > Skills`, con sincronización automática a la app móvil y nota para Gemini CLI) y **ChatGPT (web y móvil)** (`Developer Mode > Apps / Connectors` + Project / Custom GPT).
+- Perfil ligero `?toolset=inspect` (7 herramientas READ) y documentación del modo opcional de cómputo local en escritorio `bridge/autoeda-bridge.mjs mcp-local` (`stdio`, `authoritative: false`, credenciales técnicas `abridge_*`).
+- Inclusión explícita de `bridge/` en los paquetes de Release (`.tar.gz` / `.zip`) y verificación de integridad del bundle en `scripts/validate.mjs`.
+
+### Fixed
+- Rangos de reglas deterministas actualizados a v4.0.0 (`REQ-Q001..REQ-Q020`, `ARC-001..ARC-023`, `PWR-001..PWR-036`, `PIN-001..PIN-026`, `pin-rules-2.4.0`, `XMOD-001..XMOD-017 + XMOD-PIN-BOM`) y corrección del conteo `18 WRITE` en `AGENTS.md`.
+- Resumen final de `AGENTS.md` (paso 15) simplificado para usuarios de ingeniería no técnicos, reservando hashes y rutas detalladas para diagnóstico de errores o solicitud explícita.
 
 ## [3.4.0] - 2026-12-16
 

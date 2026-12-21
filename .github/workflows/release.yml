@@ -38,7 +38,7 @@ jobs:
       - name: Package distribution bundles and per-skill ZIPs
         run: |
           mkdir -p dist/autoeda-agent-kit dist/autoeda-antigravity-plugin dist/skills
-          cp -r README.md AGENTS.md CHANGELOG.md LICENSE package.json catalog.json skills installers scripts docs dist/autoeda-agent-kit/
+          cp -r README.md AGENTS.md CHANGELOG.md LICENSE package.json catalog.json skills bridge installers scripts docs dist/autoeda-agent-kit/
           cp -r plugins/antigravity/* dist/autoeda-antigravity-plugin/
           cp -r skills dist/autoeda-antigravity-plugin/skills
           tar -czf "dist/autoeda-agent-kit-${GITHUB_REF_NAME}.tar.gz" -C dist autoeda-agent-kit

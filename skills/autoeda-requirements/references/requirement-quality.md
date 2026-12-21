@@ -1,6 +1,6 @@
 # Requirement Quality: Deterministic Rules vs Semantic Review
 
-AutoEDA splits quality assurance into two complementary layers: the deterministic engine (`req-rules-1.4.0`, `REQ-Q001..REQ-Q020` via `check_fsd_readiness`) and ISO/IEC/IEEE 29148 semantic review. Judge gates by `gateImpact`, not by severity alone. See [readiness-gates.md](readiness-gates.md) for G1–G4 procedure.
+AutoEDA splits quality assurance into two complementary layers: the deterministic engine (`req-rules-2.0.0`, `REQ-Q001..REQ-Q020` via `check_fsd_readiness`) and ISO/IEC/IEEE 29148 semantic review. Judge gates by `gateImpact`, not by severity alone. See [readiness-gates.md](readiness-gates.md) for G1–G4 procedure.
 
 ## 1. Deterministic Rule Catalog (`REQ-Q001..REQ-Q020`)
 
@@ -66,3 +66,11 @@ Consume, when present: `ruleId`, `subRule`, `category`, `stageApplicability`, `s
 ## 4. Semantic Review (Agent + Human via `record_semantic_review`)
 
 Evaluate requirements against the 9 ISO/IEC/IEEE 29148 quality characteristics (`necessary`, `appropriate`, `unambiguous`, `complete`, `singular`, `feasible`, `verifiable`, `correct`, `conforming`). Persist observations using `record_semantic_review` (`outcome: "observed" | "pending"` for agents; only human engineers may record `"approved"` or `"rejected"` dictámenes). Agents with `edit` may close an observation **technically** only through `resolve_requirement_issue` (`kind: "semantic_review"`: basis + evidence ≥ 10 chars + `expectedVersion`), never by hand-setting `resolvesReviewIds`, outcomes, or `technicalResolution` in generic patches. Semantic currency follows the deterministic content fingerprint of the reviewed material — not version increments alone. An AI observation is assistive evidence, never the human independent semantic review; the backend determines `semanticReviewCurrent` and `independentReviewSatisfied`.
+
+## Physical checks
+
+Use a common subject, measurement point, polarity, role, aggregation, mode, scenario, temperature and condition when combining bounds. REQ-Q015 compares mandatory constraints at the same physical point across requirements, including steady DC power. A lower bound need not have a finite upper bound.
+
+For I²C, `payloadBytes` excludes addressing. Each payload byte consumes nine clocks. `extraClocks` counts all non-payload clocks including addressing, with a minimum of nine clocks for a single addressed transfer. Include repeated addresses and register selection explicitly. Include bus-free intervals, stretching and other delays in `waitS`. At 400 kHz a single payload byte with minimum overhead takes at least 45 µs. For UART the independent requirement model assumes 8N1. Verify actual framing against the route.
+
+Keep total ADC error inclusive of quantization. Energy profiles must cover the declared time window. A battery model at one temperature cannot demonstrate a temperature range.

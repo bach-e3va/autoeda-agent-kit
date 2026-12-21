@@ -28,7 +28,7 @@ Model embedded software architecture on top of verified Pinout, Power, and Requi
    - Call `export_firmware_contract` (HW-FW v2 exclusively; no v1 fallback). Pass `includeArtifacts: true` for `autoeda-hw-contract.v2.json` and `include/autoeda_bus_config.h` (multi-MCU projects require `targetInstanceId`, validated profile, and current approved Pinout revision).
    - Preview `CMakeLists.txt`, `idf_component.yml`, and `sdkconfig` without DB writes via `parse_espidf_artifact`; create a human proposal via `import_espidf_artifact`. Inspect diff queues with `get_sync_status` and consult [ESP-IDF Contract & RTOS Reference](references/espidf-contract-and-rtos.md).
 4. **External Build/Test Evidence (`fw_test_case`, `record_firmware_build_run`):** Link firmware tests (`unit`, `integration`, `hil`, `static_analysis`, `timing`) to firmware requirements and record external `idf.py build` / `pytest` / `ctest` runs transparently.
-5. **Revalidation & Checks:** Flag affected integrations/links with `notify_revalidation({ target: "firmware_integration" | "requirement_artifact", ... })` and run `validate_project({ projectId, module: "firmware" })` (`FW-001..FW-016`, `XMOD-012..XMOD-016`).
+5. **Revalidation & Checks:** Flag affected integrations/links with `notify_revalidation({ target: "firmware_integration" | "requirement_artifact", ... })` and run `validate_project({ projectId, module: "firmware" })` (`FW-001..FW-016`, `XMOD-012..XMOD-016` — `XMOD-016` checks failed/stale firmware builds alongside CAD/Pinout release gates).
 
 ## 3. Hard Boundaries
 

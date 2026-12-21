@@ -1,12 +1,12 @@
 # AGENTS.md — AutoEDA MCP
 
-Read `SKILL.md` first. Connect via `https://autoeda-api.bachencode2.workers.dev/mcp` (or `?toolset=<profile>`) using OAuth 2.1 (`S256` PKCE + CIMD/DCR).
+Read `SKILL.md` first. Connect via `https://autoeda-api.bachencode2.workers.dev/mcp` (or `?toolset=<profile>`, e.g. `inspect` for minimal reads) using OAuth 2.1 (`S256` PKCE + CIMD/DCR).
 
 ## Rules
 
-- Never run a local AutoEDA MCP server, write OAuth tokens to configs, or overwrite unrelated MCP servers.
+- Use remote MCP as the authoritative source. The official optional `autoeda-bridge mcp-local` (`stdio`) server is allowed for local preliminary compute (`authoritative: false`), using Bridge credentials against `/api/v1/bridge/projects/...` — never replace D1, use human cookies as technical credentials, write OAuth tokens to configs, or overwrite unrelated MCP servers.
 - Install complete skill folders (`SKILL.md`, `AGENTS.md`, `manifest.json`, `references/`).
 - Startup in one call via `get_workspace_info` (pass `projectId` if known).
-- Respect READ / WRITE / COMPUTE separation, `idempotencyKey` recovery, and human-only approvals (`create_proposal` for `propose`; `mutate_project` only with `edit`). Never set `human_verified`, approve baselines/proposals/revisions, or self-assign tasks (`manage_task`).
-- Requires AutoEDA MCP >= 3.1.0 with the `readiness` section of `get_requirements_context`; against older servers report the incompatibility instead of inferring G2/G3. MCP `idempotencyKey` recovery (7-day replay) is distinct from the frontend HTTP `Idempotency-Key` contract.
-- Technical requirement resolutions go only through `resolve_requirement_issue` (`edit`, basis + typed linkage, mandatory `expectedVersion` + MCP `idempotencyKey`); `record_semantic_review` never closes observations at any permission. Never hand-set `technicalResolution`/`resolvedAt`/human fields via `mutate_project`, and never emit human dictámenes (`approved`/`rejected`).
+- Respect READ / WRITE / COMPUTE separation, `validate_project({ execution: "incremental" })` for 10 ms Free Tier, `idempotencyKey` recovery (7-day replay), and human-only approvals (`submit_technical_evidence` defaults to proposal; `applyDirectly: true` + `edit` required for direct writes). Never set `human_verified`, approve baselines/proposals/revisions, waive findings, or self-assign tasks.
+- Keep freshness (`FRESH|STALE|MISSING`), tetravalent verdict (`PASS|FAIL|DATA_REQUIRED|NOT_APPLICABLE`), CSP `solverStatus` (`SEARCH_BUDGET_EXCEEDED` ≠ `PROVEN_UNSAT`), AIAG-VDA AP (`H|M|L`), and `compliance.physicallyVerified` vs. `waived` strictly separate.
+- Requires AutoEDA MCP >= 4.0.0; technical requirement resolutions go only through `resolve_requirement_issue` (`edit`, mandatory `expectedVersion` + `idempotencyKey`).

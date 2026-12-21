@@ -9,7 +9,7 @@
 | **Input source `Vin_min` / `Vin_max`** | Cutoff battery (`3.0 V` Li-Ion), cable IR drop, industrial brownout (`18 V`), automotive crank (`5 V`) | Dropout on LDOs or maximum duty-cycle saturation on Buck stages |
 | **Conversion efficiency** | Light-load efficiency in sleep (PFM vs PWM, `Iq`), heavy-load efficiency at `Tamb_max` | Peak 95% curves hide `mA` quiescent losses or inductor DCR heating |
 | **Load current profiles** | Continuous RMS vs millisecond TX/motor spikes (`I_peak`) | Current-limit foldback or rail droop causes MCU brownout resets |
-| **Thermal dissipation** | `P_diss = (Vin - Vout) * Iout` (LDO) or `P_out * (1/eta - 1)` (SMPS) | Exceeds package `R_thetaJA * (Tj_max - Tamb_max)` in sealed enclosures |
+| **Thermal dissipation** | `P_diss = (Vin - Vout) * Iout` (LDO) or `P_out * (1/eta - 1)` (SMPS) | Compare dissipation including quiescent losses with `(Tj_max - Tamb_max) / R_thetaJA` for the actual board |
 
 ## 2. Power Sequencing & Protection Review
 
@@ -17,9 +17,24 @@
 2. **Inrush & hot-plug transients:** Account for input bulk capacitance on USB-C, 24 V buses, and hot-swapped packs; flag uncontrolled voltage overshoot (MLCC ringing) or source OC trips.
 3. **Sleep & leakage paths:** Include voltage dividers, pull-ups across rails, load switches, and charger reverse leakage when auditing µA-level battery budgets.
 
-## 3. Resolving `PWR-001..PWR-024` Diagnostics
+## 3. Resolving `PWR-001..PWR-036` Diagnostics
 
-- **Rail overload / insufficient headroom (< 20-30%):** Split high-current loads, upgrade regulator stage, or revise worst-case duty cycle with explicit evidence.
+- **Rail overload or insufficient design margin:** Split high-current loads, upgrade regulator stage, or revise worst-case duty cycle with explicit evidence.
 - **LDO dropout or thermal violations:** The engine evaluates dropout at worst case, `Vin_min - Vout_max` (output tolerance is a physical range, also propagated to chained rails), against the declared dropout at the operating current — a nominally sufficient margin can still fail PWR-005. Switch to Buck pre-regulation or lower the worst-case drop before the final LDO cleanup stage.
 - **Missing mode coverage / disconnected loads:** Ensure every active hardware block in `get_architecture_overview` maps to a power load or explicitly declared unpowered passive role.
 - **Traceability:** Link critical rails and thermal limits to corresponding `REQ-*` items via `mutate_project` (`"create_relation"`) or `create_proposal`.
+
+## 4. Physical analysis
+
+Check assumptions against independent equations and the actual component data. For a resistive load through a fixed-efficiency buck, verify maximum input current using `Vout_max² / (R × efficiency × Vin_min)`. Treat input sources as independent unless correlation is proven. The engine limits peak evaluations to 256 corner and ramp combinations per mode. If the limit is exceeded, the envelope remains unresolved.
+
+Account for concurrent linear ramps using `C × ΔV / riseS`. Supply absolute `enableS` offsets in seconds. Unscheduled ramps may coincide. Peak source current includes the routed startup demand atop the active peak load. Average draw excludes one-time ramp energy. The screening model does not predict a nonlinear soft-start waveform.
+
+Use the effective internal resistance for the specified battery pulse. The engine solves loaded average and peak voltage separately at each state of charge, with immediate cutoff at the declared lower limit. An initial cutoff or protection trip fails the analysis. A later normal voltage cutoff determines usable life. Supply `pulseWidthS` when `maxPulseWidthS` specifies a duration limit at the applicable pulse current. These fields do not model a protection timer or cell relaxation. Use measured transients when those dynamics matter.
+
+Use the optional `model` of each power entity. Supply measured or specified SI quantities. Record the reference, revision and operating conditions under `parameterEvidence`. The project operating temperature, measurement point, condition and applicable mode must agree with the requirement. Explicitly set zero tolerance only for idealized test cases.
+
+- PWR-025 through PWR-029 cover supply envelopes, state (including steady-state ESD back-powering when `power_rail.model.reverseA > 0` in disabled modes — emitting a `PWR-026` MDR if bleed resistance or POR/safe voltage is missing), conversion, thermal networks (JEDEC `jesd51_3_1s` vs `jesd51_7_2s2p`, `pcbCopperProfile: "compact_pcb"`, and lab `power_verification.labThermal` via $\Psi_{JT}$), and battery discharge (`internalResistanceOhm`, `cutoffV`, or ascending SOC `discharge.curve`). The solver integrates a repeating duty profile. The scalar capacity estimate alone cannot substantiate autonomy with switching loads. Use `power_load.model.exclusiveGroup` to declare mutually exclusive loads even across sibling rails.
+- PWR-030 through PWR-035 cover startup, brownout, sequence, shutdown, CCM sizing and transfer. Use `event` for effective capacitance, timing and ESR/ESL. Use `pulse.network` only for a characterized Foster network with a periodic rectangular load. Use `stage` for buck or boost CCM sizing. Limits on output capacitance are a screening check and do not demonstrate loop stability.
+- A mode path references a root rail and secondary source. Priority selects that source for the mode. ORing selects the higher available input. Supplement uses the primary up to its documented limit and the secondary for any deficit. Model reverse blocking and hold-up explicitly.
+- PWR-036 indicates insufficient supporting evidence. Retrieve `get_power_budget` at full detail. Check `analyses`, quality, missing inputs and assumptions before reporting compliance. An unknown result leaves the affected verification open.

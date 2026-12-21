@@ -34,7 +34,7 @@ opencode mcp list
 
 > **Nota sobre formato MCP en OpenCode:** `opencode mcp add` escribe `{ "mcp": { "autoeda": { "type": "remote", "url": "..." } } }`. Tanto `verify` como `install` y `uninstall` reconocen ese formato y `mcp.servers.autoeda`. Si quieres unificar hacia `mcp.servers.autoeda`, ejecuta `node scripts/install.mjs install --client opencode --migrate`.
 
-> **Nota sobre `expiresAt: 1970-01-21`:** AutoEDA devuelve `expires_in: 86400` segundos conforme a RFC 6749; algunas versiones de OpenCode muestran ese campo como milisegundos epoch. No afecta el flujo PKCE/OAuth 2.1; si alguna llamada responde `401`, ejecuta `opencode mcp auth autoeda`.
+> **Nota sobre `expiresAt: 1970-01-21`:** AutoEDA devuelve `expires_in` en segundos conforme a RFC 6749; algunas versiones de OpenCode muestran ese campo como milisegundos epoch. No afecta el flujo PKCE/OAuth 2.1; si alguna llamada responde `401`, ejecuta `opencode mcp auth autoeda`. También puedes añadir `?toolset=inspect` o un perfil de dominio en la URL si deseas reducir el tamaño del catálogo.
 
 ### 3. Verificar
 
