@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
 // dist/cli.js
-import { spawn } from "node:child_process";
-import crypto6 from "node:crypto";
+import { spawn as spawn2 } from "node:child_process";
+import crypto7 from "node:crypto";
 import fsSync from "node:fs";
-import fs5 from "node:fs/promises";
-import http2 from "node:http";
-import os2 from "node:os";
-import path5 from "node:path";
+import fs6 from "node:fs/promises";
+import http3 from "node:http";
+import os3 from "node:os";
+import path6 from "node:path";
 
 // ../../node_modules/.pnpm/@noble+hashes@2.5.0/node_modules/@noble/hashes/_u64.js
 var fromNumH = (n) => n / 2 ** 32 | 0;
@@ -1573,12 +1573,12 @@ function physicalChecks(r, res, modes, parent, startups) {
     }
   }
   for (const m of modes) {
-    const path6 = m.data.model?.paths?.find((p) => p.railId === res.id);
-    if (!path6?.transferS || !e || !m.data.dutyPct)
+    const path7 = m.data.model?.paths?.find((p) => p.railId === res.id);
+    if (!path7?.transferS || !e || !m.data.dutyPct)
       continue;
     const i = res.perMode[m.id]?.iOutPeakA;
     const min = Math.max(e.brownoutV ?? 0, e.porV ?? 0);
-    const v = i == null || e.esrOhm === void 0 ? null : output.minV - i * (path6.transferS / e.capacitanceF + e.esrOhm);
+    const v = i == null || e.esrOhm === void 0 ? null : output.minV - i * (path7.transferS / e.capacitanceF + e.esrOhm);
     check("transfer", v === null || !min ? null : v >= min, "Reserva durante la conmutaci\xF3n", v === null ? {} : { residualV: v, minV: min }, "Vmin \u2212 I (t/C + ESR)", m.id);
   }
   if (stage) {
@@ -1919,13 +1919,13 @@ function powerOperatingStates(entities, modeId) {
       if (declared === "disabled")
         return "disabled";
       const parent = resolve(entity.data.parentId, next);
-      const path6 = pathByRailId.get(id);
+      const path7 = pathByRailId.get(id);
       let effectiveUpstream = parent;
-      if (path6) {
-        const secondary = resolve(path6.sourceId, next);
-        if (path6.kind === "priority") {
+      if (path7) {
+        const secondary = resolve(path7.sourceId, next);
+        if (path7.kind === "priority") {
           effectiveUpstream = secondary;
-        } else if (path6.kind === "oring" || path6.kind === "supplement") {
+        } else if (path7.kind === "oring" || path7.kind === "supplement") {
           if (parent === "enabled" || secondary === "enabled") {
             effectiveUpstream = "enabled";
           } else if (parent === "disabled" && secondary === "disabled") {
@@ -2417,10 +2417,10 @@ function solveNetwork(o) {
           message: "Faltan par\xE1metros aplicables al punto de operaci\xF3n",
           values: {}
         });
-      const path6 = paths.get(id), off = states[id] === "disabled";
+      const path7 = paths.get(id), off = states[id] === "disabled";
       const primary = maxById.get(r.parentId) ?? o.voltages.get(r.parentId)?.maxV ?? 0;
-      const secondary = path6 ? (o.voltages.get(path6.sourceId)?.maxV ?? 0) - path6.dropV : 0;
-      const vmax = path6?.kind === "priority" ? secondary : Math.max(primary, secondary);
+      const secondary = path7 ? (o.voltages.get(path7.sourceId)?.maxV ?? 0) - path7.dropV : 0;
+      const vmax = path7?.kind === "priority" ? secondary : Math.max(primary, secondary);
       const output = range(r);
       const minV = off ? 0 : passive(r) ? l.out : output.minV;
       const maxV = off ? 0 : passive(r) ? t.out === null && l.out === null ? null : vmax : output.maxV;
@@ -2457,15 +2457,15 @@ function solveNetwork(o) {
         peakLossW: loss(i),
         steadyLossW: loss(t.load)
       };
-      if (path6) {
-        const missing3 = !path6.reverseBlocked || path6.transferS > 0 && !r.model?.event;
+      if (path7) {
+        const missing3 = !path7.reverseBlocked || path7.transferS > 0 && !r.model?.event;
         o.analyses.push({
           kind: "transfer",
           targetId: id,
           modeId: mode.id,
           status: missing3 ? "unknown" : "pass",
-          message: missing3 ? "Falta aislamiento inverso o capacidad de mantenimiento" : "Ruta " + path6.kind,
-          values: { transferS: path6.transferS, dropV: path6.dropV }
+          message: missing3 ? "Falta aislamiento inverso o capacidad de mantenimiento" : "Ruta " + path7.kind,
+          values: { transferS: path7.transferS, dropV: path7.dropV }
         });
       }
       if (!off && switching(r) && (l.input === null && i !== null || r.rating?.efficiencyBasis === "total" && t.input !== null && t.input < (r.rating.quiescentA ?? 0) && !r.model?.efficiencyCurve))
@@ -2486,31 +2486,71 @@ function solveNetwork(o) {
   return { vin, out, per, totals, startups, failedRails };
 }
 
-// ../../packages/engineering/dist/requirements/canonical.js
-function canonicalizeJson(value) {
-  if (Array.isArray(value)) {
-    return value.map(canonicalizeJson);
+// ../../packages/engineering/dist/shared/identity.js
+function appendCanonicalJson(value, parts) {
+  if (value === null) {
+    parts.push("null");
+    return;
   }
-  if (value !== null && typeof value === "object") {
-    const record = value;
-    const sorted = {};
-    for (const key of Object.keys(record).sort()) {
-      const val = record[key];
-      if (val !== void 0) {
-        sorted[key] = canonicalizeJson(val);
+  const kind = typeof value;
+  if (kind === "string") {
+    parts.push(JSON.stringify(value));
+    return;
+  }
+  if (kind === "boolean") {
+    parts.push(value ? "true" : "false");
+    return;
+  }
+  if (kind === "number") {
+    const num = value;
+    if (!Number.isFinite(num)) {
+      parts.push(Number.isNaN(num) ? '{"$nonFinite":"NaN"}' : num > 0 ? '{"$nonFinite":"Infinity"}' : '{"$nonFinite":"-Infinity"}');
+      return;
+    }
+    parts.push(JSON.stringify(num));
+    return;
+  }
+  if (Array.isArray(value)) {
+    parts.push("[");
+    for (let i = 0; i < value.length; i += 1) {
+      if (i > 0)
+        parts.push(",");
+      const item = value[i];
+      if (item === void 0 || typeof item === "function" || typeof item === "symbol") {
+        parts.push("null");
+      } else {
+        appendCanonicalJson(item, parts);
       }
     }
-    return sorted;
+    parts.push("]");
+    return;
   }
-  return value;
+  if (kind === "object") {
+    const record = value;
+    const keys = Object.keys(record).sort();
+    parts.push("{");
+    let first = true;
+    for (let i = 0; i < keys.length; i += 1) {
+      const key = keys[i];
+      const entry = record[key];
+      if (entry === void 0 || typeof entry === "function" || typeof entry === "symbol") {
+        continue;
+      }
+      if (!first)
+        parts.push(",");
+      first = false;
+      parts.push(JSON.stringify(key), ":");
+      appendCanonicalJson(entry, parts);
+    }
+    parts.push("}");
+    return;
+  }
+  parts.push(JSON.stringify(value));
 }
-
-// ../../packages/engineering/dist/shared/identity.js
-function nonFiniteReplacer(_key, value) {
-  if (typeof value === "number" && !Number.isFinite(value)) {
-    return { $nonFinite: Number.isNaN(value) ? "NaN" : value > 0 ? "Infinity" : "-Infinity" };
-  }
-  return value;
+function canonicalJsonStringify(value) {
+  const parts = [];
+  appendCanonicalJson(value, parts);
+  return parts.join("");
 }
 var ENGINEERING_EVALUATOR_VERSION = "4.0.0-dag.1";
 var MODULE_EVALUATOR_VERSIONS = {
@@ -2529,7 +2569,7 @@ function sha256Hex(text) {
   return bytesToHex(sha256(utf8ToBytes(text)));
 }
 function semanticFingerprint(value) {
-  return sha256Hex(JSON.stringify(canonicalizeJson(value), nonFiniteReplacer));
+  return sha256Hex(canonicalJsonStringify(value));
 }
 function canonicalizeCollection(items) {
   if (items.length <= 1)
@@ -2579,7 +2619,7 @@ function fnv1aHex(input) {
 }
 function buildMissingDataFingerprint(parts) {
   const normalizedKeys = [...new Set(parts.parameterKeys.map((k) => k.trim()))].sort().join(",");
-  const raw = [
+  const baseParts = [
     parts.module,
     parts.ruleId.trim().toUpperCase(),
     parts.entityId.trim(),
@@ -2587,7 +2627,13 @@ function buildMissingDataFingerprint(parts) {
     (parts.signalId ?? "").trim(),
     (parts.connectionId ?? "").trim(),
     normalizedKeys
-  ].join("|");
+  ];
+  const reqId = (parts.requirementId ?? "").trim();
+  const specId = (parts.specId ?? "").trim();
+  if (reqId || specId) {
+    baseParts.push(reqId, specId);
+  }
+  const raw = baseParts.join("|");
   return `mdr_${fnv1aHex(raw)}_${parts.ruleId.toLowerCase()}`;
 }
 var MISSING_DATA_SOURCES = [
@@ -2610,6 +2656,8 @@ function createMissingDataRequest(input) {
     pinNumber: input.target.pinNumber,
     signalId: input.target.signalId,
     connectionId: input.target.connectionId,
+    requirementId: input.target.requirementId,
+    specId: input.target.specId,
     parameterKeys: input.missingParameters.map((p) => p.key)
   });
   const targetDesc = [
@@ -2646,12 +2694,18 @@ var PRIORITY_RANK = {
   critical: 3
 };
 function targetDedupKey(target) {
-  return [
+  const parts = [
     target.entityId.trim(),
     (target.pinNumber ?? "").trim().toUpperCase(),
     (target.signalId ?? "").trim(),
     (target.connectionId ?? "").trim()
-  ].join("|");
+  ];
+  const reqId = (target.requirementId ?? "").trim();
+  const specId = (target.specId ?? "").trim();
+  if (reqId || specId) {
+    parts.push(reqId, specId);
+  }
+  return parts.join("|");
 }
 function mergeRequestMetadata(target, incoming) {
   const mergedRules = /* @__PURE__ */ new Set([
@@ -7192,17 +7246,17 @@ function capabilities(e, pin) {
   }
   return caps;
 }
-function route(q, path6, line, field, tauMin, tauMax, from, to, bridge) {
-  if (!path6) {
+function route(q, path7, line, field, tauMin, tauMax, from, to, bridge) {
+  if (!path7) {
     q.e.missing({ entityId: q.e.interfaceId, field }, `Falta ruta f\xEDsica expl\xEDcita de ${line}.`, "IC-SPI-TIMING");
     return void 0;
   }
-  const min = q.value(path6?.lengthMin, "mm", `${field}.lengthMin`);
-  const max = q.value(path6?.lengthMax, "mm", `${field}.lengthMax`);
+  const min = q.value(path7?.lengthMin, "mm", `${field}.lengthMin`);
+  const max = q.value(path7?.lengthMax, "mm", `${field}.lengthMax`);
   let boundaryMin = 0;
   let boundaryMax = 0;
   let complete = true;
-  for (const id of path6?.boundaryIds ?? []) {
+  for (const id of path7?.boundaryIds ?? []) {
     const boundary = q.e.contract.boundaries.find((item) => item.id === id);
     if (!boundary) {
       q.e.finding("IC-REFERENCE", "error", q.e.interfaceId, field, "Frontera de ruta inexistente.");
@@ -7234,7 +7288,7 @@ function route(q, path6, line, field, tauMin, tauMax, from, to, bridge) {
     const segments = q.e.contract.segments.filter((segment) => segment.line === line || line === "SCLK" && segment.line === "SCK");
     const reached = new Set(segments.filter((segment) => segment.endpointIds.includes(from.endpoint.id)).map((segment) => segment.id));
     const destination = new Set(segments.filter((segment) => segment.endpointIds.includes(to.endpoint.id)).map((segment) => segment.id));
-    const edges = path6.boundaryIds.map((id) => q.e.contract.boundaries.find((boundary) => boundary.id === id)?.segmentIds ?? []);
+    const edges = path7.boundaryIds.map((id) => q.e.contract.boundaries.find((boundary) => boundary.id === id)?.segmentIds ?? []);
     if (bridge)
       edges.push(segments.filter((segment) => bridge.some((id) => segment.endpointIds.includes(id))).map((segment) => segment.id));
     let changed = true;
@@ -9814,15 +9868,15 @@ function evaluateInterfaceContract(interfaceId, contract, entities, sharedGraph)
       if (!tx || !rx)
         continue;
       const available = power.modes.filter((mode) => [tx, rx].every((e) => ["enabled", "always_on"].includes(mode.states.get(e.railId) ?? "")));
-      const path6 = "interfaceContract.profile.routes." + index;
+      const path7 = "interfaceContract.profile.routes." + index;
       if (!required.length && !available.length)
-        evaluation.missing({ entityId: interfaceId, field: path6 }, "Ning\xFAn modo alimenta simult\xE1neamente los dos extremos de la ruta UART.", "IC-POWER-MODE");
+        evaluation.missing({ entityId: interfaceId, field: path7 }, "Ning\xFAn modo alimenta simult\xE1neamente los dos extremos de la ruta UART.", "IC-POWER-MODE");
       for (const state of required) {
         const mode = power.modes.find((m) => m.id === state.modeId);
         if (mode && [tx, rx].some((e) => mode.states.get(e.railId) === "disabled"))
-          evaluation.finding("IC-POWER-MODE", "error", interfaceId, path6, "Ruta UART obligatoria sin alimentaci\xF3n en " + state.modeId);
+          evaluation.finding("IC-POWER-MODE", "error", interfaceId, path7, "Ruta UART obligatoria sin alimentaci\xF3n en " + state.modeId);
         else if (!available.some((m) => m.id === state.modeId))
-          evaluation.missing({ entityId: interfaceId, field: path6 }, "Falta alimentaci\xF3n documentada para la ruta UART en " + state.modeId, "IC-POWER-MODE");
+          evaluation.missing({ entityId: interfaceId, field: path7 }, "Falta alimentaci\xF3n documentada para la ruta UART en " + state.modeId, "IC-POWER-MODE");
       }
     }
   }
@@ -10118,9 +10172,9 @@ function activeAssignment(r, requirements2) {
     return false;
   return r.relationType === "allocates" ? requirements2.has(r.fromEntityId) && !requirements2.has(r.toEntityId) : r.relationType === "implements" && requirements2.has(r.toEntityId) && !requirements2.has(r.fromEntityId);
 }
-function criticalPathMs(path6) {
-  const nodes = new Map(path6.stages.map((s) => [s.id, s]));
-  if (nodes.size !== path6.stages.length)
+function criticalPathMs(path7) {
+  const nodes = new Map(path7.stages.map((s) => [s.id, s]));
+  if (nodes.size !== path7.stages.length)
     return;
   const active = /* @__PURE__ */ new Set(), cache = /* @__PURE__ */ new Map();
   function finish(id) {
@@ -10135,7 +10189,7 @@ function criticalPathMs(path6) {
     cache.set(id, result);
     return result;
   }
-  const time = Math.max(...path6.stages.map((s) => finish(s.id)));
+  const time = Math.max(...path7.stages.map((s) => finish(s.id)));
   return Number.isFinite(time) ? time : void 0;
 }
 function lineRate(entity, entities, binding, frame) {
@@ -10250,12 +10304,12 @@ function evaluateArchitectureBudgets(model) {
       }
       if (spec.quantity === "time") {
         const paths = p.latency?.filter((l) => l.flowId === b.flowId && l.modeId === b.modeId);
-        const path6 = paths?.length === 1 ? paths[0] : void 0;
-        const ms = path6 && criticalPathMs(path6);
+        const path7 = paths?.length === 1 ? paths[0] : void 0;
+        const ms = path7 && criticalPathMs(path7);
         const value = ms === void 0 ? null : convertQuantityValue(ms, "ms", spec.unit, "time");
         const requiresLowerBound = Number.isFinite(specInterval(spec).min);
-        if (value === null || !specSatisfied(spec, value) || path6?.basis === "upper_bound" && requiresLowerBound)
-          report4("ARC-017", "latency", "No se demuestra el plazo de la especificaci\xF3n. " + (ms ?? "?") + " ms.", value === null || path6?.basis === "upper_bound" ? "data_required" : "error", b);
+        if (value === null || !specSatisfied(spec, value) || path7?.basis === "upper_bound" && requiresLowerBound)
+          report4("ARC-017", "latency", "No se demuestra el plazo de la especificaci\xF3n. " + (ms ?? "?") + " ms.", value === null || path7?.basis === "upper_bound" ? "data_required" : "error", b);
         continue;
       }
       const bounds = specInterval(spec);
@@ -10342,12 +10396,12 @@ function evaluateArchitectureBudgets(model) {
           report4("ARC-018", "resources", mode + " \xB7 " + r.kind + " " + r.pool + " excedido. Saldo " + remaining + ".", "error");
       }
     }
-    for (const path6 of p.latency ?? []) {
-      const ms = criticalPathMs(path6);
+    for (const path7 of p.latency ?? []) {
+      const ms = criticalPathMs(path7);
       if (ms === void 0)
-        report4("ARC-019", "latency", path6.flowId + " \xB7 ciclo, etapa duplicada, referencia o duraci\xF3n sin resolver.");
-      else if (ms > path6.limitMs)
-        report4("ARC-019", "latency", path6.modeId + " \xB7 " + path6.flowId + " \xB7 " + ms + " ms > " + path6.limitMs + " ms.", path6.basis === "serial" ? "error" : "data_required");
+        report4("ARC-019", "latency", path7.flowId + " \xB7 ciclo, etapa duplicada, referencia o duraci\xF3n sin resolver.");
+      else if (ms > path7.limitMs)
+        report4("ARC-019", "latency", path7.modeId + " \xB7 " + path7.flowId + " \xB7 " + ms + " ms > " + path7.limitMs + " ms.", path7.basis === "serial" ? "error" : "data_required");
     }
     for (const state of p.states ?? []) {
       const mode = modes.get(state.modeId);
@@ -12073,13 +12127,13 @@ function trimmed(value) {
   return text ? text : null;
 }
 function openItemResolutionHash(item) {
-  return semanticFingerprint(canonicalizeJson({
+  return semanticFingerprint({
     id: item.id.trim(),
     field: trimmed(item.field),
     marker: item.marker,
     note: item.note.trim(),
     blocking: item.blocking ?? true
-  }));
+  });
 }
 function stripTechnicalResolution(item) {
   if (!item || typeof item !== "object" || Array.isArray(item))
@@ -12091,7 +12145,7 @@ function stripTechnicalResolution(item) {
 }
 function systemDefinitionFingerprint(data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
-    return semanticFingerprint(canonicalizeJson(data ?? null));
+    return semanticFingerprint(data ?? null);
   }
   const projected = { ...data };
   for (const field of ["constraints", "assumptions", "externalInterfaces", "openQuestions"]) {
@@ -12099,7 +12153,7 @@ function systemDefinitionFingerprint(data) {
     if (Array.isArray(items))
       projected[field] = items.map(stripTechnicalResolution);
   }
-  return semanticFingerprint(canonicalizeJson(projected));
+  return semanticFingerprint(projected);
 }
 function requirementSourceFingerprint(req) {
   const data = { ...req.data };
@@ -12165,9 +12219,10 @@ function areSourceRefsCurrent(refs, context) {
     if (!ref.fingerprint)
       return false;
     if (context?.systemDefinitionId === ref.entityId) {
-      if (!context.systemDefinitionFingerprint)
+      const currentSysFp = context.systemDefinitionFingerprint ?? context.getSystemDefinitionFingerprint?.();
+      if (!currentSysFp)
         return false;
-      if (ref.fingerprint !== context.systemDefinitionFingerprint)
+      if (ref.fingerprint !== currentSysFp)
         return false;
       continue;
     }
@@ -12236,12 +12291,12 @@ function isOpenItemTechnicallyResolved(item, context) {
   return true;
 }
 function systemQuestionResolutionHash(item) {
-  return semanticFingerprint(canonicalizeJson({
+  return semanticFingerprint({
     id: item.id.trim(),
     question: item.question.trim(),
     blocking: item.blocking ?? false,
     resolution: trimmed(item.resolution)
-  }));
+  });
 }
 function systemConditionResolutionHash(section, item) {
   const content = section === "constraint" ? { id: item.id.trim(), category: trimmed(item.category), statement: trimmed(item.statement) } : section === "assumption" ? { id: item.id.trim(), statement: trimmed(item.statement) } : {
@@ -12251,7 +12306,7 @@ function systemConditionResolutionHash(section, item) {
     kind: item.kind ?? "other",
     description: trimmed(item.description)
   };
-  return semanticFingerprint(canonicalizeJson(content));
+  return semanticFingerprint(content);
 }
 function isSystemQuestionTechnicallyResolved(item, context) {
   const resolution = item.technicalResolution;
@@ -12309,7 +12364,7 @@ function requirementSemanticFingerprint(req) {
     const keyB = `${b.id}|${b.marker}`;
     return keyA < keyB ? -1 : keyA > keyB ? 1 : 0;
   }) : void 0;
-  return semanticFingerprint(canonicalizeJson({
+  return semanticFingerprint({
     title: trimmed2(req.title),
     description: trimmed2(req.description),
     category: trimmed2(data.category),
@@ -12327,7 +12382,7 @@ function requirementSemanticFingerprint(req) {
     ...data.safetyCritical === true ? { safetyCritical: true } : {},
     ...assumptions ? { assumptions } : {},
     ...openItems ? { openItems } : {}
-  }));
+  });
 }
 function requirementFingerprintIsCurrent(req, fingerprint, currentFingerprint) {
   return !!fingerprint && (fingerprint === (currentFingerprint ?? requirementSemanticFingerprint(req)) || (req.equivalentSemanticFingerprints ?? []).includes(fingerprint));
@@ -12715,11 +12770,11 @@ function analyzeRequirementGraph(nodes, relations) {
       ]);
     const done = /* @__PURE__ */ new Set();
     const active = /* @__PURE__ */ new Set();
-    const path6 = [];
+    const path7 = [];
     const visit = (id) => {
       if (active.has(id)) {
         issues.push({
-          entityIds: path6.slice(path6.indexOf(id)),
+          entityIds: path7.slice(path7.indexOf(id)),
           reason: "Ciclo de trazabilidad",
           relationType: edges[0]?.relationType
         });
@@ -12728,10 +12783,10 @@ function analyzeRequirementGraph(nodes, relations) {
       if (done.has(id))
         return;
       active.add(id);
-      path6.push(id);
+      path7.push(id);
       for (const next of adjacency.get(id) ?? [])
         visit(next);
-      path6.pop();
+      path7.pop();
       active.delete(id);
       done.add(id);
     };
@@ -14238,6 +14293,193 @@ function evaluateRequirementQuality(model, options) {
   return { findings: enrichedFindings, traceabilityCoverage: coverage };
 }
 
+// ../../packages/engineering/dist/requirements/commercial-references.js
+var GENERIC_TECHNICAL_TOKENS = /* @__PURE__ */ new Set([
+  "I2C",
+  "I2S",
+  "SPI",
+  "QSPI",
+  "UART",
+  "USART",
+  "CAN",
+  "CANFD",
+  "RS485",
+  "RS232",
+  "USB",
+  "USB2",
+  "USB3",
+  "BLE",
+  "WIFI",
+  "WI-FI",
+  "LORA",
+  "NFC",
+  "RFID",
+  "GPIO",
+  "PWM",
+  "ADC",
+  "DAC",
+  "NTC",
+  "PTC",
+  "LIPO",
+  "LI-ION",
+  "LIION",
+  "LIFEPO4",
+  "NIMH",
+  "LDO",
+  "BUCK",
+  "BOOST",
+  "SMPS",
+  "MOSFET",
+  "BJT",
+  "IGBT",
+  "TVS",
+  "ESD",
+  "EMI",
+  "EMC",
+  "PCB",
+  "SMD",
+  "THT",
+  "QFN",
+  "QFP",
+  "TQFP",
+  "LQFP",
+  "SOIC",
+  "SSOP",
+  "TSSOP",
+  "SOT23",
+  "BGA",
+  "ISO",
+  "IEC",
+  "IEEE",
+  "ROHS",
+  "REACH",
+  "JEDEC",
+  "IP65",
+  "IP67",
+  "IP68",
+  "3V3",
+  "1V8",
+  "2V5",
+  "5V0",
+  "12V",
+  "24V",
+  "48V",
+  "REV1",
+  "REV2",
+  "REV3"
+]);
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function buildTokenRegex(term) {
+  return new RegExp(`(?<![A-Za-z0-9_-])${escapeRegExp(term)}(?![A-Za-z0-9_-])`, "i");
+}
+function isCommercialPartToken(raw) {
+  const token = raw.trim();
+  if (token.length < 4 || token.length > 64)
+    return false;
+  const upper = token.toUpperCase();
+  if (GENERIC_TECHNICAL_TOKENS.has(upper))
+    return false;
+  if (/^\d+(?:\.\d+)?(?:[A-Za-z]{0,4})$/.test(token))
+    return false;
+  if (/^\d+$/.test(token))
+    return false;
+  return /[A-Za-z]/.test(token) && /\d/.test(token);
+}
+function extractComponentTerms(mpn, title) {
+  const terms = /* @__PURE__ */ new Map();
+  const add = (value) => {
+    const clean2 = value.trim();
+    if (!isCommercialPartToken(clean2))
+      return;
+    const key = clean2.toUpperCase();
+    if (!terms.has(key))
+      terms.set(key, clean2);
+  };
+  if (mpn) {
+    add(mpn);
+    for (const part of mpn.split(/[\s,/]+/)) {
+      add(part);
+    }
+  }
+  for (const part of title.split(/[\s,;:()[\]{}/]+/)) {
+    add(part);
+  }
+  return [...terms.values()];
+}
+function detectCommercialReferencesInRequirements(model) {
+  const components = (model.linkedEntities ?? []).filter((e) => e.type === "component");
+  if (components.length === 0)
+    return [];
+  const constraints = model.systemDefinition?.data.constraints ?? [];
+  const constraintMatchers = constraints.map((c) => {
+    const rawTarget = c.targetComponentId;
+    return {
+      id: c.id,
+      statement: c.statement,
+      targetComponentId: typeof rawTarget === "string" ? rawTarget : void 0
+    };
+  });
+  const dictionary = [];
+  for (const comp of components) {
+    const mpn = typeof comp.mpn === "string" && comp.mpn.trim() ? comp.mpn.trim() : null;
+    const terms = extractComponentTerms(mpn, comp.title);
+    for (const term of terms) {
+      const regex = buildTokenRegex(term);
+      const matchingConstraint = constraintMatchers.find((c) => c.targetComponentId === comp.id || regex.test(c.statement));
+      dictionary.push({
+        componentId: comp.id,
+        componentTitle: comp.title,
+        componentMpn: mpn,
+        term,
+        regex,
+        ...matchingConstraint ? { constraintMatchId: matchingConstraint.id } : {}
+      });
+    }
+  }
+  if (dictionary.length === 0)
+    return [];
+  const advisories = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const req of model.requirements) {
+    if (req.data.state === "Obsoleto" || req.data.state === "Rechazado")
+      continue;
+    const isConstraintReq = req.data.nature === "constraint" || req.data.systemDefinitionRef?.section === "constraint";
+    const fields = [
+      { field: "title", text: req.title },
+      { field: "description", text: req.description },
+      { field: "acceptance", text: req.data.acceptance },
+      { field: "verificationPlan", text: req.data.verification?.plan }
+    ];
+    for (const { field, text } of fields) {
+      if (!text || !text.trim())
+        continue;
+      for (const entry of dictionary) {
+        if (!entry.regex.test(text))
+          continue;
+        const dedupKey = `${req.id}|${field}|${entry.componentId}|${entry.term.toUpperCase()}`;
+        if (seen.has(dedupKey))
+          continue;
+        seen.add(dedupKey);
+        const isDocumentedConstraint = Boolean(entry.constraintMatchId) || isConstraintReq;
+        advisories.push({
+          requirementId: req.id,
+          requirementCode: req.data.code ?? null,
+          field,
+          matchedTerm: entry.term,
+          componentId: entry.componentId,
+          componentTitle: entry.componentTitle,
+          componentMpn: entry.componentMpn,
+          classification: isDocumentedConstraint ? "documented_constraint" : "candidate_reference",
+          ...entry.constraintMatchId ? { matchedConstraintId: entry.constraintMatchId } : {}
+        });
+      }
+    }
+  }
+  return advisories;
+}
+
 // ../../packages/engineering/dist/requirements/fsd-readiness.js
 var SEMANTIC_MANUAL_CHECKS = [
   {
@@ -14461,6 +14703,7 @@ function evaluateFsdReadiness(model, options) {
     staleCount: stats.staleVerifications
   };
   const readiness = buildRequirementsReadinessProjection(model, findings, traceabilityCoverage, verificationSummary);
+  const advisoryCommercialReferences = detectCommercialReferencesInRequirements(model);
   return {
     overallStatus,
     counts: {
@@ -14477,7 +14720,8 @@ function evaluateFsdReadiness(model, options) {
     semanticSummary,
     stakeholderValidationSummary,
     verificationSummary,
-    readiness
+    readiness,
+    advisoryCommercialReferences
   };
 }
 function isSpecBlocker(finding) {
@@ -14534,6 +14778,8 @@ function buildRequirementsReadinessProjection(model, findings, traceabilityCover
     };
   }).filter((item) => item.relevant);
   const semanticReviews = model.semanticReviews ?? [];
+  let cachedSysDefFp;
+  const getSystemDefinitionFingerprint = model.systemDefinition ? () => cachedSysDefFp ??= systemDefinitionFingerprint(model.systemDefinition.data) : void 0;
   const sortedReqs = [...model.requirements].sort((a, b) => {
     const codeA = a.data.code ?? "ZZZ";
     const codeB = b.data.code ?? "ZZZ";
@@ -14554,7 +14800,7 @@ function buildRequirementsReadinessProjection(model, findings, traceabilityCover
     (effectiveProfile === "critical" || !isAssumptionTechnicallyResolved(item, {
       requirements: model.requirements,
       systemDefinitionId: model.systemDefinition?.id,
-      systemDefinitionFingerprint: model.systemDefinition ? systemDefinitionFingerprint(model.systemDefinition.data) : void 0,
+      getSystemDefinitionFingerprint,
       currentRequirement: req
     }))).map((item) => item.id);
     const validHumanReviews = analyzedReviews.filter((item) => item.effectiveStatus === "valid" && item.review.reviewerType === "human");
@@ -14870,7 +15116,7 @@ function buildRequirementsReadinessProjection(model, findings, traceabilityCover
       hasDelta: newApprovedRequirementIds.length > 0 || modifiedApprovedRequirementIds.length > 0
     }
   };
-  const gateToken = semanticFingerprint(canonicalizeJson({
+  const gateToken = semanticFingerprint({
     evaluatorVersion: MODULE_EVALUATOR_VERSIONS.requirements,
     policyProfile: projectProfile,
     baselineReadiness,
@@ -14888,7 +15134,7 @@ function buildRequirementsReadinessProjection(model, findings, traceabilityCover
       effectiveProfile: item.effectiveProfile,
       approvalRecordState: item.approvalRecordState
     }))
-  }));
+  });
   return {
     policyProfile: projectProfile,
     evaluatedAt,
@@ -15547,7 +15793,7 @@ function evaluateAnalogAdcCompatibility(params) {
   const srcGnd = sourcePin.groundDomain ?? signal.groundDomain;
   const adcGnd = adcPin.groundDomain;
   const fbw = signal.bandwidthHz ?? srcProf?.bandwidthHz;
-  const fs6 = signal.requiredSampleRateHz ?? adcProf?.maxSampleRateHz;
+  const fs7 = signal.requiredSampleRateHz ?? adcProf?.maxSampleRateHz;
   const reqBits = signal.requiredResolutionBits;
   const adcBits = adcProf?.resolutionBits;
   let bandwidthOutcome = {
@@ -15589,19 +15835,19 @@ function evaluateAnalogAdcCompatibility(params) {
       evidence: signal.requiredSampleRateHz + "Hz > " + adcProf.maxSampleRateHz + "Hz",
       missingParameters: []
     };
-  } else if (typeof fbw === "number" && typeof fs6 === "number") {
-    if (fs6 <= 2 * fbw) {
+  } else if (typeof fbw === "number" && typeof fs7 === "number") {
+    if (fs7 <= 2 * fbw) {
       bandwidthOutcome = {
         status: "blocked",
-        message: `Violaci\xF3n del criterio de Nyquist: frecuencia de muestreo (${fs6} Hz) \u2264 2 \xD7 ancho de banda (${2 * fbw} Hz).`,
-        evidence: `fs=${fs6}Hz <= 2*fbw=${2 * fbw}Hz`,
+        message: `Violaci\xF3n del criterio de Nyquist: frecuencia de muestreo (${fs7} Hz) \u2264 2 \xD7 ancho de banda (${2 * fbw} Hz).`,
+        evidence: `fs=${fs7}Hz <= 2*fbw=${2 * fbw}Hz`,
         missingParameters: []
       };
-    } else if (bandwidthOutcome.status === "validated" && fs6 < 5 * fbw && !hasFilter) {
+    } else if (bandwidthOutcome.status === "validated" && fs7 < 5 * fbw && !hasFilter) {
       bandwidthOutcome = {
         status: "conditional",
-        message: `Sobremuestreo moderado (${fs6} Hz < 5 \xD7 ${fbw} Hz) sin filtro antialiasing modelado en signal.conditioning.`,
-        evidence: `fs=${fs6}Hz, fbw=${fbw}Hz, filter=missing`,
+        message: `Sobremuestreo moderado (${fs7} Hz < 5 \xD7 ${fbw} Hz) sin filtro antialiasing modelado en signal.conditioning.`,
+        evidence: `fs=${fs7}Hz, fbw=${fbw}Hz, filter=missing`,
         remediation: 'A\xF1ade un elemento conditioning { kind: "filter", cutoffHz: ... }.',
         missingParameters: []
       };
@@ -23738,7 +23984,8 @@ function evaluateProjectComponents(entities) {
     else
       evaluatingCount += 1;
     const ratings = comp.data.ratings;
-    const hasNonFiniteRating = ratings !== void 0 && Object.values(ratings).some((value) => typeof value === "number" && !Number.isFinite(value));
+    const hasNonFiniteConditionalRating = ratings?.conditionalRatings?.some((entry) => entry.value !== void 0 && !Number.isFinite(entry.value) || entry.min !== void 0 && !Number.isFinite(entry.min) || entry.max !== void 0 && !Number.isFinite(entry.max) || entry.context.ambientC !== void 0 && (!Number.isFinite(entry.context.ambientC.min) || !Number.isFinite(entry.context.ambientC.max)) || entry.context.windowS !== void 0 && !Number.isFinite(entry.context.windowS)) ?? false;
+    const hasNonFiniteRating = hasNonFiniteConditionalRating || ratings !== void 0 && Object.values(ratings).some((value) => typeof value === "number" && !Number.isFinite(value));
     const hasOutOfDomainRating = ratings !== void 0 && (ratings.currentMaxA !== void 0 && ratings.currentMaxA <= 0 || ratings.powerMaxW !== void 0 && ratings.powerMaxW <= 0 || ratings.resistanceOhm !== void 0 && ratings.resistanceOhm <= 0 || ratings.capacitanceF !== void 0 && ratings.capacitanceF <= 0 || ratings.rdsOnOhm !== void 0 && ratings.rdsOnOhm < 0 || ratings.rthJaCPerW !== void 0 && ratings.rthJaCPerW <= 0 || ratings.maxFreqHz !== void 0 && ratings.maxFreqHz <= 0 || ratings.maxBusSpeedHz !== void 0 && ratings.maxBusSpeedHz <= 0 || ratings.resolutionBits !== void 0 && ratings.resolutionBits <= 0 || ratings.tolerancePct !== void 0 && ratings.tolerancePct < 0 || ratings.deratingPct !== void 0 && (ratings.deratingPct < 0 || ratings.deratingPct > 100) || ratings.currentTypA !== void 0 && ratings.currentTypA < 0 || ratings.currentTypA !== void 0 && ratings.currentMaxA !== void 0 && ratings.currentTypA > ratings.currentMaxA);
     const invalidRatings = ratings !== void 0 && (hasNonFiniteRating || hasOutOfDomainRating || [
       ["voltageMinV", "voltageMaxV"],
@@ -23761,13 +24008,7 @@ function evaluateProjectComponents(entities) {
     if (status === "seleccionado" && missingRatingParams.length > 0) {
       missingRatingsCount += 1;
       const missingKeysSummary = missingRatingParams.map((p) => p.key.replace(/^ratings\./, "")).join("/");
-      findings.push({
-        ruleId: "COMP-RATINGS",
-        severity: "data_required",
-        componentId: comp.id,
-        message: `El componente seleccionado \xAB${comp.title}\xBB no declara ratings requeridos (${missingKeysSummary}).`
-      });
-      missingDataRequests.push(createMissingDataRequest({
+      const mdr = createMissingDataRequest({
         module: "components",
         ruleId: "COMP-RATINGS",
         priority: "medium",
@@ -23779,19 +24020,22 @@ function evaluateProjectComponents(entities) {
         validationBlocked: `Ratings el\xE9ctricos/t\xE9rmicos de ${comp.title}`,
         missingParameters: missingRatingParams,
         reason: `El componente seleccionado \xAB${comp.title}\xBB no declara ratings requeridos (${missingKeysSummary}) para validaci\xF3n el\xE9ctrica/t\xE9rmica.`
-      }));
+      });
+      findings.push({
+        ruleId: "COMP-RATINGS",
+        severity: "data_required",
+        componentId: comp.id,
+        missingDataRequestIds: [mdr.id],
+        missingParameterKeys: missingRatingParams.map((p) => p.key),
+        message: `El componente seleccionado \xAB${comp.title}\xBB no declara ratings requeridos (${missingKeysSummary}).`
+      });
+      missingDataRequests.push(mdr);
     }
     const usesAbsoluteMaxBasis = status === "seleccionado" && isComponentDesignActive(comp.data) && ratings !== void 0 && (ratings.limitBasis === "absolute_max" || Object.values(ratings.basisByQuantity ?? {}).some((basis) => basis === "absolute_max"));
     if (usesAbsoluteMaxBasis) {
       if (missingRatingParams.length === 0)
         missingRatingsCount += 1;
-      findings.push({
-        ruleId: "COMP-RATINGS",
-        severity: "data_required",
-        componentId: comp.id,
-        message: `El componente seleccionado \xAB${comp.title}\xBB declara ratings con base absolute_max (AMR); se requieren condiciones operativas recomendadas (ROC).`
-      });
-      missingDataRequests.push(createMissingDataRequest({
+      const mdr = createMissingDataRequest({
         module: "components",
         ruleId: "COMP-RATINGS",
         priority: "high",
@@ -23808,17 +24052,20 @@ function evaluateProjectComponents(entities) {
           }
         ],
         reason: `El componente seleccionado \xAB${comp.title}\xBB declara ratings con base absolute_max (AMR); se requieren condiciones operativas recomendadas (ROC).`
-      }));
+      });
+      findings.push({
+        ruleId: "COMP-RATINGS",
+        severity: "data_required",
+        componentId: comp.id,
+        missingDataRequestIds: [mdr.id],
+        missingParameterKeys: ["ratings.limitBasis"],
+        message: `El componente seleccionado \xAB${comp.title}\xBB declara ratings con base absolute_max (AMR); se requieren condiciones operativas recomendadas (ROC).`
+      });
+      missingDataRequests.push(mdr);
     }
     if (status === "seleccionado" && isComponentDesignActive(comp.data) && !comp.data.provenance) {
       missingProvenanceCount += 1;
-      findings.push({
-        ruleId: "COMP-PROVENANCE",
-        severity: "data_required",
-        componentId: comp.id,
-        message: `El componente seleccionado \xAB${comp.title}\xBB carece de procedencia documental verificable (provenance.sourceKind / documentTitle).`
-      });
-      missingDataRequests.push(createMissingDataRequest({
+      const mdr = createMissingDataRequest({
         module: "components",
         ruleId: "COMP-PROVENANCE",
         priority: "low",
@@ -23833,7 +24080,16 @@ function evaluateProjectComponents(entities) {
           { key: "provenance.documentTitle", label: "Datasheet oficial o referencia documental" }
         ],
         reason: `El componente seleccionado \xAB${comp.title}\xBB carece de procedencia documental verificable.`
-      }));
+      });
+      findings.push({
+        ruleId: "COMP-PROVENANCE",
+        severity: "data_required",
+        componentId: comp.id,
+        missingDataRequestIds: [mdr.id],
+        missingParameterKeys: ["provenance.sourceKind", "provenance.documentTitle"],
+        message: `El componente seleccionado \xAB${comp.title}\xBB carece de procedencia documental verificable (provenance.sourceKind / documentTitle).`
+      });
+      missingDataRequests.push(mdr);
     }
     const groupBlocks = [...blockIdsByComponent.get(comp.id) ?? []];
     const health = evaluateComponentHealth(comp, { groupBlockIds: groupBlocks });
@@ -24055,56 +24311,326 @@ function resolveComponentValueForSpec(comp, quantity) {
       return { label: quantity };
   }
 }
+function normalizeTextToken(value) {
+  return (value ?? "").trim().toLowerCase();
+}
+function formatOperatorSymbol(operator) {
+  switch (operator) {
+    case "lt":
+      return "<";
+    case "lte":
+      return "<=";
+    case "gt":
+      return ">";
+    case "gte":
+      return ">=";
+    case "range":
+      return "..";
+  }
+}
+function formatLimitFailureMessage(compTitle, val, unit, reqLabel2, spec) {
+  const limit = spec.limit;
+  const opSymbol = formatOperatorSymbol(spec.operator);
+  if (spec.operator === "lt" || spec.operator === "lte") {
+    if (spec.operator === "lt" && compareFiniteValues(val, limit) === 0) {
+      return `\xAB${compTitle}\xBB (${val} ${unit}) iguala el l\xEDmite estricto de \xAB${reqLabel2}\xBB (< ${limit} ${unit}).`;
+    }
+    return `\xAB${compTitle}\xBB (${val} ${unit}) supera el l\xEDmite de \xAB${reqLabel2}\xBB (${opSymbol} ${limit} ${unit}).`;
+  }
+  if (spec.operator === "gt" && compareFiniteValues(val, limit) === 0) {
+    return `\xAB${compTitle}\xBB (${val} ${unit}) iguala el l\xEDmite estricto de \xAB${reqLabel2}\xBB (> ${limit} ${unit}).`;
+  }
+  return `\xAB${compTitle}\xBB (${val} ${unit}) queda por debajo de \xAB${reqLabel2}\xBB (${opSymbol} ${limit} ${unit}).`;
+}
+function requiresConditionalEvidence(spec) {
+  if (spec.context?.inhibitionRef?.trim())
+    return true;
+  if (spec.condition?.trim() && ["current", "power", "voltage"].includes(spec.quantity)) {
+    return true;
+  }
+  if (spec.quantity === "current" && (spec.context?.role === "charge" || spec.context?.role === "discharge") && (spec.operator === "lt" || spec.operator === "lte")) {
+    return true;
+  }
+  return false;
+}
+function findMatchingConditionalRating(comp, spec) {
+  const entries = comp.data.ratings?.conditionalRatings;
+  if (!entries || entries.length === 0)
+    return void 0;
+  const specCtx = spec.context;
+  const specCondition = normalizeTextToken(spec.condition);
+  return entries.find((entry) => {
+    if (entry.quantity !== spec.quantity || entry.unit !== spec.unit)
+      return false;
+    if (specCtx?.subject && normalizeTextToken(entry.context.subject) !== normalizeTextToken(specCtx.subject)) {
+      return false;
+    }
+    if (specCtx?.point && normalizeTextToken(entry.context.point) !== normalizeTextToken(specCtx.point)) {
+      return false;
+    }
+    if (specCtx?.role && entry.context.role !== specCtx.role)
+      return false;
+    if (specCtx?.direction && entry.context.direction !== specCtx.direction)
+      return false;
+    if (specCtx?.inhibitionRef && normalizeTextToken(entry.context.inhibitionRef) !== normalizeTextToken(specCtx.inhibitionRef)) {
+      return false;
+    }
+    if (specCtx?.modeId && entry.context.modeId !== specCtx.modeId)
+      return false;
+    if (specCtx?.scenarioId && entry.context.scenarioId !== specCtx.scenarioId)
+      return false;
+    if (specCondition && normalizeTextToken(entry.condition) !== specCondition)
+      return false;
+    return true;
+  });
+}
 function checkSpecMatch(comp, req, spec) {
-  const resolved = resolveComponentValueForSpec(comp, spec.quantity);
-  const r = comp.data.ratings;
-  const basis = ratingBasis(r, spec.quantity);
-  function insufficient(message) {
+  const specId = "id" in spec && typeof spec.id === "string" ? spec.id : void 0;
+  const reqLabel2 = req.data.code ?? req.title;
+  const isPreference = spec.enforcement === "preference";
+  const marginFactor = (spec.safetyMarginPct ?? 0) / 100;
+  function insufficient(message, missingParameters) {
     return {
       requirementId: req.id,
       requirementCode: req.data.code,
+      ...specId ? { specId } : {},
       quantity: spec.quantity,
       status: "not_evaluable",
-      message
+      message,
+      ...missingParameters !== void 0 ? { missingParameters } : {}
     };
   }
+  if (requiresConditionalEvidence(spec)) {
+    const pointLabel = spec.context?.point ?? spec.quantity;
+    const stateLabel = spec.condition?.trim() ?? spec.context?.inhibitionRef?.trim() ?? spec.context?.role ?? "condici\xF3n espec\xEDfica";
+    const condParam = {
+      key: "ratings.conditionalRatings",
+      label: `Evidencia garantizada de ${spec.quantity} en \xAB${pointLabel}\xBB (${stateLabel})`,
+      unit: spec.unit,
+      limitType: spec.operator === "range" ? "range" : spec.operator === "lt" || spec.operator === "lte" ? "max" : "min"
+    };
+    const match = findMatchingConditionalRating(comp, spec);
+    if (!match) {
+      return insufficient(`Falta evidencia garantizada para ${spec.quantity} en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
+    }
+    if (spec.context?.ambientC && (!match.context.ambientC || match.context.ambientC.min > spec.context.ambientC.min || match.context.ambientC.max < spec.context.ambientC.max)) {
+      return insufficient(`Falta cobertura t\xE9rmica garantizada en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
+    }
+    if (match.limitBasis === "absolute_max" || match.limitBasis === "typical" || match.limitBasis === "inferred") {
+      return insufficient(`La base ${match.limitBasis} no garantiza operaci\xF3n para ${spec.quantity} en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
+    }
+    const nonGuaranteed2 = match.limitBasis === "calculated";
+    if (spec.operator === "range" && spec.min !== void 0 && spec.max !== void 0) {
+      if (match.min !== void 0 && match.max !== void 0) {
+        if (compareFiniteValues(match.min, spec.min) > 0 || compareFiniteValues(match.max, spec.max) < 0) {
+          return {
+            requirementId: req.id,
+            requirementCode: req.data.code,
+            ...specId ? { specId } : {},
+            quantity: spec.quantity,
+            status: isPreference ? "warning" : "fail",
+            message: `\xAB${comp.title}\xBB (${match.min}..${match.max} ${spec.unit}) no cubre el rango exigido por \xAB${reqLabel2}\xBB (${spec.min}..${spec.max} ${spec.unit}).`
+          };
+        }
+      } else if (match.value !== void 0 && !specSatisfied(spec, match.value)) {
+        return {
+          requirementId: req.id,
+          requirementCode: req.data.code,
+          ...specId ? { specId } : {},
+          quantity: spec.quantity,
+          status: isPreference ? "warning" : "fail",
+          message: `\xAB${comp.title}\xBB (${match.value} ${spec.unit}) queda fuera del rango de \xAB${reqLabel2}\xBB (${spec.min}..${spec.max} ${spec.unit}).`
+        };
+      } else if (match.value === void 0) {
+        return insufficient(`Falta evidencia garantizada para ${spec.quantity} en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
+      }
+    } else if ((spec.operator === "lte" || spec.operator === "lt") && spec.limit !== void 0) {
+      const val = match.value ?? match.max;
+      if (val === void 0 || !Number.isFinite(val)) {
+        return insufficient(`Falta cota superior garantizada para ${spec.quantity} en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
+      }
+      if (!specSatisfied(spec, val)) {
+        return {
+          requirementId: req.id,
+          requirementCode: req.data.code,
+          ...specId ? { specId } : {},
+          quantity: spec.quantity,
+          status: isPreference ? "warning" : "fail",
+          message: formatLimitFailureMessage(comp.title, val, spec.unit, reqLabel2, spec)
+        };
+      }
+      const effectiveMax = spec.limit * (1 - marginFactor);
+      if (marginFactor > 0 && val > effectiveMax) {
+        return {
+          requirementId: req.id,
+          requirementCode: req.data.code,
+          ...specId ? { specId } : {},
+          quantity: spec.quantity,
+          status: "warning",
+          message: `\xAB${comp.title}\xBB (${val} ${spec.unit}) incumple el margen de seguridad del ${spec.safetyMarginPct}% respecto a \xAB${reqLabel2}\xBB (${formatOperatorSymbol(spec.operator)} ${spec.limit} ${spec.unit}).`
+        };
+      }
+    } else if ((spec.operator === "gte" || spec.operator === "gt") && spec.limit !== void 0) {
+      const val = match.value ?? match.min;
+      if (val === void 0 || !Number.isFinite(val)) {
+        return insufficient(`Falta cota inferior garantizada para ${spec.quantity} en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
+      }
+      if (!specSatisfied(spec, val)) {
+        return {
+          requirementId: req.id,
+          requirementCode: req.data.code,
+          ...specId ? { specId } : {},
+          quantity: spec.quantity,
+          status: isPreference ? "warning" : "fail",
+          message: formatLimitFailureMessage(comp.title, val, spec.unit, reqLabel2, spec)
+        };
+      }
+      const effectiveMin = spec.limit * (1 + marginFactor);
+      if (marginFactor > 0 && val < effectiveMin) {
+        return {
+          requirementId: req.id,
+          requirementCode: req.data.code,
+          ...specId ? { specId } : {},
+          quantity: spec.quantity,
+          status: "warning",
+          message: `\xAB${comp.title}\xBB (${val} ${spec.unit}) incumple el margen de seguridad del ${spec.safetyMarginPct}% respecto a \xAB${reqLabel2}\xBB (${formatOperatorSymbol(spec.operator)} ${spec.limit} ${spec.unit}).`
+        };
+      }
+    }
+    if (nonGuaranteed2) {
+      return {
+        requirementId: req.id,
+        requirementCode: req.data.code,
+        ...specId ? { specId } : {},
+        quantity: spec.quantity,
+        status: "warning",
+        message: `\xAB${comp.title}\xBB cumple \xAB${reqLabel2}\xBB en \xAB${pointLabel}\xBB (${stateLabel}) pero con limitBasis=\xAB${match.limitBasis}\xBB (no garantizado).`
+      };
+    }
+    return {
+      requirementId: req.id,
+      requirementCode: req.data.code,
+      ...specId ? { specId } : {},
+      quantity: spec.quantity,
+      status: "pass",
+      message: `\xAB${comp.title}\xBB satisface \xAB${reqLabel2}\xBB en \xAB${pointLabel}\xBB (${stateLabel}).`
+    };
+  }
+  const resolved = resolveComponentValueForSpec(comp, spec.quantity);
+  const r = comp.data.ratings;
+  const basis = ratingBasis(r, spec.quantity);
   if (spec.quantity === "temperature" && spec.context?.role && !["operating", "local_ambient", "value"].includes(spec.context.role))
-    return insufficient("Un rango de ambiente operativo no demuestra el l\xEDmite t\xE9rmico de " + spec.context.role);
-  if (spec.context?.ambientC && (!r || r.tempMinC === void 0 || r.tempMaxC === void 0 || ratingBasis(r, "temperature") !== "guaranteed" || r.tempMinC > spec.context.ambientC.min || r.tempMaxC < spec.context.ambientC.max))
-    return insufficient("Falta cobertura t\xE9rmica garantizada para el intervalo de la especificaci\xF3n");
+    return insufficient("Un rango de ambiente operativo no demuestra el l\xEDmite t\xE9rmico de " + spec.context.role, []);
+  if (spec.context?.ambientC && (!r || r.tempMinC === void 0 || r.tempMaxC === void 0 || ratingBasis(r, "temperature") !== "guaranteed" || r.tempMinC > spec.context.ambientC.min || r.tempMaxC < spec.context.ambientC.max)) {
+    const missingAmbientParams = [];
+    if (r?.tempMinC === void 0 || r.tempMinC > spec.context.ambientC.min) {
+      missingAmbientParams.push({
+        key: "ratings.tempMinC",
+        label: "Temperatura m\xEDnima operativa garantizada",
+        unit: "C",
+        limitType: "min"
+      });
+    }
+    if (r?.tempMaxC === void 0 || r.tempMaxC < spec.context.ambientC.max) {
+      missingAmbientParams.push({
+        key: "ratings.tempMaxC",
+        label: "Temperatura m\xE1xima operativa garantizada",
+        unit: "C",
+        limitType: "max"
+      });
+    }
+    if (ratingBasis(r, "temperature") !== "guaranteed") {
+      missingAmbientParams.push({
+        key: "ratings.limitBasis",
+        label: "Base operativa garantizada para temperatura"
+      });
+    }
+    return insufficient("Falta cobertura t\xE9rmica garantizada para el intervalo de la especificaci\xF3n", missingAmbientParams);
+  }
   if (basis === "absolute_max" || basis === "typical" || basis === "inferred")
-    return insufficient("La base " + basis + " no garantiza operaci\xF3n para " + spec.quantity);
+    return insufficient("La base " + basis + " no garantiza operaci\xF3n para " + spec.quantity, [
+      {
+        key: "ratings.limitBasis",
+        label: `Base operativa garantizada para ${spec.quantity} (no ${basis})`
+      }
+    ]);
   if (spec.quantity === "voltage" && spec.operator === "range" && (resolved.min === void 0 || resolved.max === void 0))
-    return insufficient("Faltan l\xEDmites garantizados de tensi\xF3n");
+    return insufficient("Faltan l\xEDmites garantizados de tensi\xF3n", [
+      ...resolved.min === void 0 ? [
+        {
+          key: "ratings.voltageMinV",
+          label: "Tensi\xF3n m\xEDnima operativa garantizada",
+          unit: "V",
+          limitType: "min"
+        }
+      ] : [],
+      ...resolved.max === void 0 ? [
+        {
+          key: "ratings.voltageMaxV",
+          label: "Tensi\xF3n m\xE1xima operativa garantizada",
+          unit: "V",
+          limitType: "max"
+        }
+      ] : []
+    ]);
   if ((spec.quantity === "voltage" || spec.quantity === "temperature") && spec.operator !== "range") {
     resolved.point = spec.operator === "lt" || spec.operator === "lte" ? resolved.max : resolved.min;
-    if (resolved.point === void 0)
-      return insufficient("Falta la cota operativa garantizada de " + spec.quantity);
+    if (resolved.point === void 0) {
+      const boundKey = spec.quantity === "voltage" ? spec.operator === "lt" || spec.operator === "lte" ? "ratings.voltageMaxV" : "ratings.voltageMinV" : spec.operator === "lt" || spec.operator === "lte" ? "ratings.tempMaxC" : "ratings.tempMinC";
+      return insufficient("Falta la cota operativa garantizada de " + spec.quantity, [
+        {
+          key: boundKey,
+          label: `Cota operativa garantizada de ${spec.quantity}`,
+          unit: spec.unit,
+          limitType: spec.operator === "lt" || spec.operator === "lte" ? "max" : "min"
+        }
+      ]);
+    }
   }
   if ((spec.quantity === "current" || spec.quantity === "power") && spec.context?.role === "consumption" && !["lt", "lte"].includes(spec.operator))
-    return insufficient("Un consumo m\xE1ximo no garantiza la cota inferior de consumo");
+    return insufficient("Un consumo m\xE1ximo no garantiza la cota inferior de consumo", []);
   if (spec.quantity === "data_rate") {
     if (spec.model?.kind !== "bus" || !r?.maxBusSpeedHz)
-      return insufficient("Se requiere protocolo y trama para pasar de Hz a bit/s");
+      return insufficient("Se requiere protocolo y trama para pasar de Hz a bit/s", !r?.maxBusSpeedHz ? [
+        {
+          key: "ratings.maxBusSpeedHz",
+          label: "Velocidad m\xE1xima de bus garantizada",
+          unit: "Hz"
+        }
+      ] : []);
     resolved.point = busThroughput({
       ...spec.model,
       clockHz: Math.min(r.maxBusSpeedHz, spec.model.clockHz)
     });
   }
   if (spec.quantity === "current" && !r?.currentMaxA && r?.currentMaxA !== 0)
-    return insufficient("Falta corriente m\xE1xima garantizada");
+    return insufficient("Falta corriente m\xE1xima garantizada", [
+      {
+        key: "ratings.currentMaxA",
+        label: "Corriente m\xE1xima garantizada (currentMaxA)",
+        unit: "A",
+        limitType: spec.operator === "lt" || spec.operator === "lte" ? "max" : "min"
+      }
+    ]);
   if (spec.quantity === "current" && spec.context?.role === "capacity" || spec.quantity === "power" && spec.context?.role === "capacity") {
     resolved.point = usableCapacity(resolved.point, r);
   }
   if ((spec.quantity === "resistance" || spec.quantity === "capacitance") && resolved.point !== void 0) {
     if (r?.tolerancePct === void 0)
-      return insufficient("Falta tolerancia garantizada de la pieza");
+      return insufficient("Falta tolerancia garantizada de la pieza", [
+        {
+          key: "ratings.tolerancePct",
+          label: "Tolerancia garantizada de la pieza",
+          unit: "%"
+        }
+      ]);
     const pct = r.tolerancePct + (r.driftPct ?? 0) + (r.agingPct ?? 0);
     const span = Math.abs(resolved.point) * pct / 100;
     if (!specSatisfied(spec, resolved.point - span) || !specSatisfied(spec, resolved.point + span) || spec.tolerancePct !== void 0 && pct > spec.tolerancePct)
       return {
         requirementId: req.id,
         requirementCode: req.data.code,
+        ...specId ? { specId } : {},
         quantity: spec.quantity,
         status: spec.enforcement === "preference" ? "warning" : "fail",
         message: "El intervalo de peor caso " + (resolved.point - span) + "\u2026" + (resolved.point + span) + " " + spec.unit + " no garantiza " + req.title
@@ -24114,25 +24640,34 @@ function checkSpecMatch(comp, req, spec) {
     return {
       requirementId: req.id,
       requirementCode: req.data.code,
+      ...specId ? { specId } : {},
       quantity: spec.quantity,
       status: "not_evaluable",
-      message: resolved.missingKey ? `Sin dato publicado ${resolved.missingKey} para evaluar ${spec.quantity} en \xAB${comp.title}\xBB.` : `La magnitud ${spec.quantity} no est\xE1 mapeada a component.ratings.`
+      message: resolved.missingKey ? `Sin dato publicado ${resolved.missingKey} para evaluar ${spec.quantity} en \xAB${comp.title}\xBB.` : `La magnitud ${spec.quantity} no est\xE1 mapeada a component.ratings.`,
+      ...resolved.missingKey ? {
+        missingParameters: [
+          {
+            key: resolved.missingKey,
+            label: resolved.label,
+            ...resolved.unit ? { unit: resolved.unit } : {}
+          }
+        ]
+      } : { missingParameters: [] }
     };
   }
   if (spec.operator === "range" && resolved.point === void 0 && (resolved.min === void 0 || resolved.max === void 0) || (spec.operator === "lt" || spec.operator === "lte") && resolved.point === void 0 && resolved.max === void 0) {
     return {
       requirementId: req.id,
       requirementCode: req.data.code,
+      ...specId ? { specId } : {},
       quantity: spec.quantity,
       status: "not_evaluable",
-      message: "Los ratings publicados no permiten comparar la cota solicitada."
+      message: "Los ratings publicados no permiten comparar la cota solicitada.",
+      missingParameters: []
     };
   }
-  const marginFactor = (spec.safetyMarginPct ?? 0) / 100;
-  const isPreference = spec.enforcement === "preference";
   const nonGuaranteed = basis === "calculated";
   const needsBasis = !basis && spec.quantity !== "resistance" && spec.quantity !== "capacitance";
-  const reqLabel2 = req.data.code ?? req.title;
   if (spec.operator === "range" && spec.min !== void 0 && spec.max !== void 0) {
     if (resolved.min !== void 0 && resolved.max !== void 0) {
       if (compareFiniteValues(resolved.min, spec.min) > 0 || compareFiniteValues(resolved.max, spec.max) < 0) {
@@ -24145,11 +24680,17 @@ function checkSpecMatch(comp, req, spec) {
         };
       }
       if (needsBasis)
-        return insufficient("Falta documentar la base operativa de " + spec.quantity);
+        return insufficient("Falta documentar la base operativa de " + spec.quantity, [
+          {
+            key: "ratings.limitBasis",
+            label: `Base operativa garantizada de ${spec.quantity}`
+          }
+        ]);
       if (nonGuaranteed) {
         return {
           requirementId: req.id,
           requirementCode: req.data.code,
+          ...specId ? { specId } : {},
           quantity: spec.quantity,
           status: "warning",
           message: `\xAB${comp.title}\xBB cubre el rango de \xAB${reqLabel2}\xBB, pero usa valores \xAB${basis}\xBB no garantizados.`
@@ -24158,6 +24699,7 @@ function checkSpecMatch(comp, req, spec) {
       return {
         requirementId: req.id,
         requirementCode: req.data.code,
+        ...specId ? { specId } : {},
         quantity: spec.quantity,
         status: "pass",
         message: `\xAB${comp.title}\xBB cubre el rango de \xAB${reqLabel2}\xBB.`
@@ -24168,6 +24710,7 @@ function checkSpecMatch(comp, req, spec) {
       return {
         requirementId: req.id,
         requirementCode: req.data.code,
+        ...specId ? { specId } : {},
         quantity: spec.quantity,
         status: isPreference ? "warning" : "fail",
         message: `\xAB${comp.title}\xBB (${val} ${spec.unit}) queda fuera del rango de \xAB${reqLabel2}\xBB (${spec.min}..${spec.max} ${spec.unit}).`
@@ -24181,18 +24724,20 @@ function checkSpecMatch(comp, req, spec) {
         return {
           requirementId: req.id,
           requirementCode: req.data.code,
+          ...specId ? { specId } : {},
           quantity: spec.quantity,
           status: isPreference ? "warning" : "fail",
-          message: `\xAB${comp.title}\xBB (${val} ${spec.unit}) supera el l\xEDmite de \xAB${reqLabel2}\xBB (<= ${spec.limit} ${spec.unit}).`
+          message: formatLimitFailureMessage(comp.title, val, spec.unit, reqLabel2, spec)
         };
       }
       if (marginFactor > 0 && val > effectiveMax) {
         return {
           requirementId: req.id,
           requirementCode: req.data.code,
+          ...specId ? { specId } : {},
           quantity: spec.quantity,
           status: "warning",
-          message: `\xAB${comp.title}\xBB (${val} ${spec.unit}) incumple el margen de seguridad del ${spec.safetyMarginPct}% respecto a \xAB${reqLabel2}\xBB (<= ${spec.limit} ${spec.unit}).`
+          message: `\xAB${comp.title}\xBB (${val} ${spec.unit}) incumple el margen de seguridad del ${spec.safetyMarginPct}% respecto a \xAB${reqLabel2}\xBB (${formatOperatorSymbol(spec.operator)} ${spec.limit} ${spec.unit}).`
         };
       }
     }
@@ -24204,28 +24749,36 @@ function checkSpecMatch(comp, req, spec) {
         return {
           requirementId: req.id,
           requirementCode: req.data.code,
+          ...specId ? { specId } : {},
           quantity: spec.quantity,
           status: isPreference ? "warning" : "fail",
-          message: `\xAB${comp.title}\xBB (${val} ${spec.unit}) queda por debajo de \xAB${reqLabel2}\xBB (>= ${spec.limit} ${spec.unit}).`
+          message: formatLimitFailureMessage(comp.title, val, spec.unit, reqLabel2, spec)
         };
       }
       if (marginFactor > 0 && val < effectiveMin) {
         return {
           requirementId: req.id,
           requirementCode: req.data.code,
+          ...specId ? { specId } : {},
           quantity: spec.quantity,
           status: "warning",
-          message: `\xAB${comp.title}\xBB (${val} ${spec.unit}) incumple el margen de seguridad del ${spec.safetyMarginPct}% respecto a \xAB${reqLabel2}\xBB (>= ${spec.limit} ${spec.unit}).`
+          message: `\xAB${comp.title}\xBB (${val} ${spec.unit}) incumple el margen de seguridad del ${spec.safetyMarginPct}% respecto a \xAB${reqLabel2}\xBB (${formatOperatorSymbol(spec.operator)} ${spec.limit} ${spec.unit}).`
         };
       }
     }
   }
   if (needsBasis)
-    return insufficient("Falta documentar la base operativa de " + spec.quantity);
+    return insufficient("Falta documentar la base operativa de " + spec.quantity, [
+      {
+        key: "ratings.limitBasis",
+        label: `Base operativa garantizada de ${spec.quantity}`
+      }
+    ]);
   if (nonGuaranteed) {
     return {
       requirementId: req.id,
       requirementCode: req.data.code,
+      ...specId ? { specId } : {},
       quantity: spec.quantity,
       status: "warning",
       message: `\xAB${comp.title}\xBB cumple \xAB${reqLabel2}\xBB pero con limitBasis=\xAB${basis}\xBB (no garantizado).`
@@ -24234,6 +24787,7 @@ function checkSpecMatch(comp, req, spec) {
   return {
     requirementId: req.id,
     requirementCode: req.data.code,
+    ...specId ? { specId } : {},
     quantity: spec.quantity,
     status: "pass",
     message: `\xAB${comp.title}\xBB satisface \xAB${reqLabel2}\xBB.`
@@ -24355,13 +24909,7 @@ function evaluateComponentAgainstRequirements(params) {
         });
       }
       if (missingThermalParams.length > 0) {
-        findings.push({
-          ruleId: "COMP-REQ-002",
-          severity: "data_required",
-          componentId: comp.id,
-          message: `Falta tempMinC/tempMaxC en \xAB${comp.title}\xBB para validar el rango ambiental del sistema (${envTemp.min}..${envTemp.max} \xB0C).`
-        });
-        missing2.push(createMissingDataRequest({
+        const mdr = createMissingDataRequest({
           module: "components",
           ruleId: "COMP-REQ-002",
           priority: "medium",
@@ -24369,14 +24917,42 @@ function evaluateComponentAgainstRequirements(params) {
           validationBlocked: `Compatibilidad t\xE9rmica ambiental de ${comp.title}`,
           missingParameters: missingThermalParams,
           reason: `El sistema declara ambiente ${envTemp.min}..${envTemp.max} \xB0C y faltan ratings t\xE9rmicos en \xAB${comp.title}\xBB.`
-        }));
+        });
+        findings.push({
+          ruleId: "COMP-REQ-002",
+          severity: "data_required",
+          componentId: comp.id,
+          quantity: "temperature",
+          missingDataRequestIds: [mdr.id],
+          missingParameterKeys: missingThermalParams.map((p) => p.key),
+          message: `Falta tempMinC/tempMaxC en \xAB${comp.title}\xBB para validar el rango ambiental del sistema (${envTemp.min}..${envTemp.max} \xB0C).`
+        });
+        missing2.push(mdr);
       } else if (r && ratingBasis(r, "temperature") !== "guaranteed") {
+        const mdr = createMissingDataRequest({
+          module: "components",
+          ruleId: "COMP-REQ-001",
+          priority: "medium",
+          target: { entityId: comp.id, entityType: "component", componentId: comp.id },
+          validationBlocked: `Base operativa garantizada de temperatura ambiental de ${comp.title}`,
+          missingParameters: [
+            {
+              key: "ratings.limitBasis",
+              label: "Base operativa garantizada para temperatura ambiental"
+            }
+          ],
+          reason: `\xAB${comp.title}\xBB no declara base garantizada para su rango de temperatura operativa.`
+        });
         findings.push({
           ruleId: "COMP-REQ-001",
           severity: "data_required",
           componentId: comp.id,
+          quantity: "temperature",
+          missingDataRequestIds: [mdr.id],
+          missingParameterKeys: ["ratings.limitBasis"],
           message: "Falta capacidad garantizada para la temperatura ambiental del sistema"
         });
+        missing2.push(mdr);
       } else if (r && (r.tempMinC > envTemp.min || r.tempMaxC < envTemp.max)) {
         findings.push({
           ruleId: "COMP-REQ-001",
@@ -24408,11 +24984,36 @@ function evaluateComponentAgainstRequirements(params) {
         const evalRes = checkSpecMatch(comp, req, specItem);
         checks.push(evalRes);
         if (evalRes.status === "not_evaluable" && specItem.enforcement !== "preference" && resolveComponentValueForSpec(comp, specItem.quantity).unit) {
+          const isConditional = requiresConditionalEvidence(specItem);
+          const missingParams = evalRes.missingParameters ?? [];
+          let missingDataRequestIds = [];
+          if (missingParams.length > 0) {
+            const mdr = createMissingDataRequest({
+              module: "components",
+              ruleId: "COMP-REQ-001",
+              priority: "medium",
+              target: {
+                entityId: comp.id,
+                entityType: "component",
+                componentId: comp.id,
+                ...isConditional ? { requirementId: req.id, specId: specItem.id } : {}
+              },
+              validationBlocked: `Evaluaci\xF3n de ${req.data.code ?? req.title} (${specItem.label}) en ${comp.title}`,
+              missingParameters: missingParams,
+              reason: evalRes.message
+            });
+            missing2.push(mdr);
+            missingDataRequestIds = [mdr.id];
+          }
           findings.push({
             ruleId: "COMP-REQ-001",
             severity: "data_required",
             componentId: comp.id,
             requirementId: req.id,
+            specId: specItem.id,
+            quantity: specItem.quantity,
+            missingDataRequestIds,
+            missingParameterKeys: missingParams.map((p) => p.key),
             message: evalRes.message
           });
         } else if (evalRes.status === "fail") {
@@ -24421,6 +25022,8 @@ function evaluateComponentAgainstRequirements(params) {
             severity: "error",
             componentId: comp.id,
             requirementId: req.id,
+            specId: specItem.id,
+            quantity: specItem.quantity,
             message: evalRes.message
           });
         } else if (evalRes.status === "warning") {
@@ -24430,6 +25033,8 @@ function evaluateComponentAgainstRequirements(params) {
             advisory: specItem.enforcement === "preference",
             componentId: comp.id,
             requirementId: req.id,
+            specId: specItem.id,
+            quantity: specItem.quantity,
             message: evalRes.message
           });
         }
@@ -24443,6 +25048,35 @@ function evaluateComponentAgainstRequirements(params) {
     } else if (findings.some((f) => f.severity === "warning") || checks.some((check) => check.status === "not_evaluable")) {
       feasibility = "conditional";
     }
+    const dedupedMissing = deduplicateMissingDataRequests(missing2);
+    const dedupedIds = new Set(dedupedMissing.map((m) => m.id));
+    for (const f of findings) {
+      if (f.severity !== "data_required" || !f.missingDataRequestIds?.length)
+        continue;
+      const missingKeys = f.missingParameterKeys ?? [];
+      const resolvedIds = /* @__PURE__ */ new Set();
+      for (const id of f.missingDataRequestIds) {
+        if (dedupedIds.has(id)) {
+          resolvedIds.add(id);
+          continue;
+        }
+        if (missingKeys.length > 0) {
+          for (const candidate of dedupedMissing) {
+            if (candidate.target.entityId !== f.componentId)
+              continue;
+            if (candidate.target.requirementId && candidate.target.requirementId !== f.requirementId) {
+              continue;
+            }
+            if (candidate.target.specId && candidate.target.specId !== f.specId)
+              continue;
+            if (candidate.missingParameters.some((p) => missingKeys.includes(p.key))) {
+              resolvedIds.add(candidate.id);
+            }
+          }
+        }
+      }
+      f.missingDataRequestIds = [...resolvedIds];
+    }
     results[comp.id] = {
       componentId: comp.id,
       feasibility,
@@ -24450,7 +25084,7 @@ function evaluateComponentAgainstRequirements(params) {
       checks,
       notEvaluableChecks: checks.filter((check) => check.status === "not_evaluable").map((check) => check.message),
       findings,
-      missingDataRequests: deduplicateMissingDataRequests(missing2)
+      missingDataRequests: dedupedMissing
     };
   }
   return results;
@@ -25314,12 +25948,12 @@ function findNonFiniteNumericPaths(root3, maxPaths = 8) {
   if (maxPaths <= 0)
     return paths;
   const seen = /* @__PURE__ */ new WeakSet();
-  function visit(value, path6) {
+  function visit(value, path7) {
     if (paths.length >= maxPaths || value === null || value === void 0)
       return;
     if (typeof value === "number") {
       if (!Number.isFinite(value)) {
-        paths.push(path6 || "<root>");
+        paths.push(path7 || "<root>");
       }
       return;
     }
@@ -25330,7 +25964,7 @@ function findNonFiniteNumericPaths(root3, maxPaths = 8) {
     seen.add(value);
     if (Array.isArray(value)) {
       for (let i = 0; i < value.length && paths.length < maxPaths; i += 1) {
-        visit(value[i], `${path6}[${i}]`);
+        visit(value[i], `${path7}[${i}]`);
       }
       return;
     }
@@ -25341,7 +25975,7 @@ function findNonFiniteNumericPaths(root3, maxPaths = 8) {
       for (const item of value) {
         if (paths.length >= maxPaths)
           break;
-        visit(item, `${path6}[set:${i}]`);
+        visit(item, `${path7}[set:${i}]`);
         i += 1;
       }
       return;
@@ -25350,7 +25984,7 @@ function findNonFiniteNumericPaths(root3, maxPaths = 8) {
       for (const [k, v] of value) {
         if (paths.length >= maxPaths)
           break;
-        visit(v, `${path6}[map:${String(k)}]`);
+        visit(v, `${path7}[map:${String(k)}]`);
       }
       return;
     }
@@ -25358,7 +25992,7 @@ function findNonFiniteNumericPaths(root3, maxPaths = 8) {
     for (const key of Object.keys(record)) {
       if (paths.length >= maxPaths)
         break;
-      visit(record[key], path6 ? `${path6}.${key}` : key);
+      visit(record[key], path7 ? `${path7}.${key}` : key);
     }
   }
   visit(root3, "");
@@ -26645,19 +27279,10 @@ function evaluateCrossModuleConsistency(params) {
     if (!sel)
       continue;
     notEvaluableChecks.push(...sel.notEvaluableChecks);
-    for (const f of sel.findings) {
-      const isThermalEnv = f.message.includes("temperatura ambiental del sistema");
-      findings.push({
-        ruleId: isThermalEnv && f.severity !== "data_required" ? "XMOD-007" : "XMOD-008",
-        severity: f.advisory ? "info" : f.severity,
-        modules: ["requirements", "components"],
-        entityIds: f.requirementId ? [comp.id, f.requirementId] : [comp.id],
-        message: f.message
-      });
-    }
+    const mdrRemap = /* @__PURE__ */ new Map();
     for (const mdr of sel.missingDataRequests) {
       const unifiedRuleId = "XMOD-008";
-      missingDataRequests.push(createMissingDataRequest({
+      const remapped = createMissingDataRequest({
         ...params.projectId ? { projectId: params.projectId } : {},
         module: "cross_module",
         ruleId: unifiedRuleId,
@@ -26666,7 +27291,24 @@ function evaluateCrossModuleConsistency(params) {
         validationBlocked: mdr.validationBlocked,
         missingParameters: mdr.missingParameters,
         reason: mdr.reason
-      }));
+      });
+      mdrRemap.set(mdr.id, remapped.id);
+      missingDataRequests.push(remapped);
+    }
+    for (const f of sel.findings) {
+      const isThermalEnv = f.message.includes("temperatura ambiental del sistema");
+      const remappedIds = f.missingDataRequestIds !== void 0 ? f.missingDataRequestIds.map((id) => mdrRemap.get(id)).filter((id) => typeof id === "string") : void 0;
+      findings.push({
+        ruleId: isThermalEnv && f.severity !== "data_required" ? "XMOD-007" : "XMOD-008",
+        severity: f.advisory ? "info" : f.severity,
+        modules: ["requirements", "components"],
+        entityIds: f.requirementId ? [comp.id, f.requirementId] : [comp.id],
+        message: f.message,
+        ...f.specId ? { specId: f.specId } : {},
+        ...f.quantity ? { quantity: f.quantity } : {},
+        ...remappedIds !== void 0 ? { missingDataRequestIds: remappedIds } : {},
+        ...f.missingParameterKeys !== void 0 ? { missingParameterKeys: f.missingParameterKeys } : {}
+      });
     }
   }
   const cadEntities = params.cadContext?.cadEntities ?? [];
@@ -27061,7 +27703,7 @@ function createProjectEvaluators(input, scope = {}, cacheOptions) {
   });
   const indices = memo(() => buildProjectEntityIndices(input));
   const electricalGraph = memo(() => buildProjectElectricalGraph(input));
-  const requirements2 = cachedMemo("requirements", () => evaluateFsdReadiness(input.fsdModel.now !== void 0 ? input.fsdModel : { ...input.fsdModel, now: input.now }), (cached) => {
+  const requirements2 = cachedMemo("requirements", () => input.precomputedFsdReadiness ?? evaluateFsdReadiness(input.fsdModel.now !== void 0 ? input.fsdModel : { ...input.fsdModel, now: input.now }), (cached) => {
     const targetNow = input.fsdModel.now ?? input.now;
     return !cached.readiness || cached.readiness.evaluatedAt === targetNow ? cached : { ...cached, readiness: { ...cached.readiness, evaluatedAt: targetNow } };
   });
@@ -28724,6 +29366,10 @@ function assembleProjectValidationInputFromEntities(params) {
       title: row.title,
       code: typeof data.code === "string" ? data.code : null,
       kind: typeof data.kind === "string" ? data.kind : null,
+      ...row.type === "component" ? {
+        mpn: typeof data.mpn === "string" ? data.mpn : null,
+        manufacturer: typeof data.manufacturer === "string" ? data.manufacturer : null
+      } : {},
       ...parentRefIds.length > 0 ? { parentRefIds } : {},
       version,
       updatedAt: row.updatedAt
@@ -29037,6 +29683,12 @@ async function writeAuthState(authFilePath, auth) {
     mode: 384
   });
 }
+function createPkceChallenge() {
+  const verifier = crypto2.randomBytes(32).toString("base64url");
+  const challenge = crypto2.createHash("sha256").update(verifier).digest("base64url");
+  const state = crypto2.randomBytes(16).toString("hex");
+  return { verifier, challenge, state };
+}
 
 // dist/adapters/espidf.js
 async function readOptionalUtf8(absPath) {
@@ -29280,9 +29932,9 @@ var AutoedaApiClient = class {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
     this.accessToken = accessToken;
   }
-  async request(method, path6, body) {
+  async request(method, path7, body) {
     const correlationId = crypto3.randomUUID();
-    const res = await fetch(`${this.baseUrl}${path6}`, {
+    const res = await fetch(`${this.baseUrl}${path7}`, {
       method,
       headers: {
         ...this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
@@ -29540,10 +30192,26 @@ function mcpTextResult(payload, isError = false) {
     ...payload && typeof payload === "object" && !Array.isArray(payload) ? { structuredContent: payload } : {}
   };
 }
+function isRemote503Error(err) {
+  if (err instanceof AutoedaClientError && err.status === 503)
+    return true;
+  const msg = err instanceof Error ? err.message : String(err);
+  return /\b(?:503|1102)\b|exceededResources|exceeded.*resource/i.test(msg);
+}
+function isRemote503Payload(result) {
+  if (!result || typeof result !== "object")
+    return false;
+  const obj = result;
+  if (!obj.isError)
+    return false;
+  const text = obj.content?.find((c) => c.type === "text")?.text ?? "";
+  return /\b(?:503|1102)\b|exceededResources|exceeded.*resource/i.test(text);
+}
 function createMcpLocalHandler(options) {
-  const { client } = options;
+  const { client, remote } = options;
   const now = options.now ?? (() => (/* @__PURE__ */ new Date()).toISOString());
   const projectCaches = /* @__PURE__ */ new Map();
+  let cachedRemoteTools = null;
   function cacheFor(projectId) {
     let cache = projectCaches.get(projectId);
     if (!cache) {
@@ -29762,6 +30430,64 @@ function createMcpLocalHandler(options) {
         throw new Error(`Herramienta desconocida en mcp-local: ${name}`);
     }
   }
+  function withFallbackFlag(localResult) {
+    const structured = localResult.structuredContent && typeof localResult.structuredContent === "object" ? {
+      ...localResult.structuredContent,
+      fallbackFromRemote503: true
+    } : { fallbackFromRemote503: true };
+    return mcpTextResult(structured, Boolean(localResult.isError));
+  }
+  async function dispatchUnifiedTool(name, args) {
+    if (name.startsWith("local_") || !remote) {
+      return callTool(name, args);
+    }
+    if (name === "validate_project" && !args.module && args.execution !== "incremental" && args.force !== true) {
+      return callTool("local_validate_project", args);
+    }
+    if (name === "preview_cad_diff" && typeof args.content === "string" && typeof args.cadTool === "string" && typeof args.format === "string") {
+      return callTool("local_preview_cad_diff", args);
+    }
+    if (name === "render_document" && args.kind === "package" && args.save !== true && args.force !== true) {
+      return callTool("local_render_document", args);
+    }
+    if (name === "compute_pinout" && args.action === "propose" && typeof args.instanceId === "string") {
+      return callTool("local_propose_pinout", args);
+    }
+    try {
+      const remoteResult = await remote.callTool(name, args);
+      if (isRemote503Payload(remoteResult)) {
+        if (name === "validate_project" && typeof args.projectId === "string") {
+          return withFallbackFlag(await callTool("local_validate_project", args));
+        }
+        if (name === "get_power_budget" && typeof args.projectId === "string") {
+          return withFallbackFlag(await callTool("local_compute_power_budget", args));
+        }
+        if (name === "compute_pinout" && typeof args.instanceId === "string") {
+          return withFallbackFlag(await callTool("local_propose_pinout", args));
+        }
+      }
+      if (name === "get_power_budget" && args.computeLocal === true && remoteResult && typeof remoteResult === "object") {
+        const sc = remoteResult.structuredContent;
+        if (sc?.status === "MISSING" || sc?.status === "STALE") {
+          return callTool("local_compute_power_budget", args);
+        }
+      }
+      return remoteResult;
+    } catch (err) {
+      if (isRemote503Error(err)) {
+        if (name === "validate_project" && typeof args.projectId === "string") {
+          return withFallbackFlag(await callTool("local_validate_project", args));
+        }
+        if (name === "get_power_budget" && typeof args.projectId === "string") {
+          return withFallbackFlag(await callTool("local_compute_power_budget", args));
+        }
+        if (name === "compute_pinout" && typeof args.instanceId === "string") {
+          return withFallbackFlag(await callTool("local_propose_pinout", args));
+        }
+      }
+      throw err;
+    }
+  }
   return async (message) => {
     const id = message.id ?? null;
     if (message.method.startsWith("notifications/")) {
@@ -29777,25 +30503,36 @@ function createMcpLocalHandler(options) {
               protocolVersion: typeof message.params?.protocolVersion === "string" ? message.params.protocolVersion : "2025-03-26",
               capabilities: { tools: {} },
               serverInfo: {
-                name: "autoeda-mcp-local",
+                name: remote ? "autoeda-mcp-unified" : "autoeda-mcp-local",
                 version: APP_VERSION
               }
             }
           };
         case "ping":
           return { jsonrpc: "2.0", id, result: {} };
-        case "tools/list":
+        case "tools/list": {
+          if (remote) {
+            if (!cachedRemoteTools) {
+              cachedRemoteTools = await remote.listTools();
+            }
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: { tools: cachedRemoteTools }
+            };
+          }
           return {
             jsonrpc: "2.0",
             id,
             result: { tools: TOOL_DEFINITIONS }
           };
+        }
         case "tools/call": {
           const params = asObject(message.params, "params");
           const toolName = asString(params.name, "name");
           const toolArgs = params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {};
           try {
-            const result = await callTool(toolName, toolArgs);
+            const result = await dispatchUnifiedTool(toolName, toolArgs);
             return { jsonrpc: "2.0", id, result };
           } catch (err) {
             return {
@@ -29824,7 +30561,11 @@ function createMcpLocalHandler(options) {
 function startMcpLocalStdio(options) {
   const input = options.input ?? process.stdin;
   const output = options.output ?? process.stdout;
-  const handle = createMcpLocalHandler({ client: options.client, now: options.now });
+  const handle = createMcpLocalHandler({
+    client: options.client,
+    remote: options.remote,
+    now: options.now
+  });
   return new Promise((resolve) => {
     const rl = readline.createInterface({ input, crlfDelay: Infinity });
     let pending = Promise.resolve();
@@ -29859,14 +30600,437 @@ function startMcpLocalStdio(options) {
   });
 }
 
+// dist/oauth-mcp.js
+import { spawn } from "node:child_process";
+import crypto4 from "node:crypto";
+import fs5 from "node:fs/promises";
+import http from "node:http";
+import os2 from "node:os";
+import path5 from "node:path";
+function defaultMcpOAuthPath() {
+  return path5.join(os2.homedir(), ".autoeda", "mcp-oauth.json");
+}
+async function readMcpOAuthState(filePath) {
+  try {
+    const raw = await fs5.readFile(filePath, "utf8");
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.accessToken !== "string" || !parsed.accessToken) {
+      return null;
+    }
+    return parsed;
+  } catch (err) {
+    if (err.code === "ENOENT") {
+      return null;
+    }
+    throw err;
+  }
+}
+async function writeMcpOAuthState(filePath, state) {
+  await fs5.mkdir(path5.dirname(filePath), { recursive: true });
+  await fs5.writeFile(filePath, `${JSON.stringify(state, null, 2)}
+`, {
+    encoding: "utf8",
+    mode: 384
+  });
+}
+function tryOpenBrowser(url) {
+  try {
+    if (process.platform === "win32") {
+      const child = spawn("cmd", ["/c", "start", "", url], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true
+      });
+      child.unref();
+    } else if (process.platform === "darwin") {
+      const child = spawn("open", [url], { detached: true, stdio: "ignore" });
+      child.unref();
+    } else {
+      const child = spawn("xdg-open", [url], { detached: true, stdio: "ignore" });
+      child.unref();
+    }
+  } catch {
+  }
+}
+async function performMcpOAuthLogin(options) {
+  const apiBaseUrl = options.apiBaseUrl.replace(/\/+$/, "");
+  const fetchFn = options.fetchImpl ?? fetch;
+  const open = options.openBrowser ?? tryOpenBrowser;
+  const timeoutMs = options.timeoutMs ?? 18e4;
+  const { verifier, challenge, state } = createPkceChallenge();
+  const server = http.createServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const callbackUrl = `http://127.0.0.1:${port}/callback`;
+  try {
+    const regRes = await fetchFn(`${apiBaseUrl}/oauth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_name: options.clientName ?? `AutoEDA MCP Local (${os2.hostname()})`,
+        redirect_uris: [callbackUrl],
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+        token_endpoint_auth_method: "none"
+      })
+    });
+    if (!regRes.ok) {
+      throw new AutoedaClientError(`No se pudo registrar cliente OAuth MCP (${regRes.status})`, regRes.status);
+    }
+    const registered = await regRes.json();
+    const clientId = registered.client_id;
+    const authorizeUrl = new URL(`${apiBaseUrl}/oauth/authorize`);
+    authorizeUrl.searchParams.set("response_type", "code");
+    authorizeUrl.searchParams.set("client_id", clientId);
+    authorizeUrl.searchParams.set("redirect_uri", callbackUrl);
+    authorizeUrl.searchParams.set("scope", "autoeda");
+    authorizeUrl.searchParams.set("state", state);
+    authorizeUrl.searchParams.set("code_challenge", challenge);
+    authorizeUrl.searchParams.set("code_challenge_method", "S256");
+    authorizeUrl.searchParams.set("resource", `${apiBaseUrl}/mcp`);
+    const code = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error("Tiempo de espera agotado al autorizar OAuth MCP en el navegador"));
+      }, timeoutMs);
+      server.on("request", (req, res) => {
+        const reqUrl = new URL(req.url ?? "/", callbackUrl);
+        if (reqUrl.pathname !== "/callback") {
+          res.statusCode = 404;
+          res.end("Not found");
+          return;
+        }
+        const errParam = reqUrl.searchParams.get("error");
+        if (errParam) {
+          clearTimeout(timer);
+          res.statusCode = 400;
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end("<p>Autorizaci\xF3n cancelada. Puedes cerrar esta pesta\xF1a.</p>");
+          reject(new Error(`Autorizaci\xF3n OAuth rechazada: ${errParam}`));
+          return;
+        }
+        const returnedState = reqUrl.searchParams.get("state");
+        const returnedCode = reqUrl.searchParams.get("code");
+        if (returnedState !== state || !returnedCode) {
+          res.statusCode = 400;
+          res.end("Invalid state or code");
+          return;
+        }
+        clearTimeout(timer);
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.end("<p>AutoEDA MCP autorizado correctamente. Ya puedes cerrar esta pesta\xF1a y volver a tu IDE.</p>");
+        resolve(returnedCode);
+      });
+      process.stderr.write(`Autoriza AutoEDA MCP abriendo:
+${authorizeUrl.toString()}
+`);
+      open(authorizeUrl.toString());
+    });
+    const tokenBody = new URLSearchParams({
+      grant_type: "authorization_code",
+      client_id: clientId,
+      code,
+      redirect_uri: callbackUrl,
+      code_verifier: verifier,
+      resource: `${apiBaseUrl}/mcp`
+    });
+    const tokenRes = await fetchFn(`${apiBaseUrl}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: tokenBody.toString()
+    });
+    if (!tokenRes.ok) {
+      throw new AutoedaClientError(`Error al intercambiar c\xF3digo OAuth MCP (${tokenRes.status})`, tokenRes.status);
+    }
+    const tokenJson = await tokenRes.json();
+    return {
+      schemaVersion: 1,
+      apiBaseUrl,
+      clientId,
+      accessToken: tokenJson.access_token,
+      ...tokenJson.refresh_token ? { refreshToken: tokenJson.refresh_token } : {},
+      ...typeof tokenJson.expires_in === "number" ? { expiresAt: new Date(Date.now() + tokenJson.expires_in * 1e3).toISOString() } : {},
+      scope: tokenJson.scope ?? "autoeda"
+    };
+  } finally {
+    await new Promise((resolve) => server.close(() => resolve()));
+  }
+}
+function parseMcpResponseText(text, contentType) {
+  if (contentType.includes("text/event-stream")) {
+    const lines = text.split(/\r?\n/);
+    let lastJson = null;
+    for (const line of lines) {
+      if (!line.startsWith("data:"))
+        continue;
+      const raw = line.slice(5).trim();
+      if (!raw || raw === "[DONE]")
+        continue;
+      try {
+        lastJson = JSON.parse(raw);
+      } catch {
+      }
+    }
+    if (lastJson)
+      return lastJson;
+    throw new Error("Respuesta SSE vac\xEDa del servidor MCP remoto");
+  }
+  return text ? JSON.parse(text) : {};
+}
+function extractStructuredPayload(toolResult) {
+  if (!toolResult || typeof toolResult !== "object") {
+    return {};
+  }
+  const obj = toolResult;
+  if (obj.isError) {
+    const msg = obj.content?.find((c) => c.type === "text")?.text ?? "Error en herramienta MCP";
+    throw new Error(msg);
+  }
+  if (obj.structuredContent && typeof obj.structuredContent === "object") {
+    return obj.structuredContent;
+  }
+  const text = obj.content?.find((c) => c.type === "text")?.text;
+  if (text) {
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    } catch {
+      return { text };
+    }
+  }
+  return {};
+}
+var McpOAuthClient = class {
+  apiBaseUrl;
+  mcpUrl;
+  fetchFn;
+  onTokenUpdated;
+  state;
+  rpcSeq = 1;
+  constructor(options) {
+    this.state = { ...options.state };
+    this.apiBaseUrl = options.state.apiBaseUrl.replace(/\/+$/, "");
+    const url = new URL(`${this.apiBaseUrl}/mcp`);
+    if (options.toolset)
+      url.searchParams.set("toolset", options.toolset);
+    this.mcpUrl = url.toString();
+    this.fetchFn = options.fetchImpl ?? fetch;
+    this.onTokenUpdated = options.onTokenUpdated;
+  }
+  getAuthState() {
+    return { ...this.state };
+  }
+  isExpiringSoon() {
+    if (!this.state.expiresAt)
+      return false;
+    const ms = Date.parse(this.state.expiresAt);
+    return Number.isFinite(ms) && ms - Date.now() <= 6e4;
+  }
+  async refreshAccessToken() {
+    if (!this.state.refreshToken || !this.state.clientId)
+      return false;
+    const body = new URLSearchParams({
+      grant_type: "refresh_token",
+      client_id: this.state.clientId,
+      refresh_token: this.state.refreshToken,
+      resource: `${this.apiBaseUrl}/mcp`
+    });
+    const res = await this.fetchFn(`${this.apiBaseUrl}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    });
+    if (!res.ok)
+      return false;
+    const json = await res.json();
+    this.state = {
+      ...this.state,
+      accessToken: json.access_token,
+      ...json.refresh_token ? { refreshToken: json.refresh_token } : {},
+      ...typeof json.expires_in === "number" ? { expiresAt: new Date(Date.now() + json.expires_in * 1e3).toISOString() } : {},
+      scope: json.scope ?? this.state.scope
+    };
+    await this.onTokenUpdated?.(this.getAuthState());
+    return true;
+  }
+  async callRemoteMcp(method, params) {
+    if (this.isExpiringSoon()) {
+      await this.refreshAccessToken();
+    }
+    const id = this.rpcSeq++;
+    const send = () => this.fetchFn(this.mcpUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.state.accessToken}`,
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "User-Agent": `autoeda-mcp-local/${APP_VERSION}`
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id,
+        method,
+        ...params ? { params } : {}
+      })
+    });
+    let res = await send();
+    if (res.status === 401 && await this.refreshAccessToken()) {
+      res = await send();
+    }
+    const contentType = res.headers.get("content-type") ?? "";
+    const text = await res.text();
+    if (!res.ok) {
+      let msg = res.statusText || `HTTP ${res.status}`;
+      try {
+        const parsed = JSON.parse(text);
+        if (typeof parsed.error === "string")
+          msg = parsed.error;
+        else if (parsed.error?.message)
+          msg = parsed.error.message;
+      } catch {
+        if (text.trim())
+          msg = text.trim().slice(0, 300);
+      }
+      throw new AutoedaClientError(msg, res.status, text);
+    }
+    const rpc = parseMcpResponseText(text, contentType);
+    if (rpc.error) {
+      throw new AutoedaClientError(rpc.error.message ?? "Error MCP remoto", 400, rpc.error);
+    }
+    return rpc.result;
+  }
+  async listRemoteTools() {
+    const result = await this.callRemoteMcp("tools/list");
+    return Array.isArray(result?.tools) ? result.tools : [];
+  }
+  async callRemoteTool(name, args) {
+    return this.callRemoteMcp("tools/call", { name, arguments: args });
+  }
+  async getProject(projectId) {
+    const res = extractStructuredPayload(await this.callRemoteTool("get_workspace_info", { projectId }));
+    const project = res.project ?? {};
+    return {
+      project: {
+        id: project.id ?? projectId,
+        name: project.name ?? projectId,
+        description: project.description ?? null,
+        policyProfile: project.policyProfile
+      }
+    };
+  }
+  async listAllEntities(projectId, type) {
+    const collected = [];
+    const limit = 100;
+    let offset = 0;
+    while (true) {
+      const payload = extractStructuredPayload(await this.callRemoteTool("get_entities", {
+        projectId,
+        ...type ? { type } : {},
+        compact: false,
+        limit,
+        offset
+      }));
+      const rawRows = Array.isArray(payload.entities) ? payload.entities : [];
+      for (const row of rawRows) {
+        let data = {};
+        if (typeof row.data === "string") {
+          try {
+            const parsed = JSON.parse(row.data);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              data = parsed;
+            }
+          } catch {
+            data = {};
+          }
+        } else if (row.data && typeof row.data === "object" && !Array.isArray(row.data)) {
+          data = row.data;
+        }
+        collected.push({
+          id: String(row.id ?? ""),
+          type: String(row.type ?? ""),
+          title: String(row.title ?? ""),
+          description: typeof row.description === "string" ? row.description : null,
+          data,
+          version: typeof row.version === "number" ? row.version : 1,
+          ...typeof row.updatedAt === "string" ? { updatedAt: row.updatedAt } : {},
+          ...typeof row.createdAt === "string" ? { createdAt: row.createdAt } : {}
+        });
+      }
+      const total = typeof payload.total === "number" ? payload.total : collected.length;
+      if (collected.length >= total || rawRows.length === 0)
+        break;
+      offset = collected.length;
+    }
+    return collected;
+  }
+  async listProjectRelations(projectId) {
+    const collected = [];
+    const limit = 200;
+    let offset = 0;
+    while (true) {
+      const payload = extractStructuredPayload(await this.callRemoteTool("list_relations", { projectId, limit, offset }));
+      const rawRows = Array.isArray(payload.relations) ? payload.relations : [];
+      for (const row of rawRows) {
+        collected.push({
+          id: String(row.id ?? ""),
+          fromEntityId: String(row.fromEntityId ?? ""),
+          toEntityId: String(row.toEntityId ?? ""),
+          relationType: String(row.relationType ?? ""),
+          ...typeof row.createdAt === "string" ? { createdAt: row.createdAt } : {},
+          ...row.reviewedAt !== void 0 ? { reviewedAt: row.reviewedAt === null ? null : String(row.reviewedAt) } : {}
+        });
+      }
+      if (!payload.hasMore || rawRows.length === 0)
+        break;
+      offset = collected.length;
+    }
+    return collected;
+  }
+  async createEntity(projectId, payload) {
+    const res = extractStructuredPayload(await this.callRemoteTool("mutate_project", {
+      projectId,
+      idempotencyKey: `ts:${Date.now()}:${crypto4.randomUUID()}`,
+      operations: [
+        {
+          operation: "create",
+          entityType: payload.type,
+          title: payload.title,
+          ...payload.description !== void 0 ? { description: payload.description } : {},
+          data: payload.data
+        }
+      ]
+    }));
+    return { entity: res };
+  }
+  async updateEntity(projectId, entityId, payload) {
+    const res = extractStructuredPayload(await this.callRemoteTool("mutate_project", {
+      projectId,
+      idempotencyKey: `ts:${Date.now()}:${crypto4.randomUUID()}`,
+      operations: [
+        {
+          operation: "update",
+          entityId,
+          expectedVersion: payload.expectedVersion,
+          ...payload.title !== void 0 ? { title: payload.title } : {},
+          ...payload.description !== void 0 ? { description: payload.description } : {},
+          ...payload.data !== void 0 ? { data: payload.data } : {}
+        }
+      ]
+    }));
+    return { entity: res };
+  }
+};
+
 // dist/server.js
-import http, {} from "node:http";
-import crypto5 from "node:crypto";
+import http2, {} from "node:http";
+import crypto6 from "node:crypto";
 
 // dist/adapters/easyeda.js
-import crypto4 from "node:crypto";
+import crypto5 from "node:crypto";
 function computeWebSocketAcceptKey(clientKey) {
-  return crypto4.createHash("sha1").update(`${clientKey.trim()}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
+  return crypto5.createHash("sha1").update(`${clientKey.trim()}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
 }
 function encodeWebSocketTextFrame(text) {
   const payload = Buffer.from(text, "utf8");
@@ -29956,9 +31120,9 @@ function sendJson(res, status, payload) {
   res.end(body);
 }
 async function startBridgeDaemon(options) {
-  const bridgeToken = options.bridgeToken || crypto5.randomBytes(24).toString("hex");
+  const bridgeToken = options.bridgeToken || crypto6.randomBytes(24).toString("hex");
   const makeClient = options.clientFactory ?? ((base, token) => new AutoedaApiClient(base, token));
-  const server = http.createServer(async (req, res) => {
+  const server = http2.createServer(async (req, res) => {
     const origin = req.headers.origin;
     if (!isAllowedBridgeOrigin(origin)) {
       sendJson(res, 403, { error: "ORIGIN_NOT_ALLOWED" });
@@ -30282,20 +31446,20 @@ function parseFlags(args) {
   }
   return { flags, positional };
 }
-function tryOpenBrowser(url) {
+function tryOpenBrowser2(url) {
   try {
     if (process.platform === "win32") {
-      const child = spawn("cmd", ["/c", "start", "", url], {
+      const child = spawn2("cmd", ["/c", "start", "", url], {
         detached: true,
         stdio: "ignore",
         windowsHide: true
       });
       child.unref();
     } else if (process.platform === "darwin") {
-      const child = spawn("open", [url], { detached: true, stdio: "ignore" });
+      const child = spawn2("open", [url], { detached: true, stdio: "ignore" });
       child.unref();
     } else {
-      const child = spawn("xdg-open", [url], { detached: true, stdio: "ignore" });
+      const child = spawn2("xdg-open", [url], { detached: true, stdio: "ignore" });
       child.unref();
     }
   } catch {
@@ -30305,7 +31469,7 @@ async function findPrimaryKicadFiles(workspaceDir, explicitSch) {
   if (explicitSch) {
     return { schematicRelPath: explicitSch };
   }
-  const entries = await fs5.readdir(workspaceDir);
+  const entries = await fs6.readdir(workspaceDir);
   const sch = entries.find((f) => f.endsWith(".kicad_sch"));
   if (!sch)
     return null;
@@ -30313,13 +31477,13 @@ async function findPrimaryKicadFiles(workspaceDir, explicitSch) {
   return { schematicRelPath: sch, ...pcb ? { pcbRelPath: pcb } : {} };
 }
 async function waitForBrowserBridgeRegistration(params) {
-  const state = crypto6.randomBytes(16).toString("hex");
+  const state = crypto7.randomBytes(16).toString("hex");
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       server.close();
       reject(new Error("Tiempo agotado esperando autorizaci\xF3n en el navegador (5 min)."));
     }, params.timeoutMs ?? 5 * 6e4);
-    const server = http2.createServer(async (req, res) => {
+    const server = http3.createServer(async (req, res) => {
       const origin = req.headers.origin;
       if (!isAllowedBridgeOrigin(origin)) {
         res.writeHead(403, { "Content-Type": "application/json" });
@@ -30384,7 +31548,7 @@ async function waitForBrowserBridgeRegistration(params) {
       console.log(`Abre esta URL en tu navegador para autorizar AutoEDA Integration Bridge:
   ${authUrl}
 `);
-      tryOpenBrowser(authUrl);
+      tryOpenBrowser2(authUrl);
     });
   });
 }
@@ -30448,8 +31612,10 @@ Comandos:
         Observa cambios en el directorio enlazado y ejecuta sync con debounce (1.2s).
   daemon [--port 48210] [--dir <ruta>]
         Inicia el servidor local 127.0.0.1 HTTP + WebSocket (/ws/easyeda) y heartbeat peri\xF3dico.
-  mcp-local [--api <url>] [--token <token>] [--auth-file <ruta>]
-        Inicia servidor MCP stdio ligero que ejecuta @autoeda/engineering localmente y usa la API REST solo para leer/escribir entidades.
+  mcp-login [--api <url>] [--oauth-file <ruta>] [--name <cliente>]
+        Inicia sesi\xF3n OAuth 2.1 del agente MCP (misma ventana /connections) para mcp-local unificado.
+  mcp-local [--api <url>] [--toolset <perfil>] [--token <token>] [--oauth-file <ruta>] [--auth-file <ruta>] [--no-interactive]
+        Inicia servidor MCP stdio unificado: reutiliza OAuth 2.1 de MCP, ejecuta c\xF3mputo pesado en local y delega operaciones autoritativas al servidor remoto.
   status [--dir <ruta>]
         Muestra estado de la estaci\xF3n, compatibilidad, enlace activo (.autoeda/link.json) y kicad-cli.
   update-check [--api <url>]
@@ -30462,13 +31628,13 @@ async function runBridgeCli(argv) {
     printHelp();
     return 0;
   }
-  const workspaceDir = path5.resolve(typeof flags.dir === "string" ? flags.dir : process.cwd());
-  const authPath = typeof flags["auth-file"] === "string" ? path5.resolve(flags["auth-file"]) : path5.join(os2.homedir(), ".autoeda", "bridge-auth.json");
+  const workspaceDir = path6.resolve(typeof flags.dir === "string" ? flags.dir : process.cwd());
+  const authPath = typeof flags["auth-file"] === "string" ? path6.resolve(flags["auth-file"]) : path6.join(os3.homedir(), ".autoeda", "bridge-auth.json");
   const apiUrl = typeof flags.api === "string" ? flags.api : DEFAULT_API_URL;
   const appUrl = typeof flags.app === "string" ? flags.app : DEFAULT_APP_URL;
   const platform = `${process.platform}-${process.arch}`;
   if (command === "login" || command === "register") {
-    const stationName = typeof flags.name === "string" && flags.name.trim() ? flags.name.trim() : `${os2.hostname()} (${process.platform})`;
+    const stationName = typeof flags.name === "string" && flags.name.trim() ? flags.name.trim() : `${os3.hostname()} (${process.platform})`;
     const deviceFingerprintHash = computeDeviceFingerprintHash();
     const registration = typeof flags.token === "string" ? { token: flags.token.trim() } : await waitForBrowserBridgeRegistration({
       appUrl,
@@ -30583,7 +31749,7 @@ async function runBridgeCli(argv) {
         integrationId: requestedIntegrationId,
         domain,
         tool,
-        displayName: path5.basename(workspaceDir) || projectId
+        displayName: path6.basename(workspaceDir) || projectId
       });
       workspaceId = linked.workspace.id;
       if (linked.workspace.integrationId) {
@@ -30773,22 +31939,93 @@ async function runBridgeCli(argv) {
     });
     return 0;
   }
+  if (command === "mcp-login") {
+    const oauthPath = typeof flags["oauth-file"] === "string" ? path6.resolve(flags["oauth-file"]) : defaultMcpOAuthPath();
+    const state = await performMcpOAuthLogin({
+      apiBaseUrl: apiUrl,
+      clientName: typeof flags.name === "string" ? flags.name : void 0
+    });
+    await writeMcpOAuthState(oauthPath, state);
+    console.error(`Sesi\xF3n OAuth MCP guardada en ${oauthPath}`);
+    return 0;
+  }
   if (command === "mcp-local") {
+    const toolset = typeof flags.toolset === "string" ? flags.toolset : void 0;
+    const oauthPath = typeof flags["oauth-file"] === "string" ? path6.resolve(flags["oauth-file"]) : defaultMcpOAuthPath();
+    const explicitApi = typeof flags.api === "string" ? flags.api : process.env.AUTOEDA_API_URL;
+    const explicitToken = typeof flags.token === "string" ? flags.token : process.env.AUTOEDA_TOKEN;
+    if (explicitToken) {
+      const effectiveApi = explicitApi ?? DEFAULT_API_URL;
+      if (explicitToken.startsWith("abridge_")) {
+        await startMcpLocalStdio({ client: new AutoedaApiClient(effectiveApi, explicitToken) });
+        return 0;
+      }
+      const client2 = new McpOAuthClient({
+        state: {
+          schemaVersion: 1,
+          apiBaseUrl: effectiveApi,
+          clientId: "token-env",
+          accessToken: explicitToken,
+          scope: "autoeda"
+        },
+        toolset
+      });
+      await startMcpLocalStdio({
+        client: client2,
+        remote: {
+          listTools: () => client2.listRemoteTools(),
+          callTool: (name, toolArgs) => client2.callRemoteTool(name, toolArgs)
+        }
+      });
+      return 0;
+    }
+    const oauthState = await readMcpOAuthState(oauthPath);
+    if (oauthState) {
+      const client2 = new McpOAuthClient({
+        state: explicitApi ? { ...oauthState, apiBaseUrl: explicitApi } : oauthState,
+        toolset,
+        onTokenUpdated: (updated) => writeMcpOAuthState(oauthPath, updated)
+      });
+      await startMcpLocalStdio({
+        client: client2,
+        remote: {
+          listTools: () => client2.listRemoteTools(),
+          callTool: (name, toolArgs) => client2.callRemoteTool(name, toolArgs)
+        }
+      });
+      return 0;
+    }
     const auth = await readAuthState(authPath);
-    const accessToken = typeof flags.token === "string" ? flags.token : process.env.AUTOEDA_TOKEN ?? auth?.accessToken ?? "";
-    if (!accessToken) {
-      console.error("Falta credencial para mcp-local (usa --token, AUTOEDA_TOKEN o `autoeda-bridge login`).");
+    if (auth?.accessToken) {
+      const client2 = new AutoedaApiClient(explicitApi ?? auth.apiBaseUrl ?? apiUrl, auth.accessToken);
+      await startMcpLocalStdio({ client: client2 });
+      return 0;
+    }
+    if (flags["no-interactive"] === true) {
+      console.error("Falta autorizaci\xF3n para mcp-local (ejecuta `autoeda-bridge mcp-login`, define AUTOEDA_TOKEN o usa --oauth-file).");
       return 1;
     }
-    const client = new AutoedaApiClient(typeof flags.api === "string" ? flags.api : auth?.apiBaseUrl ?? apiUrl, accessToken);
-    await startMcpLocalStdio({ client });
+    const nextState = await performMcpOAuthLogin({ apiBaseUrl: explicitApi ?? apiUrl });
+    await writeMcpOAuthState(oauthPath, nextState);
+    const client = new McpOAuthClient({
+      state: nextState,
+      toolset,
+      onTokenUpdated: (updated) => writeMcpOAuthState(oauthPath, updated)
+    });
+    await startMcpLocalStdio({
+      client,
+      remote: {
+        listTools: () => client.listRemoteTools(),
+        callTool: (name, toolArgs) => client.callRemoteTool(name, toolArgs)
+      }
+    });
     return 0;
   }
   console.error(`Comando desconocido: ${command}. Ejecuta --help para ver ayuda.`);
   return 1;
 }
-var invokedPath = process.argv[1] ? path5.resolve(process.argv[1]) : "";
-if (invokedPath && (invokedPath.endsWith(`${path5.sep}cli.js`) || invokedPath.endsWith(`${path5.sep}autoeda-bridge.mjs`))) {
+var invokedPath = process.argv[1] ? path6.resolve(process.argv[1]) : "";
+if (invokedPath && (invokedPath.endsWith(`${path6.sep}cli.js`) || invokedPath.endsWith(`${path6.sep}autoeda-bridge.mjs`))) {
   runBridgeCli(process.argv.slice(2)).then((code) => {
     if (code !== 0)
       process.exitCode = code;

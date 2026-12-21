@@ -85,11 +85,12 @@ node bridge/autoeda-bridge.mjs update-check
 node bridge/autoeda-bridge.mjs mcp-local
 ```
 
-### 5. Modo opcional `mcp-local` (`stdio` para escritorio/IDE)
+### 5. Modo unificado `mcp-local` (`stdio` para escritorio/IDE)
 
-`autoeda-bridge mcp-local` (o binario `autoeda-mcp-local`) expone 8 herramientas de consulta y cómputo local sobre JSON-RPC 2.0 `stdio` para proyectos grandes o CSP de pinout pesado sin consumir la cuota de `10 ms` de CPU de Cloudflare Workers Free:
+`autoeda-bridge mcp-local` (o binario `autoeda-mcp-local`) reutiliza **la misma autorización OAuth 2.1 del MCP remoto** (misma ventana `/connections?request=...`, `autoeda-bridge mcp-login` o login automático en el primer arranque → `~/.autoeda/mcp-oauth.json`), sin requerir permiso Bridge adicional:
 
-- Lee/escribe entidades en D1 exclusivamente a través de la API REST autorizada (nunca accede a D1 directamente ni sustituye al servidor).
+- Expone un **único catálogo MCP** (sin duplicar herramientas `local_*`), ejecuta cómputos pesados exploratorios (`validate_project`, `preview_cad_diff`, `render_document` preview, `compute_pinout` propose) en Node.js local (`0 ms` CPU en Cloudflare) y reenvía lecturas, escrituras y certificaciones al MCP remoto (con respaldo local automático ante `503`/`1102`).
+- Las credenciales técnicas `abridge_*` siguen reservadas para enlazar y sincronizar carpetas locales de **KiCad / EasyEDA Pro / ESP-IDF** (`link`, `export`, `sync`, `watch`, `daemon`), o como compatibilidad heredada si se proporciona `--token abridge_...` / `~/.autoeda/bridge-auth.json`.
 - Todas las respuestas locales incluyen `executionMode: "mcp_local"`, `authoritative: false`, `engineVersion` y `fingerprint`: los hitos certificados (baselines FSD, aprobaciones humanas, snapshots autoritativos) siguen residiendo en el servidor y la UI.
 
 ---

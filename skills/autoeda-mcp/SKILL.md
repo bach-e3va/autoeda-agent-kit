@@ -26,12 +26,12 @@ AutoEDA is the deterministic source of truth for electronics engineering (no LLM
 
 ### Official Optional Desktop Compute Bridge (`autoeda-mcp-local`)
 
-Use the remote MCP as the authoritative source. For heavy local computation (large projects, exhausted server CSP budgets, or preliminary CAD diffs without consuming Cloudflare Workers Free `10 ms` CPU), you may use the official `stdio` bridge:
+Use the remote MCP as the authoritative source. For heavy local computation without consuming Cloudflare Workers Free `10 ms` CPU (and without asking the user for a second Bridge permission), use the official unified `stdio` router (`autoeda-bridge mcp-local`):
 
 ```json
 {
   "mcpServers": {
-    "autoeda-local": {
+    "autoeda": {
       "command": "node",
       "args": ["/path/to/autoeda-agent-kit/bridge/autoeda-bridge.mjs", "mcp-local"]
     }
@@ -39,7 +39,8 @@ Use the remote MCP as the authoritative source. For heavy local computation (lar
 }
 ```
 
-- Authenticates via Bridge technical credentials (`abridge_*`) against dedicated `/api/v1/bridge/projects/:projectId/...` endpoints (`read_contracts` for reads; `local_mcp_write` disabled by default for writes, under identical human governance).
+- Reuses the **exact same OAuth 2.1 MCP authorization** (`/connections?request=...`, `autoeda-bridge mcp-login` or automatic browser login on first run → `~/.autoeda/mcp-oauth.json`). Exposes a single clean tool catalog (no duplicate `local_*` names), runs heavy exploratory computes locally with `executionMode: "mcp_local"`, `authoritative: false`, and forwards reads/writes/certifications to the remote MCP (falling back locally on HTTP `503`/`1102` for supported computes).
+- Legacy Bridge credentials (`abridge_*` against `/api/v1/bridge/projects/:projectId/...`) remain reserved for linking local **KiCad / EasyEDA Pro / ESP-IDF** folders.
 - Every local compute response carries `executionMode: "mcp_local"`, `authoritative: false`, `engineVersion`, `evaluatorVersion`, `buildVersion`, and `fingerprint`. Confirm critical milestones on the remote server before any human gate.
 - Never replace D1, use human cookies as technical credentials, bypass authorizations, or approve human-only decisions.
 

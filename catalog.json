@@ -27,13 +27,13 @@
       "mcpMinVersion": "4.0.0",
       "publishedAt": "2026-12-19",
       "changelog": "3.6.0 · Revisión provisional, evidencia eléctrica y exportaciones de Pinout con control de vigencia. Unreleased: Independent FSD/context snapshot routing and partial pending actions; FRESH gate evidence preserved. 3.5.0: referencia compacta por variante de resolve_requirement_issue (references/resolve-requirement-issue.md) para clientes que no despliegan el esquema discriminado completo; 3.4.0: corrección de la recuperación idempotente de resolve_requirement_issue (misma clave y payload, ventana de 7 días), baseline_prepare exige snapshot requirements/overview FRESH y waiver_prepare readiness FRESH (las escrituras no recomputan FSD), caducidad temporal de snapshots por expiración de waivers, epoch de la observación exigido en las preparaciones, eficiencia de llamadas y mcpMinVersion 3.3.0; 3.3.0: resolve_requirement_issue como única vía MCP de cierre técnico (record_semantic_review nunca cierra), idempotencyKey y versiones obligatorias con recibos reutilizados, variantes system_question/system_condition y preparación de baseline/waiver sin decidir; catálogo estable de 47 herramientas.",
-      "sha256": "79c03fc4f41cf74459d0d3b504d144202fb98296434e9809707cdfde5e6e3388",
+      "sha256": "44d74e6b1c72b1a1f14c21c9c6596c1229c96e06820525d0fc7a83d371bb70be",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-mcp/SKILL.md",
-          "sha256": "79c03fc4f41cf74459d0d3b504d144202fb98296434e9809707cdfde5e6e3388",
-          "bytes": 9853
+          "sha256": "44d74e6b1c72b1a1f14c21c9c6596c1229c96e06820525d0fc7a83d371bb70be",
+          "bytes": 10266
         },
         {
           "path": "AGENTS.md",
@@ -187,13 +187,13 @@
       "mcpMinVersion": "4.0.0",
       "publishedAt": "2026-12-19",
       "changelog": "4.1.0 · Contradicciones entre requisitos, coberturas y caudal útil. 4.0.0 · Contrato de condiciones físicas y cobertura por especificación. Unreleased: Execution-mode-aware correction; independent FSD/context snapshots; four effective SysDef states and partial pending actions. 3.4.0: procedimientos optimizados (snapshot overview FRESH solo para baseline_prepare, readiness FRESH para waiver_prepare, reutilización de versiones devueltas, una reevaluación por bloque), fuentes internas verificables acotadas a requirement/system_definition, caducidad temporal y epoch de las preparaciones, y mcpMinVersion 3.3.0; 3.3.0: vía única MCP de cierre técnico (resolve_requirement_issue con idempotencia y versiones obligatorias; record_semantic_review nunca cierra), evidencia tipada vinculada al dato y vigencia por huella, Q006 también en Pendiente, variantes system_question/system_condition y preparación de baseline/waiver sin decidir.",
-      "sha256": "f4f88be3c1d46cdc989c82801a80c6d6f383781bd3b4438c9b63acafd47e134a",
+      "sha256": "cbef691d444d592636e08b7501accc1f89d9f4d0f56b3bf6248f24ba1b4a3b4a",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-requirements/SKILL.md",
-          "sha256": "f4f88be3c1d46cdc989c82801a80c6d6f383781bd3b4438c9b63acafd47e134a",
-          "bytes": 22911
+          "sha256": "cbef691d444d592636e08b7501accc1f89d9f4d0f56b3bf6248f24ba1b4a3b4a",
+          "bytes": 23607
         },
         {
           "path": "AGENTS.md",
@@ -228,8 +228,8 @@
         {
           "path": "references/requirement-quality.md",
           "url": "skills/autoeda-requirements/references/requirement-quality.md",
-          "sha256": "ad57577563722786d8f79df149f66a2946275c6db3195b80b26d2ac88e380513",
-          "bytes": 9558
+          "sha256": "7f272bedad62e28ca254d37354eeb5b92e1b59f15079e05ddb268ca17df33726",
+          "bytes": 10184
         },
         {
           "path": "references/readiness-gates.md",
@@ -323,7 +323,7 @@
         {
           "path": "references/requirement-quality.md",
           "url": "skills/autoeda-requirements/references/requirement-quality.md",
-          "sha256": "ad57577563722786d8f79df149f66a2946275c6db3195b80b26d2ac88e380513"
+          "sha256": "7f272bedad62e28ca254d37354eeb5b92e1b59f15079e05ddb268ca17df33726"
         },
         {
           "path": "references/readiness-gates.md",
