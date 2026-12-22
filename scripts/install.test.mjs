@@ -54,7 +54,10 @@ describe('AutoEDA Agent Kit installer', () => {
     assert.equal(fs.existsSync(path.join(reqSkillDir, 'AGENTS.md')), true);
     assert.equal(fs.existsSync(path.join(reqSkillDir, 'manifest.json')), true);
     assert.equal(fs.existsSync(path.join(reqSkillDir, 'references', 'fsd-structure.md')), true);
-    assert.equal(fs.existsSync(path.join(reqSkillDir, 'references', 'requirement-quality.md')), true);
+    assert.equal(
+      fs.existsSync(path.join(reqSkillDir, 'references', 'requirement-quality.md')),
+      true,
+    );
 
     // Backup exists and JSON preserves blender + adds autoeda without tokens
     assert.equal(fs.existsSync(`${configPath}.autoeda.bak`), true);
@@ -105,7 +108,11 @@ describe('AutoEDA Agent Kit installer', () => {
 
     const codexConfig = path.join(homeDir, '.codex', 'config.toml');
     fs.mkdirSync(path.dirname(codexConfig), { recursive: true });
-    fs.writeFileSync(codexConfig, 'model = "gpt-5"\n\n[mcp_servers.other]\nurl = "https://other.example/mcp"\n', 'utf8');
+    fs.writeFileSync(
+      codexConfig,
+      'model = "gpt-5"\n\n[mcp_servers.other]\nurl = "https://other.example/mcp"\n',
+      'utf8',
+    );
 
     const codexRes = await runInstaller({
       command: 'install',
@@ -116,7 +123,10 @@ describe('AutoEDA Agent Kit installer', () => {
     assert.equal(codexRes.mcp.status, 'updated');
     const toml = fs.readFileSync(codexConfig, 'utf8');
     assert.match(toml, /\[mcp_servers\.other\]/);
-    assert.match(toml, /\[mcp_servers\.autoeda\]\nurl = "https:\/\/autoeda-api\.bachencode2\.workers\.dev\/mcp"/);
+    assert.match(
+      toml,
+      /\[mcp_servers\.autoeda\]\nurl = "https:\/\/autoeda-api\.bachencode2\.workers\.dev\/mcp"/,
+    );
     assert.equal(toml.includes('bearer_token_env_var'), false);
 
     // Claude Code, Cursor, VS Code (workspace), OpenCode
@@ -160,7 +170,14 @@ describe('AutoEDA Agent Kit installer', () => {
     );
 
     // Simulate local manual modification -> update must block without --force
-    const installedSkillMd = path.join(homeDir, '.gemini', 'config', 'skills', 'autoeda-mcp', 'SKILL.md');
+    const installedSkillMd = path.join(
+      homeDir,
+      '.gemini',
+      'config',
+      'skills',
+      'autoeda-mcp',
+      'SKILL.md',
+    );
     fs.appendFileSync(installedSkillMd, '\n# local tweak\n', 'utf8');
 
     await assert.rejects(
@@ -197,7 +214,14 @@ describe('AutoEDA Agent Kit installer', () => {
     assert.equal(fs.readFileSync(installedSkillMd, 'utf8').includes('# local tweak'), true);
 
     // Add unrelated skill + server and verify uninstall only removes AutoEDA items
-    const customSkill = path.join(homeDir, '.gemini', 'config', 'skills', 'custom-skill', 'SKILL.md');
+    const customSkill = path.join(
+      homeDir,
+      '.gemini',
+      'config',
+      'skills',
+      'custom-skill',
+      'SKILL.md',
+    );
     fs.mkdirSync(path.dirname(customSkill), { recursive: true });
     fs.writeFileSync(customSkill, '# keep me', 'utf8');
 
@@ -276,7 +300,9 @@ describe('AutoEDA Agent Kit installer', () => {
       (err) => err instanceof InstallerError && err.code === 'HASH_MISMATCH',
     );
 
-    fs.rmSync(path.join(fakeKit, 'skills', 'autoeda-requirements', 'references', 'fsd-structure.md'));
+    fs.rmSync(
+      path.join(fakeKit, 'skills', 'autoeda-requirements', 'references', 'fsd-structure.md'),
+    );
     const cleanCatalog = JSON.parse(fs.readFileSync(path.join(KIT_ROOT, 'catalog.json'), 'utf8'));
     fs.writeFileSync(badCatalogPath, JSON.stringify(cleanCatalog, null, 2), 'utf8');
 
@@ -335,7 +361,9 @@ describe('AutoEDA Agent Kit installer', () => {
       checkRemote: true,
       fetchImpl: async (url) => {
         if (String(url).endsWith('/api/v1/mcp/setup')) {
-          return new Response(JSON.stringify({ mcpVersion: compatibleServerVersion }), { status: 200 });
+          return new Response(JSON.stringify({ mcpVersion: compatibleServerVersion }), {
+            status: 200,
+          });
         }
         return new Response('Unauthorized', {
           status: 401,
@@ -391,7 +419,10 @@ describe('AutoEDA Agent Kit installer', () => {
     assert.equal(migrated.mcp.status, 'migrated');
     const migratedJson = JSON.parse(fs.readFileSync(opencodeJsonc, 'utf8'));
     assert.equal(migratedJson.mcp.autoeda, undefined);
-    assert.equal(migratedJson.mcp.servers.autoeda.url, 'https://autoeda-api.bachencode2.workers.dev/mcp');
+    assert.equal(
+      migratedJson.mcp.servers.autoeda.url,
+      'https://autoeda-api.bachencode2.workers.dev/mcp',
+    );
     assert.ok(migratedJson.mcp.other);
 
     // Also verifies existing opencode.json when opencode.jsonc is absent, and uninstall removes both shapes
@@ -400,7 +431,11 @@ describe('AutoEDA Agent Kit installer', () => {
     fs.mkdirSync(wsDir, { recursive: true });
     fs.writeFileSync(
       wsJson,
-      JSON.stringify({ mcp: { autoeda: { type: 'remote', url: 'https://autoeda-api.bachencode2.workers.dev/mcp' } } }),
+      JSON.stringify({
+        mcp: {
+          autoeda: { type: 'remote', url: 'https://autoeda-api.bachencode2.workers.dev/mcp' },
+        },
+      }),
       'utf8',
     );
     const removed = await runInstaller({
@@ -551,8 +586,66 @@ describe('AutoEDA Agent Kit installer', () => {
     // 3. Contradictory mcp.minVersion vs skill mcpMinVersion
     const buildCat = path.join(kitCopy, 'scripts', 'build-catalog.mjs');
     const origBuild = fs.readFileSync(buildCat, 'utf8');
-    fs.writeFileSync(buildCat, origBuild.replace('derivedMcpMinVersion ?? DEFAULT_MCP_MIN_VERSION', "'0.7.0'"));
+    fs.writeFileSync(
+      buildCat,
+      origBuild.replace('derivedMcpMinVersion ?? DEFAULT_MCP_MIN_VERSION', "'0.7.0'"),
+    );
     execFileSync(process.execPath, [buildCat], { cwd: kitCopy, stdio: 'pipe' });
     assert.throws(runValidate, /older than skill mcpMinVersion/);
   });
+});
+
+it('installs a single managed stdio server and preserves it across updates', async () => {
+  for (const client of ['codex', 'cursor', 'claude-code', 'vscode', 'opencode', 'antigravity']) {
+    const opts = {
+      client,
+      homeDir: tmpRoot,
+      workspaceDir: tmpRoot,
+      configPath: path.join(tmpRoot, client + '.config'),
+      mcpOnly: true,
+    };
+    await runInstaller({ ...opts, command: 'install', unified: true });
+    const first = fs.readFileSync(opts.configPath, 'utf8');
+    assert.match(first, /mcp-local/);
+    assert.doesNotMatch(first, /https:\/\//);
+    for (let i = 0; i < 2; i++) await runInstaller({ ...opts, command: 'update' });
+    assert.equal(fs.readFileSync(opts.configPath, 'utf8'), first);
+  }
+});
+it('does not overwrite an existing custom stdio server on update', async () => {
+  const configPath = path.join(tmpRoot, 'config.toml');
+  const original = '[mcp_servers.autoeda]\ncommand = "node"\nargs = ["custom.mjs","mcp-local"]\n';
+  fs.writeFileSync(configPath, original);
+  await runInstaller({
+    command: 'update',
+    client: 'codex',
+    configPath,
+    homeDir: tmpRoot,
+    mcpOnly: true,
+  });
+  assert.equal(fs.readFileSync(configPath, 'utf8'), original);
+});
+
+it('keeps the original remote when the desktop probe fails', async () => {
+  const configPath = path.join(tmpRoot, 'rollback.toml');
+  const prior = '[mcp_servers.autoeda]\nurl = "https://autoeda-api.bachencode2.workers.dev/mcp"\n';
+  fs.writeFileSync(configPath, prior);
+  const kitRoot = path.join(tmpRoot, 'offline');
+  fs.mkdirSync(path.join(kitRoot, 'bridge'), { recursive: true });
+  fs.writeFileSync(path.join(kitRoot, 'bridge', 'autoeda-bridge.mjs'), 'process.exit(1)');
+  fs.copyFileSync(path.resolve('catalog.json'), path.join(kitRoot, 'catalog.json'));
+  await assert.rejects(
+    runInstaller({
+      kitRoot,
+      command: 'install',
+      client: 'codex',
+      configPath,
+      homeDir: tmpRoot,
+      mcpOnly: true,
+      preflight: true,
+      unified: true,
+    }),
+    /configuración MCP anterior/,
+  );
+  assert.equal(fs.readFileSync(configPath, 'utf8'), prior);
 });

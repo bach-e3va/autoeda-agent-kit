@@ -20,7 +20,13 @@ Conector **local** para la estación de trabajo del ingeniero (Windows / macOS /
 
 ---
 
-## Uso paso a paso
+## Vincular durante la instalación
+
+Para cálculo basta el permiso del agente. Desde el Agent Kit ejecuta `node scripts/install.mjs install --client codex`. La opción `--unified` migra una conexión remota. Cuando haga falta, abre el enlace, escanea el QR o introduce el código en Conexiones. Comprueba la referencia de la PC antes de aceptar. También puedes indicar `--email` para recibir el aviso en AutoEDA.
+
+Si necesitas archivos de un proyecto KiCad, por ejemplo, añade `--tools kicad --dir ./hardware --operations export`. Admite `easyeda` y `esp_idf` y la operación `sync`. El cliente reconoce proyectos dentro de la carpeta indicada o del directorio de trabajo. Con `--search-dir` puede explorar otra ubicación cuando se solicite desde la revisión. Se proponen alias, herramientas y operaciones, sin enviar rutas absolutas. Elige una integración por carpeta. Las credenciales de los vínculos quedan separadas en el perfil del usuario. El proceso de vinculación admite reintentos dentro de los diez minutos originales.
+
+## Registro manual de integraciones existentes
 
 ### 1. Registrar y autenticar tu estación de trabajo
 ```bash
@@ -90,7 +96,7 @@ node bridge/autoeda-bridge.mjs mcp-local
 `autoeda-bridge mcp-local` (o binario `autoeda-mcp-local`) reutiliza **la misma autorización OAuth 2.1 del MCP remoto** (misma ventana `/connections?request=...`, `autoeda-bridge mcp-login` o login automático en el primer arranque → `~/.autoeda/mcp-oauth.json`), sin requerir permiso Bridge adicional:
 
 - Expone un **único catálogo MCP** (sin duplicar herramientas `local_*`), ejecuta cómputos pesados exploratorios (`validate_project`, `preview_cad_diff`, `render_document` preview, `compute_pinout` propose) en Node.js local (`0 ms` CPU en Cloudflare) y reenvía lecturas, escrituras y certificaciones al MCP remoto (con respaldo local automático ante `503`/`1102`).
-- Las credenciales técnicas `abridge_*` siguen reservadas para enlazar y sincronizar carpetas locales de **KiCad / EasyEDA Pro / ESP-IDF** (`link`, `export`, `sync`, `watch`, `daemon`), o como compatibilidad heredada si se proporciona `--token abridge_...` / `~/.autoeda/bridge-auth.json`.
+- Las credenciales técnicas `abridge_*` siguen reservadas para enlazar y sincronizar carpetas locales de **KiCad / EasyEDA Pro / ESP-IDF** (`link`, `export`, `sync`, `watch`, `daemon`), o como compatibilidad heredada si se proporciona `--token abridge_...` o `--auth-file`.
 - Todas las respuestas locales incluyen `executionMode: "mcp_local"`, `authoritative: false`, `engineVersion` y `fingerprint`: los hitos certificados (baselines FSD, aprobaciones humanas, snapshots autoritativos) siguen residiendo en el servidor y la UI.
 
 ---

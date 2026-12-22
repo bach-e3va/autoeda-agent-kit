@@ -1,13 +1,1440 @@
 #!/usr/bin/env node
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __commonJS = (cb, mod) => function __require() {
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRMode.js
+var require_QRMode = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRMode.js"(exports, module) {
+    module.exports = {
+      MODE_NUMBER: 1 << 0,
+      MODE_ALPHA_NUM: 1 << 1,
+      MODE_8BIT_BYTE: 1 << 2,
+      MODE_KANJI: 1 << 3
+    };
+  }
+});
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QR8bitByte.js
+var require_QR8bitByte = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QR8bitByte.js"(exports, module) {
+    var QRMode = require_QRMode();
+    function QR8bitByte(data) {
+      this.mode = QRMode.MODE_8BIT_BYTE;
+      this.data = data;
+    }
+    QR8bitByte.prototype = {
+      getLength: function() {
+        return this.data.length;
+      },
+      write: function(buffer) {
+        for (var i = 0; i < this.data.length; i++) {
+          buffer.put(this.data.charCodeAt(i), 8);
+        }
+      }
+    };
+    module.exports = QR8bitByte;
+  }
+});
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRMath.js
+var require_QRMath = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRMath.js"(exports, module) {
+    var QRMath = {
+      glog: function(n) {
+        if (n < 1) {
+          throw new Error("glog(" + n + ")");
+        }
+        return QRMath.LOG_TABLE[n];
+      },
+      gexp: function(n) {
+        while (n < 0) {
+          n += 255;
+        }
+        while (n >= 256) {
+          n -= 255;
+        }
+        return QRMath.EXP_TABLE[n];
+      },
+      EXP_TABLE: new Array(256),
+      LOG_TABLE: new Array(256)
+    };
+    for (i = 0; i < 8; i++) {
+      QRMath.EXP_TABLE[i] = 1 << i;
+    }
+    var i;
+    for (i = 8; i < 256; i++) {
+      QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4] ^ QRMath.EXP_TABLE[i - 5] ^ QRMath.EXP_TABLE[i - 6] ^ QRMath.EXP_TABLE[i - 8];
+    }
+    var i;
+    for (i = 0; i < 255; i++) {
+      QRMath.LOG_TABLE[QRMath.EXP_TABLE[i]] = i;
+    }
+    var i;
+    module.exports = QRMath;
+  }
+});
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRPolynomial.js
+var require_QRPolynomial = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRPolynomial.js"(exports, module) {
+    var QRMath = require_QRMath();
+    function QRPolynomial(num, shift) {
+      if (num.length === void 0) {
+        throw new Error(num.length + "/" + shift);
+      }
+      var offset = 0;
+      while (offset < num.length && num[offset] === 0) {
+        offset++;
+      }
+      this.num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i++) {
+        this.num[i] = num[i + offset];
+      }
+    }
+    QRPolynomial.prototype = {
+      get: function(index) {
+        return this.num[index];
+      },
+      getLength: function() {
+        return this.num.length;
+      },
+      multiply: function(e) {
+        var num = new Array(this.getLength() + e.getLength() - 1);
+        for (var i = 0; i < this.getLength(); i++) {
+          for (var j = 0; j < e.getLength(); j++) {
+            num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i)) + QRMath.glog(e.get(j)));
+          }
+        }
+        return new QRPolynomial(num, 0);
+      },
+      mod: function(e) {
+        if (this.getLength() - e.getLength() < 0) {
+          return this;
+        }
+        var ratio = QRMath.glog(this.get(0)) - QRMath.glog(e.get(0));
+        var num = new Array(this.getLength());
+        for (var i = 0; i < this.getLength(); i++) {
+          num[i] = this.get(i);
+        }
+        for (var x = 0; x < e.getLength(); x++) {
+          num[x] ^= QRMath.gexp(QRMath.glog(e.get(x)) + ratio);
+        }
+        return new QRPolynomial(num, 0).mod(e);
+      }
+    };
+    module.exports = QRPolynomial;
+  }
+});
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRMaskPattern.js
+var require_QRMaskPattern = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRMaskPattern.js"(exports, module) {
+    module.exports = {
+      PATTERN000: 0,
+      PATTERN001: 1,
+      PATTERN010: 2,
+      PATTERN011: 3,
+      PATTERN100: 4,
+      PATTERN101: 5,
+      PATTERN110: 6,
+      PATTERN111: 7
+    };
+  }
+});
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRUtil.js
+var require_QRUtil = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRUtil.js"(exports, module) {
+    var QRMode = require_QRMode();
+    var QRPolynomial = require_QRPolynomial();
+    var QRMath = require_QRMath();
+    var QRMaskPattern = require_QRMaskPattern();
+    var QRUtil = {
+      PATTERN_POSITION_TABLE: [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+      ],
+      G15: 1 << 10 | 1 << 8 | 1 << 5 | 1 << 4 | 1 << 2 | 1 << 1 | 1 << 0,
+      G18: 1 << 12 | 1 << 11 | 1 << 10 | 1 << 9 | 1 << 8 | 1 << 5 | 1 << 2 | 1 << 0,
+      G15_MASK: 1 << 14 | 1 << 12 | 1 << 10 | 1 << 4 | 1 << 1,
+      getBCHTypeInfo: function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+          d ^= QRUtil.G15 << QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15);
+        }
+        return (data << 10 | d) ^ QRUtil.G15_MASK;
+      },
+      getBCHTypeNumber: function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+          d ^= QRUtil.G18 << QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18);
+        }
+        return data << 12 | d;
+      },
+      getBCHDigit: function(data) {
+        var digit = 0;
+        while (data !== 0) {
+          digit++;
+          data >>>= 1;
+        }
+        return digit;
+      },
+      getPatternPosition: function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+      },
+      getMask: function(maskPattern, i, j) {
+        switch (maskPattern) {
+          case QRMaskPattern.PATTERN000:
+            return (i + j) % 2 === 0;
+          case QRMaskPattern.PATTERN001:
+            return i % 2 === 0;
+          case QRMaskPattern.PATTERN010:
+            return j % 3 === 0;
+          case QRMaskPattern.PATTERN011:
+            return (i + j) % 3 === 0;
+          case QRMaskPattern.PATTERN100:
+            return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0;
+          case QRMaskPattern.PATTERN101:
+            return i * j % 2 + i * j % 3 === 0;
+          case QRMaskPattern.PATTERN110:
+            return (i * j % 2 + i * j % 3) % 2 === 0;
+          case QRMaskPattern.PATTERN111:
+            return (i * j % 3 + (i + j) % 2) % 2 === 0;
+          default:
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+      },
+      getErrorCorrectPolynomial: function(errorCorrectLength) {
+        var a = new QRPolynomial([1], 0);
+        for (var i = 0; i < errorCorrectLength; i++) {
+          a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0));
+        }
+        return a;
+      },
+      getLengthInBits: function(mode, type) {
+        if (1 <= type && type < 10) {
+          switch (mode) {
+            case QRMode.MODE_NUMBER:
+              return 10;
+            case QRMode.MODE_ALPHA_NUM:
+              return 9;
+            case QRMode.MODE_8BIT_BYTE:
+              return 8;
+            case QRMode.MODE_KANJI:
+              return 8;
+            default:
+              throw new Error("mode:" + mode);
+          }
+        } else if (type < 27) {
+          switch (mode) {
+            case QRMode.MODE_NUMBER:
+              return 12;
+            case QRMode.MODE_ALPHA_NUM:
+              return 11;
+            case QRMode.MODE_8BIT_BYTE:
+              return 16;
+            case QRMode.MODE_KANJI:
+              return 10;
+            default:
+              throw new Error("mode:" + mode);
+          }
+        } else if (type < 41) {
+          switch (mode) {
+            case QRMode.MODE_NUMBER:
+              return 14;
+            case QRMode.MODE_ALPHA_NUM:
+              return 13;
+            case QRMode.MODE_8BIT_BYTE:
+              return 16;
+            case QRMode.MODE_KANJI:
+              return 12;
+            default:
+              throw new Error("mode:" + mode);
+          }
+        } else {
+          throw new Error("type:" + type);
+        }
+      },
+      getLostPoint: function(qrCode) {
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0;
+        var col = 0;
+        for (row = 0; row < moduleCount; row++) {
+          for (col = 0; col < moduleCount; col++) {
+            var sameCount = 0;
+            var dark = qrCode.isDark(row, col);
+            for (var r = -1; r <= 1; r++) {
+              if (row + r < 0 || moduleCount <= row + r) {
+                continue;
+              }
+              for (var c = -1; c <= 1; c++) {
+                if (col + c < 0 || moduleCount <= col + c) {
+                  continue;
+                }
+                if (r === 0 && c === 0) {
+                  continue;
+                }
+                if (dark === qrCode.isDark(row + r, col + c)) {
+                  sameCount++;
+                }
+              }
+            }
+            if (sameCount > 5) {
+              lostPoint += 3 + sameCount - 5;
+            }
+          }
+        }
+        for (row = 0; row < moduleCount - 1; row++) {
+          for (col = 0; col < moduleCount - 1; col++) {
+            var count = 0;
+            if (qrCode.isDark(row, col)) count++;
+            if (qrCode.isDark(row + 1, col)) count++;
+            if (qrCode.isDark(row, col + 1)) count++;
+            if (qrCode.isDark(row + 1, col + 1)) count++;
+            if (count === 0 || count === 4) {
+              lostPoint += 3;
+            }
+          }
+        }
+        for (row = 0; row < moduleCount; row++) {
+          for (col = 0; col < moduleCount - 6; col++) {
+            if (qrCode.isDark(row, col) && !qrCode.isDark(row, col + 1) && qrCode.isDark(row, col + 2) && qrCode.isDark(row, col + 3) && qrCode.isDark(row, col + 4) && !qrCode.isDark(row, col + 5) && qrCode.isDark(row, col + 6)) {
+              lostPoint += 40;
+            }
+          }
+        }
+        for (col = 0; col < moduleCount; col++) {
+          for (row = 0; row < moduleCount - 6; row++) {
+            if (qrCode.isDark(row, col) && !qrCode.isDark(row + 1, col) && qrCode.isDark(row + 2, col) && qrCode.isDark(row + 3, col) && qrCode.isDark(row + 4, col) && !qrCode.isDark(row + 5, col) && qrCode.isDark(row + 6, col)) {
+              lostPoint += 40;
+            }
+          }
+        }
+        var darkCount = 0;
+        for (col = 0; col < moduleCount; col++) {
+          for (row = 0; row < moduleCount; row++) {
+            if (qrCode.isDark(row, col)) {
+              darkCount++;
+            }
+          }
+        }
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+        return lostPoint;
+      }
+    };
+    module.exports = QRUtil;
+  }
+});
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRErrorCorrectLevel.js
+var require_QRErrorCorrectLevel = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRErrorCorrectLevel.js"(exports, module) {
+    module.exports = {
+      L: 1,
+      M: 0,
+      Q: 3,
+      H: 2
+    };
+  }
+});
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRRSBlock.js
+var require_QRRSBlock = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRRSBlock.js"(exports, module) {
+    var QRErrorCorrectLevel = require_QRErrorCorrectLevel();
+    function QRRSBlock(totalCount, dataCount) {
+      this.totalCount = totalCount;
+      this.dataCount = dataCount;
+    }
+    QRRSBlock.RS_BLOCK_TABLE = [
+      // L
+      // M
+      // Q
+      // H
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12],
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+    QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+      var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+      if (rsBlock === void 0) {
+        throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+      }
+      var length = rsBlock.length / 3;
+      var list = [];
+      for (var i = 0; i < length; i++) {
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+        for (var j = 0; j < count; j++) {
+          list.push(new QRRSBlock(totalCount, dataCount));
+        }
+      }
+      return list;
+    };
+    QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+      switch (errorCorrectLevel) {
+        case QRErrorCorrectLevel.L:
+          return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+        case QRErrorCorrectLevel.M:
+          return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+        case QRErrorCorrectLevel.Q:
+          return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+        case QRErrorCorrectLevel.H:
+          return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+        default:
+          return void 0;
+      }
+    };
+    module.exports = QRRSBlock;
+  }
+});
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRBitBuffer.js
+var require_QRBitBuffer = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/QRBitBuffer.js"(exports, module) {
+    function QRBitBuffer() {
+      this.buffer = [];
+      this.length = 0;
+    }
+    QRBitBuffer.prototype = {
+      get: function(index) {
+        var bufIndex = Math.floor(index / 8);
+        return (this.buffer[bufIndex] >>> 7 - index % 8 & 1) == 1;
+      },
+      put: function(num, length) {
+        for (var i = 0; i < length; i++) {
+          this.putBit((num >>> length - i - 1 & 1) == 1);
+        }
+      },
+      getLengthInBits: function() {
+        return this.length;
+      },
+      putBit: function(bit) {
+        var bufIndex = Math.floor(this.length / 8);
+        if (this.buffer.length <= bufIndex) {
+          this.buffer.push(0);
+        }
+        if (bit) {
+          this.buffer[bufIndex] |= 128 >>> this.length % 8;
+        }
+        this.length++;
+      }
+    };
+    module.exports = QRBitBuffer;
+  }
+});
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/index.js
+var require_QRCode = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/vendor/QRCode/index.js"(exports, module) {
+    var QR8bitByte = require_QR8bitByte();
+    var QRUtil = require_QRUtil();
+    var QRPolynomial = require_QRPolynomial();
+    var QRRSBlock = require_QRRSBlock();
+    var QRBitBuffer = require_QRBitBuffer();
+    function QRCode(typeNumber, errorCorrectLevel) {
+      this.typeNumber = typeNumber;
+      this.errorCorrectLevel = errorCorrectLevel;
+      this.modules = null;
+      this.moduleCount = 0;
+      this.dataCache = null;
+      this.dataList = [];
+    }
+    QRCode.prototype = {
+      addData: function(data) {
+        var newData = new QR8bitByte(data);
+        this.dataList.push(newData);
+        this.dataCache = null;
+      },
+      isDark: function(row, col) {
+        if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+          throw new Error(row + "," + col);
+        }
+        return this.modules[row][col];
+      },
+      getModuleCount: function() {
+        return this.moduleCount;
+      },
+      make: function() {
+        if (this.typeNumber < 1) {
+          var typeNumber = 1;
+          for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+            var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+            var buffer = new QRBitBuffer();
+            var totalDataCount = 0;
+            for (var i = 0; i < rsBlocks.length; i++) {
+              totalDataCount += rsBlocks[i].dataCount;
+            }
+            for (var x = 0; x < this.dataList.length; x++) {
+              var data = this.dataList[x];
+              buffer.put(data.mode, 4);
+              buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber));
+              data.write(buffer);
+            }
+            if (buffer.getLengthInBits() <= totalDataCount * 8)
+              break;
+          }
+          this.typeNumber = typeNumber;
+        }
+        this.makeImpl(false, this.getBestMaskPattern());
+      },
+      makeImpl: function(test, maskPattern) {
+        this.moduleCount = this.typeNumber * 4 + 17;
+        this.modules = new Array(this.moduleCount);
+        for (var row = 0; row < this.moduleCount; row++) {
+          this.modules[row] = new Array(this.moduleCount);
+          for (var col = 0; col < this.moduleCount; col++) {
+            this.modules[row][col] = null;
+          }
+        }
+        this.setupPositionProbePattern(0, 0);
+        this.setupPositionProbePattern(this.moduleCount - 7, 0);
+        this.setupPositionProbePattern(0, this.moduleCount - 7);
+        this.setupPositionAdjustPattern();
+        this.setupTimingPattern();
+        this.setupTypeInfo(test, maskPattern);
+        if (this.typeNumber >= 7) {
+          this.setupTypeNumber(test);
+        }
+        if (this.dataCache === null) {
+          this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+        }
+        this.mapData(this.dataCache, maskPattern);
+      },
+      setupPositionProbePattern: function(row, col) {
+        for (var r = -1; r <= 7; r++) {
+          if (row + r <= -1 || this.moduleCount <= row + r) continue;
+          for (var c = -1; c <= 7; c++) {
+            if (col + c <= -1 || this.moduleCount <= col + c) continue;
+            if (0 <= r && r <= 6 && (c === 0 || c === 6) || 0 <= c && c <= 6 && (r === 0 || r === 6) || 2 <= r && r <= 4 && 2 <= c && c <= 4) {
+              this.modules[row + r][col + c] = true;
+            } else {
+              this.modules[row + r][col + c] = false;
+            }
+          }
+        }
+      },
+      getBestMaskPattern: function() {
+        var minLostPoint = 0;
+        var pattern = 0;
+        for (var i = 0; i < 8; i++) {
+          this.makeImpl(true, i);
+          var lostPoint = QRUtil.getLostPoint(this);
+          if (i === 0 || minLostPoint > lostPoint) {
+            minLostPoint = lostPoint;
+            pattern = i;
+          }
+        }
+        return pattern;
+      },
+      createMovieClip: function(target_mc, instance_name, depth) {
+        var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+        var cs = 1;
+        this.make();
+        for (var row = 0; row < this.modules.length; row++) {
+          var y = row * cs;
+          for (var col = 0; col < this.modules[row].length; col++) {
+            var x = col * cs;
+            var dark = this.modules[row][col];
+            if (dark) {
+              qr_mc.beginFill(0, 100);
+              qr_mc.moveTo(x, y);
+              qr_mc.lineTo(x + cs, y);
+              qr_mc.lineTo(x + cs, y + cs);
+              qr_mc.lineTo(x, y + cs);
+              qr_mc.endFill();
+            }
+          }
+        }
+        return qr_mc;
+      },
+      setupTimingPattern: function() {
+        for (var r = 8; r < this.moduleCount - 8; r++) {
+          if (this.modules[r][6] !== null) {
+            continue;
+          }
+          this.modules[r][6] = r % 2 === 0;
+        }
+        for (var c = 8; c < this.moduleCount - 8; c++) {
+          if (this.modules[6][c] !== null) {
+            continue;
+          }
+          this.modules[6][c] = c % 2 === 0;
+        }
+      },
+      setupPositionAdjustPattern: function() {
+        var pos = QRUtil.getPatternPosition(this.typeNumber);
+        for (var i = 0; i < pos.length; i++) {
+          for (var j = 0; j < pos.length; j++) {
+            var row = pos[i];
+            var col = pos[j];
+            if (this.modules[row][col] !== null) {
+              continue;
+            }
+            for (var r = -2; r <= 2; r++) {
+              for (var c = -2; c <= 2; c++) {
+                if (Math.abs(r) === 2 || Math.abs(c) === 2 || r === 0 && c === 0) {
+                  this.modules[row + r][col + c] = true;
+                } else {
+                  this.modules[row + r][col + c] = false;
+                }
+              }
+            }
+          }
+        }
+      },
+      setupTypeNumber: function(test) {
+        var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+        for (var i = 0; i < 18; i++) {
+          mod = !test && (bits >> i & 1) === 1;
+          this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+        }
+        for (var x = 0; x < 18; x++) {
+          mod = !test && (bits >> x & 1) === 1;
+          this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+        }
+      },
+      setupTypeInfo: function(test, maskPattern) {
+        var data = this.errorCorrectLevel << 3 | maskPattern;
+        var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+        for (var v = 0; v < 15; v++) {
+          mod = !test && (bits >> v & 1) === 1;
+          if (v < 6) {
+            this.modules[v][8] = mod;
+          } else if (v < 8) {
+            this.modules[v + 1][8] = mod;
+          } else {
+            this.modules[this.moduleCount - 15 + v][8] = mod;
+          }
+        }
+        for (var h = 0; h < 15; h++) {
+          mod = !test && (bits >> h & 1) === 1;
+          if (h < 8) {
+            this.modules[8][this.moduleCount - h - 1] = mod;
+          } else if (h < 9) {
+            this.modules[8][15 - h - 1 + 1] = mod;
+          } else {
+            this.modules[8][15 - h - 1] = mod;
+          }
+        }
+        this.modules[this.moduleCount - 8][8] = !test;
+      },
+      mapData: function(data, maskPattern) {
+        var inc = -1;
+        var row = this.moduleCount - 1;
+        var bitIndex = 7;
+        var byteIndex = 0;
+        for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          while (true) {
+            for (var c = 0; c < 2; c++) {
+              if (this.modules[row][col - c] === null) {
+                var dark = false;
+                if (byteIndex < data.length) {
+                  dark = (data[byteIndex] >>> bitIndex & 1) === 1;
+                }
+                var mask = QRUtil.getMask(maskPattern, row, col - c);
+                if (mask) {
+                  dark = !dark;
+                }
+                this.modules[row][col - c] = dark;
+                bitIndex--;
+                if (bitIndex === -1) {
+                  byteIndex++;
+                  bitIndex = 7;
+                }
+              }
+            }
+            row += inc;
+            if (row < 0 || this.moduleCount <= row) {
+              row -= inc;
+              inc = -inc;
+              break;
+            }
+          }
+        }
+      }
+    };
+    QRCode.PAD0 = 236;
+    QRCode.PAD1 = 17;
+    QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+      var buffer = new QRBitBuffer();
+      for (var i = 0; i < dataList.length; i++) {
+        var data = dataList[i];
+        buffer.put(data.mode, 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber));
+        data.write(buffer);
+      }
+      var totalDataCount = 0;
+      for (var x = 0; x < rsBlocks.length; x++) {
+        totalDataCount += rsBlocks[x].dataCount;
+      }
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw new Error("code length overflow. (" + buffer.getLengthInBits() + ">" + totalDataCount * 8 + ")");
+      }
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+      while (buffer.getLengthInBits() % 8 !== 0) {
+        buffer.putBit(false);
+      }
+      while (true) {
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(QRCode.PAD0, 8);
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(QRCode.PAD1, 8);
+      }
+      return QRCode.createBytes(buffer, rsBlocks);
+    };
+    QRCode.createBytes = function(buffer, rsBlocks) {
+      var offset = 0;
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+      for (var r = 0; r < rsBlocks.length; r++) {
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+        dcdata[r] = new Array(dcCount);
+        for (var i = 0; i < dcdata[r].length; i++) {
+          dcdata[r][i] = 255 & buffer.buffer[i + offset];
+        }
+        offset += dcCount;
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var x = 0; x < ecdata[r].length; x++) {
+          var modIndex = x + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][x] = modIndex >= 0 ? modPoly.get(modIndex) : 0;
+        }
+      }
+      var totalCodeCount = 0;
+      for (var y = 0; y < rsBlocks.length; y++) {
+        totalCodeCount += rsBlocks[y].totalCount;
+      }
+      var data = new Array(totalCodeCount);
+      var index = 0;
+      for (var z = 0; z < maxDcCount; z++) {
+        for (var s = 0; s < rsBlocks.length; s++) {
+          if (z < dcdata[s].length) {
+            data[index++] = dcdata[s][z];
+          }
+        }
+      }
+      for (var xx = 0; xx < maxEcCount; xx++) {
+        for (var t = 0; t < rsBlocks.length; t++) {
+          if (xx < ecdata[t].length) {
+            data[index++] = ecdata[t][xx];
+          }
+        }
+      }
+      return data;
+    };
+    module.exports = QRCode;
+  }
+});
+
+// ../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/lib/main.js
+var require_main = __commonJS({
+  "../../node_modules/.pnpm/qrcode-terminal@0.12.0/node_modules/qrcode-terminal/lib/main.js"(exports, module) {
+    var QRCode = require_QRCode();
+    var QRErrorCorrectLevel = require_QRErrorCorrectLevel();
+    var black = "\x1B[40m  \x1B[0m";
+    var white = "\x1B[47m  \x1B[0m";
+    var toCell = function(isBlack) {
+      return isBlack ? black : white;
+    };
+    var repeat = function(color) {
+      return {
+        times: function(count) {
+          return new Array(count).join(color);
+        }
+      };
+    };
+    var fill = function(length, value) {
+      var arr = new Array(length);
+      for (var i = 0; i < length; i++) {
+        arr[i] = value;
+      }
+      return arr;
+    };
+    module.exports = {
+      error: QRErrorCorrectLevel.L,
+      generate: function(input, opts, cb) {
+        if (typeof opts === "function") {
+          cb = opts;
+          opts = {};
+        }
+        var qrcode = new QRCode(-1, this.error);
+        qrcode.addData(input);
+        qrcode.make();
+        var output = "";
+        if (opts && opts.small) {
+          var BLACK = true, WHITE = false;
+          var moduleCount = qrcode.getModuleCount();
+          var moduleData = qrcode.modules.slice();
+          var oddRow = moduleCount % 2 === 1;
+          if (oddRow) {
+            moduleData.push(fill(moduleCount, WHITE));
+          }
+          var platte = {
+            WHITE_ALL: "\u2588",
+            WHITE_BLACK: "\u2580",
+            BLACK_WHITE: "\u2584",
+            BLACK_ALL: " "
+          };
+          var borderTop = repeat(platte.BLACK_WHITE).times(moduleCount + 3);
+          var borderBottom = repeat(platte.WHITE_BLACK).times(moduleCount + 3);
+          output += borderTop + "\n";
+          for (var row = 0; row < moduleCount; row += 2) {
+            output += platte.WHITE_ALL;
+            for (var col = 0; col < moduleCount; col++) {
+              if (moduleData[row][col] === WHITE && moduleData[row + 1][col] === WHITE) {
+                output += platte.WHITE_ALL;
+              } else if (moduleData[row][col] === WHITE && moduleData[row + 1][col] === BLACK) {
+                output += platte.WHITE_BLACK;
+              } else if (moduleData[row][col] === BLACK && moduleData[row + 1][col] === WHITE) {
+                output += platte.BLACK_WHITE;
+              } else {
+                output += platte.BLACK_ALL;
+              }
+            }
+            output += platte.WHITE_ALL + "\n";
+          }
+          if (!oddRow) {
+            output += borderBottom;
+          }
+        } else {
+          var border = repeat(white).times(qrcode.getModuleCount() + 3);
+          output += border + "\n";
+          qrcode.modules.forEach(function(row2) {
+            output += white;
+            output += row2.map(toCell).join("");
+            output += white + "\n";
+          });
+          output += border;
+        }
+        if (cb) cb(output);
+        else console.log(output);
+      },
+      setErrorLevel: function(error) {
+        this.error = QRErrorCorrectLevel[error] || this.error;
+      }
+    };
+  }
+});
+
+// dist/discovery.js
+import { randomUUID } from "node:crypto";
+import fs3 from "node:fs/promises";
+import path3 from "node:path";
+import os2 from "node:os";
+
+// dist/security.js
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { lstatSync, realpathSync } from "node:fs";
+var LocalDirtyConflictError = class extends Error {
+  status = 409;
+  code = "LOCAL_DIRTY";
+  dirtyFiles;
+  constructor(dirtyFiles) {
+    super(`Archivos locales modificados manualmente (${dirtyFiles.join(", ")}). Usa --force/overwrite para sobrescribir.`);
+    this.dirtyFiles = dirtyFiles;
+  }
+};
+var PathTraversalError = class extends Error {
+  status = 400;
+  code = "INVALID_PATH";
+};
+function sha256Hex(content) {
+  return crypto.createHash("sha256").update(content).digest("hex");
+}
+function safeResolveUnder(rootDir, unsafeRelPath) {
+  if (!unsafeRelPath || unsafeRelPath.includes("\0") || path.isAbsolute(unsafeRelPath)) {
+    throw new PathTraversalError(`Ruta inv\xE1lida o absoluta no permitida: ${unsafeRelPath}`);
+  }
+  const normalizedRoot = path.resolve(rootDir);
+  const candidate = path.resolve(normalizedRoot, unsafeRelPath);
+  const rel = path.relative(normalizedRoot, candidate);
+  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new PathTraversalError(`Intento de path traversal rechazado: ${unsafeRelPath}`);
+  }
+  if (unsafeRelPath.includes(":") || path.win32.isAbsolute(unsafeRelPath))
+    throw new PathTraversalError("La ruta no es relativa");
+  let current = normalizedRoot;
+  for (const segment of ["", ...rel.split(path.sep)]) {
+    if (segment)
+      current = path.join(current, segment);
+    try {
+      const info = lstatSync(current);
+      if (info.isSymbolicLink() || info.isFile() && info.nlink > 1 || !info.isDirectory() && !info.isFile())
+        throw new PathTraversalError("Enlace o archivo especial fuera del \xE1mbito autorizado");
+      const resolved = realpathSync.native(current);
+      if (path.relative(current, resolved) !== "")
+        throw new PathTraversalError("La ruta resuelve a otra ubicaci\xF3n");
+    } catch (err) {
+      if (err.code === "ENOENT")
+        break;
+      throw err;
+    }
+  }
+  return candidate;
+}
+async function detectDirtyTrackedFiles(rootDir, targetRelPaths, trackedHashes) {
+  const dirty = [];
+  for (const rel of targetRelPaths) {
+    const abs = safeResolveUnder(rootDir, rel);
+    const expectedHash = trackedHashes[rel];
+    try {
+      const buf = await fs.readFile(abs);
+      const currentHash = sha256Hex(buf);
+      if (!expectedHash || currentHash !== expectedHash) {
+        dirty.push(rel);
+      }
+    } catch (err) {
+      if (err.code === "ENOENT") {
+        continue;
+      }
+      throw err;
+    }
+  }
+  return dirty;
+}
+async function assertCleanOrForce(rootDir, targetRelPaths, trackedHashes, force) {
+  if (force)
+    return;
+  const dirty = await detectDirtyTrackedFiles(rootDir, targetRelPaths, trackedHashes);
+  if (dirty.length > 0) {
+    throw new LocalDirtyConflictError(dirty);
+  }
+}
+var DEFAULT_ALLOWED_ORIGINS = /* @__PURE__ */ new Set([
+  "https://autoeda-web.pages.dev",
+  "https://autoeda-api.bachencode2.workers.dev"
+]);
+function isAllowedBridgeOrigin(originHeader) {
+  if (!originHeader)
+    return true;
+  try {
+    const parsed = new URL(originHeader);
+    if ((parsed.protocol === "http:" || parsed.protocol === "https:") && (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost")) {
+      return true;
+    }
+    return DEFAULT_ALLOWED_ORIGINS.has(parsed.origin);
+  } catch {
+    return false;
+  }
+}
+
+// dist/link-store.js
+import crypto2 from "node:crypto";
+import fs2 from "node:fs/promises";
+import os from "node:os";
+import path2 from "node:path";
+var LINK_REL_PATH = ".autoeda/link.json";
+function computeDeviceFingerprintHash(extraSeed = "") {
+  const userInfo = (() => {
+    try {
+      return os.userInfo().username;
+    } catch {
+      return "";
+    }
+  })();
+  const material = [os.hostname(), os.platform(), os.arch(), userInfo, extraSeed].filter(Boolean).join("|");
+  return crypto2.createHash("sha256").update(material).digest("hex");
+}
+async function readProjectLink(rootDir) {
+  const linkPath = safeResolveUnder(rootDir, LINK_REL_PATH);
+  try {
+    const raw = await fs2.readFile(linkPath, "utf8");
+    const parsed = JSON.parse(raw);
+    return {
+      ...parsed,
+      trackedFiles: parsed.trackedFiles ?? {}
+    };
+  } catch (err) {
+    if (err.code === "ENOENT") {
+      return null;
+    }
+    throw err;
+  }
+}
+async function writeProjectLink(rootDir, link) {
+  const linkPath = safeResolveUnder(rootDir, LINK_REL_PATH);
+  await fs2.mkdir(path2.dirname(linkPath), { recursive: true });
+  await fs2.writeFile(linkPath, `${JSON.stringify(link, null, 2)}
+`, "utf8");
+}
+async function removeProjectLink(rootDir) {
+  const linkPath = safeResolveUnder(rootDir, LINK_REL_PATH);
+  try {
+    await fs2.unlink(linkPath);
+    return true;
+  } catch (err) {
+    if (err.code === "ENOENT") {
+      return false;
+    }
+    throw err;
+  }
+}
+async function readAuthState(authFilePath) {
+  try {
+    const raw = await fs2.readFile(authFilePath, "utf8");
+    return JSON.parse(raw);
+  } catch (err) {
+    if (err.code === "ENOENT") {
+      return null;
+    }
+    throw err;
+  }
+}
+async function writeAuthState(authFilePath, auth) {
+  await fs2.mkdir(path2.dirname(authFilePath), { recursive: true });
+  await fs2.writeFile(authFilePath, `${JSON.stringify(auth, null, 2)}
+`, {
+    encoding: "utf8",
+    mode: 384
+  });
+}
+function createPkceChallenge() {
+  const verifier = crypto2.randomBytes(32).toString("base64url");
+  const challenge = crypto2.createHash("sha256").update(verifier).digest("base64url");
+  const state = crypto2.randomBytes(16).toString("hex");
+  return { verifier, challenge, state };
+}
+
+// dist/discovery.js
+function identityPath(root3) {
+  return path3.join(os2.homedir(), ".autoeda", "workspaces", sha256Hex(path3.resolve(root3)) + ".json");
+}
+async function folderIdentity(root3) {
+  safeResolveUnder(root3, ".autoeda/link.json");
+  const st = await fs3.stat(root3, { bigint: true });
+  if (!st.isDirectory())
+    throw new Error("Se esperaba un directorio de trabajo.");
+  return sha256Hex([path3.resolve(root3), st.dev, st.ino, st.birthtimeNs].join("|"));
+}
+async function readVerifiedAuth(root3, file) {
+  const credentials = await readAuthState(file);
+  if (!credentials?.folderIdentity)
+    return credentials;
+  const link = await readProjectLink(root3);
+  if (credentials.folderIdentity !== await folderIdentity(root3) || !link || link.stationId !== credentials.stationId || link.projectId !== credentials.projectId || link.integrationId !== credentials.integrationId || link.apiBaseUrl !== credentials.apiBaseUrl || link.tool !== credentials.tool || link.workspaceId !== credentials.workspaceId)
+    throw new Error("V\xEDnculo local modificado. Vuelve a autorizar la carpeta.");
+  return credentials;
+}
+function discoveryOptions(flags, root3) {
+  if (typeof flags.tools !== "string")
+    return;
+  const tools = flags.tools.split(",").map((t) => t.trim());
+  if (!tools.every((t) => t === "kicad" || t === "easyeda" || t === "esp_idf"))
+    throw new Error("Usa --tools kicad,easyeda,esp_idf");
+  const operations = typeof flags.operations === "string" ? flags.operations.split(",") : ["export"];
+  if (!operations.every((op) => op === "sync" || op === "export"))
+    throw new Error("Usa --operations export,sync");
+  return {
+    root: root3,
+    tools,
+    operations: [...new Set(operations)],
+    extra: typeof flags["search-dir"] === "string" ? path3.resolve(flags["search-dir"]) : void 0
+  };
+}
+var FolderDiscovery = class {
+  options;
+  candidates = /* @__PURE__ */ new Map();
+  visited = /* @__PURE__ */ new Set();
+  constructor(options) {
+    this.options = options;
+  }
+  async search(expanded = false) {
+    const start = expanded ? this.options.extra : this.options.root;
+    const found = [];
+    if (!start)
+      return found;
+    const queue = [{ dir: path3.resolve(start), depth: 0 }];
+    let count = 0;
+    while (queue.length && ++count <= 256 && this.candidates.size < 16) {
+      const { dir, depth } = queue.shift();
+      if (this.visited.has(dir))
+        continue;
+      this.visited.add(dir);
+      try {
+        const identity = await folderIdentity(dir);
+        const files = await fs3.readdir(dir, { withFileTypes: true });
+        const names = files.filter((x) => x.isFile()).map((x) => x.name);
+        const previous = await readProjectLink(dir);
+        const group = randomUUID();
+        for (const tool of this.options.tools) {
+          if (this.candidates.size >= 16)
+            break;
+          if (previous && previous.tool !== tool)
+            continue;
+          const matches = tool === "kicad" ? names.some((n) => /\.kicad_(pro|sch)$/i.test(n)) : tool === "esp_idf" ? names.includes("CMakeLists.txt") && (names.includes("sdkconfig") || files.some((e) => e.name === "main" && e.isDirectory())) : names.some((n) => /\.(epro|epro2|eprj)$/i.test(n));
+          if (!matches && previous?.tool !== tool)
+            continue;
+          const offer = {
+            group,
+            id: randomUUID(),
+            alias: (path3.basename(dir) || "Proyecto").replace(/[^\p{L}\p{N} _().-]/gu, "_").slice(0, 80),
+            tool,
+            operations: this.options.operations
+          };
+          this.candidates.set(offer.id, { offer, root: dir, identity });
+          found.push(offer);
+        }
+        if (depth < 3)
+          for (const f of files) {
+            if (queue.length >= 256)
+              break;
+            if (f.isDirectory() && !f.isSymbolicLink() && !f.name.startsWith(".") && !["node_modules", "build", "dist", "vendor"].includes(f.name))
+              queue.push({ dir: safeResolveUnder(dir, f.name), depth: depth + 1 });
+          }
+      } catch {
+        continue;
+      }
+    }
+    return found;
+  }
+  async attach(grants, apiBaseUrl) {
+    const roots = /* @__PURE__ */ new Set();
+    for (const g of grants) {
+      const local = this.candidates.get(g.id);
+      if (!local || g.tool !== local.offer.tool || g.domain !== (g.tool === "esp_idf" ? "firmware" : "cad") || !g.token.startsWith("abridge_") || await folderIdentity(local.root) !== local.identity || roots.has(local.root))
+        throw new Error("V\xEDnculo de carpeta inv\xE1lido o ambiguo");
+      const old = await readProjectLink(local.root);
+      if (old && (old.projectId !== g.projectId || old.tool !== g.tool || old.integrationId && old.integrationId !== g.integrationId))
+        throw new Error("La carpeta ya pertenece a otra integraci\xF3n.");
+      roots.add(local.root);
+    }
+    for (const g of grants) {
+      const { root: root3, identity } = this.candidates.get(g.id);
+      const existing = await readProjectLink(root3);
+      const { stationId, workspaceId, projectId, integrationId, tool } = g;
+      const binding = { stationId, workspaceId, projectId, integrationId, tool, apiBaseUrl };
+      await writeProjectLink(root3, {
+        ...binding,
+        schemaVersion: 1,
+        domain: g.domain,
+        trackedFiles: existing?.trackedFiles ?? {}
+      });
+      await writeAuthState(identityPath(root3), {
+        ...binding,
+        folderIdentity: identity,
+        schemaVersion: 2,
+        accessToken: g.token,
+        expiresAt: g.expiresAt
+      });
+    }
+  }
+};
+
+// dist/open-browser.js
+import { spawn } from "node:child_process";
+function browserCommand(url, platform = process.platform) {
+  const parsed = new URL(url);
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password)
+    throw new Error("URL de autorizaci\xF3n inv\xE1lida");
+  return {
+    executable: platform === "win32" ? "explorer.exe" : platform === "darwin" ? "open" : "xdg-open",
+    args: [parsed.href]
+  };
+}
+function tryOpenBrowser(url) {
+  const { executable, args } = browserCommand(url);
+  const child = spawn(executable, args, {
+    shell: false,
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true
+  });
+  child.once("error", () => process.stderr.write("Abre el enlace de autorizaci\xF3n en el navegador.\n"));
+  child.unref();
+}
 
 // dist/cli.js
-import { spawn as spawn2 } from "node:child_process";
 import crypto7 from "node:crypto";
 import fsSync from "node:fs";
-import fs6 from "node:fs/promises";
+import fs7 from "node:fs/promises";
 import http3 from "node:http";
-import os3 from "node:os";
-import path6 from "node:path";
+import os4 from "node:os";
+import path7 from "node:path";
 
 // ../../node_modules/.pnpm/@noble+hashes@2.5.0/node_modules/@noble/hashes/_u64.js
 var fromNumH = (n) => n / 2 ** 32 | 0;
@@ -995,8 +2422,8 @@ var APP_VERSION = "4.0.0";
 var API_PREFIX = "/api/v1";
 
 // dist/adapters/espidf.js
-import fs3 from "node:fs/promises";
-import path3 from "node:path";
+import fs4 from "node:fs/promises";
+import path4 from "node:path";
 
 // ../../packages/engineering/dist/power/constants.js
 var REGULATOR_CURRENT_WARN_RATIO = 0.8;
@@ -1573,12 +3000,12 @@ function physicalChecks(r, res, modes, parent, startups) {
     }
   }
   for (const m of modes) {
-    const path7 = m.data.model?.paths?.find((p) => p.railId === res.id);
-    if (!path7?.transferS || !e || !m.data.dutyPct)
+    const path8 = m.data.model?.paths?.find((p) => p.railId === res.id);
+    if (!path8?.transferS || !e || !m.data.dutyPct)
       continue;
     const i = res.perMode[m.id]?.iOutPeakA;
     const min = Math.max(e.brownoutV ?? 0, e.porV ?? 0);
-    const v = i == null || e.esrOhm === void 0 ? null : output.minV - i * (path7.transferS / e.capacitanceF + e.esrOhm);
+    const v = i == null || e.esrOhm === void 0 ? null : output.minV - i * (path8.transferS / e.capacitanceF + e.esrOhm);
     check("transfer", v === null || !min ? null : v >= min, "Reserva durante la conmutaci\xF3n", v === null ? {} : { residualV: v, minV: min }, "Vmin \u2212 I (t/C + ESR)", m.id);
   }
   if (stage) {
@@ -1919,13 +3346,13 @@ function powerOperatingStates(entities, modeId) {
       if (declared === "disabled")
         return "disabled";
       const parent = resolve(entity.data.parentId, next);
-      const path7 = pathByRailId.get(id);
+      const path8 = pathByRailId.get(id);
       let effectiveUpstream = parent;
-      if (path7) {
-        const secondary = resolve(path7.sourceId, next);
-        if (path7.kind === "priority") {
+      if (path8) {
+        const secondary = resolve(path8.sourceId, next);
+        if (path8.kind === "priority") {
           effectiveUpstream = secondary;
-        } else if (path7.kind === "oring" || path7.kind === "supplement") {
+        } else if (path8.kind === "oring" || path8.kind === "supplement") {
           if (parent === "enabled" || secondary === "enabled") {
             effectiveUpstream = "enabled";
           } else if (parent === "disabled" && secondary === "disabled") {
@@ -2417,10 +3844,10 @@ function solveNetwork(o) {
           message: "Faltan par\xE1metros aplicables al punto de operaci\xF3n",
           values: {}
         });
-      const path7 = paths.get(id), off = states[id] === "disabled";
+      const path8 = paths.get(id), off = states[id] === "disabled";
       const primary = maxById.get(r.parentId) ?? o.voltages.get(r.parentId)?.maxV ?? 0;
-      const secondary = path7 ? (o.voltages.get(path7.sourceId)?.maxV ?? 0) - path7.dropV : 0;
-      const vmax = path7?.kind === "priority" ? secondary : Math.max(primary, secondary);
+      const secondary = path8 ? (o.voltages.get(path8.sourceId)?.maxV ?? 0) - path8.dropV : 0;
+      const vmax = path8?.kind === "priority" ? secondary : Math.max(primary, secondary);
       const output = range(r);
       const minV = off ? 0 : passive(r) ? l.out : output.minV;
       const maxV = off ? 0 : passive(r) ? t.out === null && l.out === null ? null : vmax : output.maxV;
@@ -2457,15 +3884,15 @@ function solveNetwork(o) {
         peakLossW: loss(i),
         steadyLossW: loss(t.load)
       };
-      if (path7) {
-        const missing3 = !path7.reverseBlocked || path7.transferS > 0 && !r.model?.event;
+      if (path8) {
+        const missing3 = !path8.reverseBlocked || path8.transferS > 0 && !r.model?.event;
         o.analyses.push({
           kind: "transfer",
           targetId: id,
           modeId: mode.id,
           status: missing3 ? "unknown" : "pass",
-          message: missing3 ? "Falta aislamiento inverso o capacidad de mantenimiento" : "Ruta " + path7.kind,
-          values: { transferS: path7.transferS, dropV: path7.dropV }
+          message: missing3 ? "Falta aislamiento inverso o capacidad de mantenimiento" : "Ruta " + path8.kind,
+          values: { transferS: path8.transferS, dropV: path8.dropV }
         });
       }
       if (!off && switching(r) && (l.input === null && i !== null || r.rating?.efficiencyBasis === "total" && t.input !== null && t.input < (r.rating.quiescentA ?? 0) && !r.model?.efficiencyCurve))
@@ -2565,11 +3992,11 @@ var MODULE_EVALUATOR_VERSIONS = {
   firmware: "fw-2.0",
   cross_module: "xmod-2.1"
 };
-function sha256Hex(text) {
+function sha256Hex2(text) {
   return bytesToHex(sha256(utf8ToBytes(text)));
 }
 function semanticFingerprint(value) {
-  return sha256Hex(canonicalJsonStringify(value));
+  return sha256Hex2(canonicalJsonStringify(value));
 }
 function canonicalizeCollection(items) {
   if (items.length <= 1)
@@ -7246,17 +8673,17 @@ function capabilities(e, pin) {
   }
   return caps;
 }
-function route(q, path7, line, field, tauMin, tauMax, from, to, bridge) {
-  if (!path7) {
+function route(q, path8, line, field, tauMin, tauMax, from, to, bridge) {
+  if (!path8) {
     q.e.missing({ entityId: q.e.interfaceId, field }, `Falta ruta f\xEDsica expl\xEDcita de ${line}.`, "IC-SPI-TIMING");
     return void 0;
   }
-  const min = q.value(path7?.lengthMin, "mm", `${field}.lengthMin`);
-  const max = q.value(path7?.lengthMax, "mm", `${field}.lengthMax`);
+  const min = q.value(path8?.lengthMin, "mm", `${field}.lengthMin`);
+  const max = q.value(path8?.lengthMax, "mm", `${field}.lengthMax`);
   let boundaryMin = 0;
   let boundaryMax = 0;
   let complete = true;
-  for (const id of path7?.boundaryIds ?? []) {
+  for (const id of path8?.boundaryIds ?? []) {
     const boundary = q.e.contract.boundaries.find((item) => item.id === id);
     if (!boundary) {
       q.e.finding("IC-REFERENCE", "error", q.e.interfaceId, field, "Frontera de ruta inexistente.");
@@ -7288,7 +8715,7 @@ function route(q, path7, line, field, tauMin, tauMax, from, to, bridge) {
     const segments = q.e.contract.segments.filter((segment) => segment.line === line || line === "SCLK" && segment.line === "SCK");
     const reached = new Set(segments.filter((segment) => segment.endpointIds.includes(from.endpoint.id)).map((segment) => segment.id));
     const destination = new Set(segments.filter((segment) => segment.endpointIds.includes(to.endpoint.id)).map((segment) => segment.id));
-    const edges = path7.boundaryIds.map((id) => q.e.contract.boundaries.find((boundary) => boundary.id === id)?.segmentIds ?? []);
+    const edges = path8.boundaryIds.map((id) => q.e.contract.boundaries.find((boundary) => boundary.id === id)?.segmentIds ?? []);
     if (bridge)
       edges.push(segments.filter((segment) => bridge.some((id) => segment.endpointIds.includes(id))).map((segment) => segment.id));
     let changed = true;
@@ -7916,7 +9343,7 @@ function checkBitTiming(q, node, field, contract, nominal, dataRate) {
 }
 function checkLoop(q, node, field) {
   const e = q.e;
-  const delay = q.value(node.transceiverLoopMax, "ns", field + ".transceiverLoopMax");
+  const delay2 = q.value(node.transceiverLoopMax, "ns", field + ".transceiverLoopMax");
   const io = q.value(node.controllerIoMax, "ns", field + ".controllerIoMax");
   if (!node.isolation) {
     canFinding(e, propRule, field + ".isolation", "data_required", "Falta declarar la ubicaci\xF3n del aislamiento.");
@@ -7929,9 +9356,9 @@ function checkLoop(q, node, field) {
       canFinding(e, propRule, field + ".isolation.boundaryId", "data_required", "Falta una frontera galv\xE1nica externa verificable.");
     isolationDelay = q.value(node.isolation.delayMax, "ns", field + ".isolation.delayMax");
   }
-  if (delay === void 0 || io === void 0 || isolationDelay === void 0)
+  if (delay2 === void 0 || io === void 0 || isolationDelay === void 0)
     return;
-  const loop = delay + 2 * isolationDelay + io;
+  const loop = delay2 + 2 * isolationDelay + io;
   q.compute(field + ".loopNs", "xcvrLoopMax+2*isoDelayMax+controllerIoMax", loop, "ns");
   return loop;
 }
@@ -9304,17 +10731,17 @@ function checkTurnaround(q, channel, field, baud) {
       report2(q, turnRule, field + ".shutdownEnableMax", "error", "El tiempo de salida de shutdown alcanza el periodo de un bit.");
   }
   const minDelay = q.value(turnaround.masterTcToDeMin, "ns", field + ".masterTcToDeMin");
-  const delay = q.value(turnaround.masterTcToDeMax, "ns", field + ".masterTcToDeMax");
+  const delay2 = q.value(turnaround.masterTcToDeMax, "ns", field + ".masterTcToDeMax");
   const driver = q.value(turnaround.masterDriverDisableMax, "ns", field + ".masterDriverDisableMax");
   const receiver = q.value(turnaround.masterReceiverEnableMax, "ns", field + ".masterReceiverEnableMax");
   const response = q.value(turnaround.responseMin, "ns", field + ".responseMin");
   const responderEnable = q.value(turnaround.responderEnableMin, "ns", field + ".responderEnableMin");
   const propagation = q.value(turnaround.driverPropagationMax, "ns", field + ".driverPropagationMax");
-  if (minDelay !== void 0 && (propagation !== void 0 && minDelay < propagation || delay !== void 0 && minDelay > delay))
+  if (minDelay !== void 0 && (propagation !== void 0 && minDelay < propagation || delay2 !== void 0 && minDelay > delay2))
     report2(q, turnRule, field + ".masterTcToDeMin", "error", "La ventana TC\u2192DE es incoherente o no cubre la propagaci\xF3n m\xE1xima del driver.");
-  if (delay === void 0 || driver === void 0 || receiver === void 0 || response === void 0 || responderEnable === void 0)
+  if (delay2 === void 0 || driver === void 0 || receiver === void 0 || response === void 0 || responderEnable === void 0)
     return;
-  const minimum = delay + Math.max(driver, receiver) - responderEnable;
+  const minimum = delay2 + Math.max(driver, receiver) - responderEnable;
   q.compute(field + ".responseExclusiveLowerBoundNs", "TCtoDEmax+max(driverDisableMax,rxEnableMax)-responderEnableMin", minimum, "ns");
   if (response <= minimum)
     report2(q, turnRule, field + ".responseMin", "error", "El giro half-duplex permite contenci\xF3n o p\xE9rdida del Start Bit.");
@@ -9868,15 +11295,15 @@ function evaluateInterfaceContract(interfaceId, contract, entities, sharedGraph)
       if (!tx || !rx)
         continue;
       const available = power.modes.filter((mode) => [tx, rx].every((e) => ["enabled", "always_on"].includes(mode.states.get(e.railId) ?? "")));
-      const path7 = "interfaceContract.profile.routes." + index;
+      const path8 = "interfaceContract.profile.routes." + index;
       if (!required.length && !available.length)
-        evaluation.missing({ entityId: interfaceId, field: path7 }, "Ning\xFAn modo alimenta simult\xE1neamente los dos extremos de la ruta UART.", "IC-POWER-MODE");
+        evaluation.missing({ entityId: interfaceId, field: path8 }, "Ning\xFAn modo alimenta simult\xE1neamente los dos extremos de la ruta UART.", "IC-POWER-MODE");
       for (const state of required) {
         const mode = power.modes.find((m) => m.id === state.modeId);
         if (mode && [tx, rx].some((e) => mode.states.get(e.railId) === "disabled"))
-          evaluation.finding("IC-POWER-MODE", "error", interfaceId, path7, "Ruta UART obligatoria sin alimentaci\xF3n en " + state.modeId);
+          evaluation.finding("IC-POWER-MODE", "error", interfaceId, path8, "Ruta UART obligatoria sin alimentaci\xF3n en " + state.modeId);
         else if (!available.some((m) => m.id === state.modeId))
-          evaluation.missing({ entityId: interfaceId, field: path7 }, "Falta alimentaci\xF3n documentada para la ruta UART en " + state.modeId, "IC-POWER-MODE");
+          evaluation.missing({ entityId: interfaceId, field: path8 }, "Falta alimentaci\xF3n documentada para la ruta UART en " + state.modeId, "IC-POWER-MODE");
       }
     }
   }
@@ -10172,9 +11599,9 @@ function activeAssignment(r, requirements2) {
     return false;
   return r.relationType === "allocates" ? requirements2.has(r.fromEntityId) && !requirements2.has(r.toEntityId) : r.relationType === "implements" && requirements2.has(r.toEntityId) && !requirements2.has(r.fromEntityId);
 }
-function criticalPathMs(path7) {
-  const nodes = new Map(path7.stages.map((s) => [s.id, s]));
-  if (nodes.size !== path7.stages.length)
+function criticalPathMs(path8) {
+  const nodes = new Map(path8.stages.map((s) => [s.id, s]));
+  if (nodes.size !== path8.stages.length)
     return;
   const active = /* @__PURE__ */ new Set(), cache = /* @__PURE__ */ new Map();
   function finish(id) {
@@ -10189,7 +11616,7 @@ function criticalPathMs(path7) {
     cache.set(id, result);
     return result;
   }
-  const time = Math.max(...path7.stages.map((s) => finish(s.id)));
+  const time = Math.max(...path8.stages.map((s) => finish(s.id)));
   return Number.isFinite(time) ? time : void 0;
 }
 function lineRate(entity, entities, binding, frame) {
@@ -10304,12 +11731,12 @@ function evaluateArchitectureBudgets(model) {
       }
       if (spec.quantity === "time") {
         const paths = p.latency?.filter((l) => l.flowId === b.flowId && l.modeId === b.modeId);
-        const path7 = paths?.length === 1 ? paths[0] : void 0;
-        const ms = path7 && criticalPathMs(path7);
+        const path8 = paths?.length === 1 ? paths[0] : void 0;
+        const ms = path8 && criticalPathMs(path8);
         const value = ms === void 0 ? null : convertQuantityValue(ms, "ms", spec.unit, "time");
         const requiresLowerBound = Number.isFinite(specInterval(spec).min);
-        if (value === null || !specSatisfied(spec, value) || path7?.basis === "upper_bound" && requiresLowerBound)
-          report4("ARC-017", "latency", "No se demuestra el plazo de la especificaci\xF3n. " + (ms ?? "?") + " ms.", value === null || path7?.basis === "upper_bound" ? "data_required" : "error", b);
+        if (value === null || !specSatisfied(spec, value) || path8?.basis === "upper_bound" && requiresLowerBound)
+          report4("ARC-017", "latency", "No se demuestra el plazo de la especificaci\xF3n. " + (ms ?? "?") + " ms.", value === null || path8?.basis === "upper_bound" ? "data_required" : "error", b);
         continue;
       }
       const bounds = specInterval(spec);
@@ -10396,12 +11823,12 @@ function evaluateArchitectureBudgets(model) {
           report4("ARC-018", "resources", mode + " \xB7 " + r.kind + " " + r.pool + " excedido. Saldo " + remaining + ".", "error");
       }
     }
-    for (const path7 of p.latency ?? []) {
-      const ms = criticalPathMs(path7);
+    for (const path8 of p.latency ?? []) {
+      const ms = criticalPathMs(path8);
       if (ms === void 0)
-        report4("ARC-019", "latency", path7.flowId + " \xB7 ciclo, etapa duplicada, referencia o duraci\xF3n sin resolver.");
-      else if (ms > path7.limitMs)
-        report4("ARC-019", "latency", path7.modeId + " \xB7 " + path7.flowId + " \xB7 " + ms + " ms > " + path7.limitMs + " ms.", path7.basis === "serial" ? "error" : "data_required");
+        report4("ARC-019", "latency", path8.flowId + " \xB7 ciclo, etapa duplicada, referencia o duraci\xF3n sin resolver.");
+      else if (ms > path8.limitMs)
+        report4("ARC-019", "latency", path8.modeId + " \xB7 " + path8.flowId + " \xB7 " + ms + " ms > " + path8.limitMs + " ms.", path8.basis === "serial" ? "error" : "data_required");
     }
     for (const state of p.states ?? []) {
       const mode = modes.get(state.modeId);
@@ -12770,11 +14197,11 @@ function analyzeRequirementGraph(nodes, relations) {
       ]);
     const done = /* @__PURE__ */ new Set();
     const active = /* @__PURE__ */ new Set();
-    const path7 = [];
+    const path8 = [];
     const visit = (id) => {
       if (active.has(id)) {
         issues.push({
-          entityIds: path7.slice(path7.indexOf(id)),
+          entityIds: path8.slice(path8.indexOf(id)),
           reason: "Ciclo de trazabilidad",
           relationType: edges[0]?.relationType
         });
@@ -12783,10 +14210,10 @@ function analyzeRequirementGraph(nodes, relations) {
       if (done.has(id))
         return;
       active.add(id);
-      path7.push(id);
+      path8.push(id);
       for (const next of adjacency.get(id) ?? [])
         visit(next);
-      path7.pop();
+      path8.pop();
       active.delete(id);
       done.add(id);
     };
@@ -15793,7 +17220,7 @@ function evaluateAnalogAdcCompatibility(params) {
   const srcGnd = sourcePin.groundDomain ?? signal.groundDomain;
   const adcGnd = adcPin.groundDomain;
   const fbw = signal.bandwidthHz ?? srcProf?.bandwidthHz;
-  const fs7 = signal.requiredSampleRateHz ?? adcProf?.maxSampleRateHz;
+  const fs8 = signal.requiredSampleRateHz ?? adcProf?.maxSampleRateHz;
   const reqBits = signal.requiredResolutionBits;
   const adcBits = adcProf?.resolutionBits;
   let bandwidthOutcome = {
@@ -15835,19 +17262,19 @@ function evaluateAnalogAdcCompatibility(params) {
       evidence: signal.requiredSampleRateHz + "Hz > " + adcProf.maxSampleRateHz + "Hz",
       missingParameters: []
     };
-  } else if (typeof fbw === "number" && typeof fs7 === "number") {
-    if (fs7 <= 2 * fbw) {
+  } else if (typeof fbw === "number" && typeof fs8 === "number") {
+    if (fs8 <= 2 * fbw) {
       bandwidthOutcome = {
         status: "blocked",
-        message: `Violaci\xF3n del criterio de Nyquist: frecuencia de muestreo (${fs7} Hz) \u2264 2 \xD7 ancho de banda (${2 * fbw} Hz).`,
-        evidence: `fs=${fs7}Hz <= 2*fbw=${2 * fbw}Hz`,
+        message: `Violaci\xF3n del criterio de Nyquist: frecuencia de muestreo (${fs8} Hz) \u2264 2 \xD7 ancho de banda (${2 * fbw} Hz).`,
+        evidence: `fs=${fs8}Hz <= 2*fbw=${2 * fbw}Hz`,
         missingParameters: []
       };
-    } else if (bandwidthOutcome.status === "validated" && fs7 < 5 * fbw && !hasFilter) {
+    } else if (bandwidthOutcome.status === "validated" && fs8 < 5 * fbw && !hasFilter) {
       bandwidthOutcome = {
         status: "conditional",
-        message: `Sobremuestreo moderado (${fs7} Hz < 5 \xD7 ${fbw} Hz) sin filtro antialiasing modelado en signal.conditioning.`,
-        evidence: `fs=${fs7}Hz, fbw=${fbw}Hz, filter=missing`,
+        message: `Sobremuestreo moderado (${fs8} Hz < 5 \xD7 ${fbw} Hz) sin filtro antialiasing modelado en signal.conditioning.`,
+        evidence: `fs=${fs8}Hz, fbw=${fbw}Hz, filter=missing`,
         remediation: 'A\xF1ade un elemento conditioning { kind: "filter", cutoffHz: ... }.',
         missingParameters: []
       };
@@ -20299,7 +21726,7 @@ function escapeCComment(value) {
 
 // ../../packages/engineering/dist/pinout/cad.js
 function deterministicHashHex(input) {
-  return sha256Hex(input);
+  return sha256Hex2(input);
 }
 function tokenizeSexpr(input) {
   const tokens = [];
@@ -20578,7 +22005,7 @@ function computePinMatrixEngineeringFingerprint(context, instance, matrix) {
 function isPinMatrixApprovalCurrent(context, instance, matrix, result, approval) {
   if (approval.instanceId !== instance.id)
     return false;
-  if (sha256Hex(serializeCanonicalPinMatrix(buildCanonicalPinMatrixPayload(result, matrix.data.assignments))) !== approval.canonicalHash)
+  if (sha256Hex2(serializeCanonicalPinMatrix(buildCanonicalPinMatrixPayload(result, matrix.data.assignments))) !== approval.canonicalHash)
     return false;
   if (approval.engineeringFingerprint === void 0)
     return false;
@@ -25948,12 +27375,12 @@ function findNonFiniteNumericPaths(root3, maxPaths = 8) {
   if (maxPaths <= 0)
     return paths;
   const seen = /* @__PURE__ */ new WeakSet();
-  function visit(value, path7) {
+  function visit(value, path8) {
     if (paths.length >= maxPaths || value === null || value === void 0)
       return;
     if (typeof value === "number") {
       if (!Number.isFinite(value)) {
-        paths.push(path7 || "<root>");
+        paths.push(path8 || "<root>");
       }
       return;
     }
@@ -25964,7 +27391,7 @@ function findNonFiniteNumericPaths(root3, maxPaths = 8) {
     seen.add(value);
     if (Array.isArray(value)) {
       for (let i = 0; i < value.length && paths.length < maxPaths; i += 1) {
-        visit(value[i], `${path7}[${i}]`);
+        visit(value[i], `${path8}[${i}]`);
       }
       return;
     }
@@ -25975,7 +27402,7 @@ function findNonFiniteNumericPaths(root3, maxPaths = 8) {
       for (const item of value) {
         if (paths.length >= maxPaths)
           break;
-        visit(item, `${path7}[set:${i}]`);
+        visit(item, `${path8}[set:${i}]`);
         i += 1;
       }
       return;
@@ -25984,7 +27411,7 @@ function findNonFiniteNumericPaths(root3, maxPaths = 8) {
       for (const [k, v] of value) {
         if (paths.length >= maxPaths)
           break;
-        visit(v, `${path7}[map:${String(k)}]`);
+        visit(v, `${path8}[map:${String(k)}]`);
       }
       return;
     }
@@ -25992,7 +27419,7 @@ function findNonFiniteNumericPaths(root3, maxPaths = 8) {
     for (const key of Object.keys(record)) {
       if (paths.length >= maxPaths)
         break;
-      visit(record[key], path7 ? `${path7}.${key}` : key);
+      visit(record[key], path8 ? `${path8}.${key}` : key);
     }
   }
   visit(root3, "");
@@ -29533,167 +30960,10 @@ function buildLocalDesignPackage(params) {
   };
 }
 
-// dist/link-store.js
-import crypto2 from "node:crypto";
-import fs2 from "node:fs/promises";
-import os from "node:os";
-import path2 from "node:path";
-
-// dist/security.js
-import crypto from "node:crypto";
-import fs from "node:fs/promises";
-import path from "node:path";
-var LocalDirtyConflictError = class extends Error {
-  status = 409;
-  code = "LOCAL_DIRTY";
-  dirtyFiles;
-  constructor(dirtyFiles) {
-    super(`Archivos locales modificados manualmente (${dirtyFiles.join(", ")}). Usa --force/overwrite para sobrescribir.`);
-    this.dirtyFiles = dirtyFiles;
-  }
-};
-var PathTraversalError = class extends Error {
-  status = 400;
-  code = "INVALID_PATH";
-};
-function sha256Hex2(content) {
-  return crypto.createHash("sha256").update(content).digest("hex");
-}
-function safeResolveUnder(rootDir, unsafeRelPath) {
-  if (!unsafeRelPath || unsafeRelPath.includes("\0") || path.isAbsolute(unsafeRelPath)) {
-    throw new PathTraversalError(`Ruta inv\xE1lida o absoluta no permitida: ${unsafeRelPath}`);
-  }
-  const normalizedRoot = path.resolve(rootDir);
-  const candidate = path.resolve(normalizedRoot, unsafeRelPath);
-  const rel = path.relative(normalizedRoot, candidate);
-  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
-    throw new PathTraversalError(`Intento de path traversal rechazado: ${unsafeRelPath}`);
-  }
-  return candidate;
-}
-async function detectDirtyTrackedFiles(rootDir, targetRelPaths, trackedHashes) {
-  const dirty = [];
-  for (const rel of targetRelPaths) {
-    const abs = safeResolveUnder(rootDir, rel);
-    const expectedHash = trackedHashes[rel];
-    try {
-      const buf = await fs.readFile(abs);
-      const currentHash = sha256Hex2(buf);
-      if (!expectedHash || currentHash !== expectedHash) {
-        dirty.push(rel);
-      }
-    } catch (err) {
-      if (err.code === "ENOENT") {
-        continue;
-      }
-      throw err;
-    }
-  }
-  return dirty;
-}
-async function assertCleanOrForce(rootDir, targetRelPaths, trackedHashes, force) {
-  if (force)
-    return;
-  const dirty = await detectDirtyTrackedFiles(rootDir, targetRelPaths, trackedHashes);
-  if (dirty.length > 0) {
-    throw new LocalDirtyConflictError(dirty);
-  }
-}
-var DEFAULT_ALLOWED_ORIGINS = /* @__PURE__ */ new Set([
-  "https://autoeda-web.pages.dev",
-  "https://autoeda-api.bachencode2.workers.dev"
-]);
-function isAllowedBridgeOrigin(originHeader) {
-  if (!originHeader)
-    return true;
-  try {
-    const parsed = new URL(originHeader);
-    if ((parsed.protocol === "http:" || parsed.protocol === "https:") && (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost")) {
-      return true;
-    }
-    return DEFAULT_ALLOWED_ORIGINS.has(parsed.origin);
-  } catch {
-    return false;
-  }
-}
-
-// dist/link-store.js
-var LINK_REL_PATH = ".autoeda/link.json";
-function computeDeviceFingerprintHash(extraSeed = "") {
-  const userInfo = (() => {
-    try {
-      return os.userInfo().username;
-    } catch {
-      return "";
-    }
-  })();
-  const material = [os.hostname(), os.platform(), os.arch(), userInfo, extraSeed].filter(Boolean).join("|");
-  return crypto2.createHash("sha256").update(material).digest("hex");
-}
-async function readProjectLink(rootDir) {
-  const linkPath = safeResolveUnder(rootDir, LINK_REL_PATH);
-  try {
-    const raw = await fs2.readFile(linkPath, "utf8");
-    const parsed = JSON.parse(raw);
-    return {
-      ...parsed,
-      trackedFiles: parsed.trackedFiles ?? {}
-    };
-  } catch (err) {
-    if (err.code === "ENOENT") {
-      return null;
-    }
-    throw err;
-  }
-}
-async function writeProjectLink(rootDir, link) {
-  const linkPath = safeResolveUnder(rootDir, LINK_REL_PATH);
-  await fs2.mkdir(path2.dirname(linkPath), { recursive: true });
-  await fs2.writeFile(linkPath, `${JSON.stringify(link, null, 2)}
-`, "utf8");
-}
-async function removeProjectLink(rootDir) {
-  const linkPath = safeResolveUnder(rootDir, LINK_REL_PATH);
-  try {
-    await fs2.unlink(linkPath);
-    return true;
-  } catch (err) {
-    if (err.code === "ENOENT") {
-      return false;
-    }
-    throw err;
-  }
-}
-async function readAuthState(authFilePath) {
-  try {
-    const raw = await fs2.readFile(authFilePath, "utf8");
-    return JSON.parse(raw);
-  } catch (err) {
-    if (err.code === "ENOENT") {
-      return null;
-    }
-    throw err;
-  }
-}
-async function writeAuthState(authFilePath, auth) {
-  await fs2.mkdir(path2.dirname(authFilePath), { recursive: true });
-  await fs2.writeFile(authFilePath, `${JSON.stringify(auth, null, 2)}
-`, {
-    encoding: "utf8",
-    mode: 384
-  });
-}
-function createPkceChallenge() {
-  const verifier = crypto2.randomBytes(32).toString("base64url");
-  const challenge = crypto2.createHash("sha256").update(verifier).digest("base64url");
-  const state = crypto2.randomBytes(16).toString("hex");
-  return { verifier, challenge, state };
-}
-
 // dist/adapters/espidf.js
 async function readOptionalUtf8(absPath) {
   try {
-    return await fs3.readFile(absPath, "utf8");
+    return await fs4.readFile(absPath, "utf8");
   } catch (err) {
     if (err.code === "ENOENT")
       return void 0;
@@ -29736,14 +31006,16 @@ async function writeEspIdfHardwareContract(params) {
   const writtenPaths = [];
   for (const out of outputs) {
     const abs = safeResolveUnder(params.projectDir, out.path);
-    await fs3.mkdir(path3.dirname(abs), { recursive: true });
-    await fs3.writeFile(abs, out.content, "utf8");
-    nextTracked[out.path] = sha256Hex2(out.content);
+    await fs4.mkdir(path4.dirname(abs), { recursive: true });
+    await fs4.writeFile(abs, out.content, "utf8");
+    nextTracked[out.path] = sha256Hex(out.content);
     writtenPaths.push(out.path);
   }
   await writeProjectLink(params.projectDir, {
     schemaVersion: 1,
     projectId: params.projectId,
+    workspaceId: existingLink?.workspaceId,
+    stationId: existingLink?.stationId,
     projectName: existingLink?.projectName,
     apiBaseUrl: params.apiBaseUrl,
     integrationId: params.integrationId ?? existingLink?.integrationId,
@@ -29789,7 +31061,7 @@ async function collectEspIdfWorkspaceSnapshot(params) {
   if (candidateFiles.size === 0) {
     try {
       const mainAbs = safeResolveUnder(params.projectDir, "main");
-      const entries = await fs3.readdir(mainAbs);
+      const entries = await fs4.readdir(mainAbs);
       for (const name of entries) {
         if (/\.(c|cpp|h|hpp)$/i.test(name)) {
           candidateFiles.add(`main/${name}`);
@@ -29799,23 +31071,25 @@ async function collectEspIdfWorkspaceSnapshot(params) {
     }
   }
   const sources = [];
-  const normRoot = path3.resolve(params.projectDir);
+  const normRoot = path4.resolve(params.projectDir);
   for (const fileRef of [...candidateFiles].slice(0, 60)) {
-    const resolvedAbs = path3.isAbsolute(fileRef) ? path3.resolve(fileRef) : safeResolveUnder(params.projectDir, fileRef);
-    const rel = path3.relative(normRoot, resolvedAbs).replace(/\\/g, "/");
-    if (rel.startsWith("..") || path3.isAbsolute(rel))
+    const resolvedAbs = path4.isAbsolute(fileRef) ? path4.resolve(fileRef) : safeResolveUnder(params.projectDir, fileRef);
+    const rel = path4.relative(normRoot, resolvedAbs).replace(/\\/g, "/");
+    if (rel.startsWith("..") || path4.isAbsolute(rel))
       continue;
-    const content = await readOptionalUtf8(resolvedAbs);
+    const content = await readOptionalUtf8(safeResolveUnder(params.projectDir, rel));
     if (content !== void 0) {
       sources.push({ file: rel, content: content.slice(0, 39e4) });
     }
   }
+  const filterConfig = (text) => text.replace(/^([^=\r\n]*(?:PASSW(?:OR)?D|SECRET|PRIVATE_KEY|ACCESS_KEY|API_KEY|TOKEN|CREDENTIAL)[^=\r\n]*=).*$/gim, '$1"[redacted]"');
+  const relativeBuildInfo = (text) => text.replaceAll(JSON.stringify(normRoot).slice(1, -1), ".").replaceAll(normRoot.replace(/\\/g, "/"), ".");
   return {
     ...params.integrationId ? { integrationId: params.integrationId } : {},
-    ...projDescJson ? { projectDescriptionJson: projDescJson } : {},
-    ...compileCommandsJson ? { compileCommandsJson } : {},
+    ...projDescJson ? { projectDescriptionJson: relativeBuildInfo(projDescJson) } : {},
+    ...compileCommandsJson ? { compileCommandsJson: relativeBuildInfo(compileCommandsJson) } : {},
     ...manifestJson ? { manifestJson } : {},
-    ...sdkconfig ? { sdkconfig } : {},
+    ...sdkconfig ? { sdkconfig: filterConfig(sdkconfig) } : {},
     ...idfComponentYml ? { idfComponentYml } : {},
     ...dependenciesLockYaml ? { dependenciesLockYaml } : {},
     ...sources.length > 0 ? { sources } : {},
@@ -29826,8 +31100,8 @@ async function collectEspIdfWorkspaceSnapshot(params) {
 
 // dist/adapters/kicad.js
 import { execFile } from "node:child_process";
-import fs4 from "node:fs/promises";
-import path4 from "node:path";
+import fs5 from "node:fs/promises";
+import path5 from "node:path";
 import { promisify } from "node:util";
 var execFileAsync = promisify(execFile);
 var defaultExec = async (cmd, args, cwd) => {
@@ -29856,14 +31130,16 @@ async function materializeKicadBundle(params) {
   const writtenPaths = [];
   for (const file of params.bundle.files) {
     const abs = safeResolveUnder(params.targetDir, file.path);
-    await fs4.mkdir(path4.dirname(abs), { recursive: true });
-    await fs4.writeFile(abs, file.content, "utf8");
-    nextTracked[file.path] = sha256Hex2(file.content);
+    await fs5.mkdir(path5.dirname(abs), { recursive: true });
+    await fs5.writeFile(abs, file.content, "utf8");
+    nextTracked[file.path] = sha256Hex(file.content);
     writtenPaths.push(file.path);
   }
   await writeProjectLink(params.targetDir, {
     schemaVersion: 1,
     projectId: params.projectId,
+    workspaceId: existingLink?.workspaceId,
+    stationId: existingLink?.stationId,
     projectName: existingLink?.projectName,
     apiBaseUrl: params.apiBaseUrl,
     integrationId: params.integrationId ?? existingLink?.integrationId,
@@ -29882,16 +31158,16 @@ async function extractKicadSnapshot(params) {
   const outErcRel = ".autoeda/tmp-erc.json";
   const outNetAbs = safeResolveUnder(params.projectDir, outNetRel);
   const outErcAbs = safeResolveUnder(params.projectDir, outErcRel);
-  await fs4.mkdir(path4.dirname(outNetAbs), { recursive: true });
+  await fs5.mkdir(path5.dirname(outNetAbs), { recursive: true });
   await execFn("kicad-cli", ["sch", "export", "netlist", "--format", "kicadsexpr", "--output", outNetAbs, schAbs], params.projectDir);
-  const netlistSexpr = await fs4.readFile(outNetAbs, "utf8");
+  const netlistSexpr = await fs5.readFile(outNetAbs, "utf8");
   let ercReportJson;
   try {
     await execFn("kicad-cli", ["sch", "erc", "--format", "json", "--output", outErcAbs, schAbs], params.projectDir);
-    ercReportJson = await fs4.readFile(outErcAbs, "utf8");
+    ercReportJson = await fs5.readFile(outErcAbs, "utf8");
   } catch {
     try {
-      ercReportJson = await fs4.readFile(outErcAbs, "utf8");
+      ercReportJson = await fs5.readFile(outErcAbs, "utf8");
     } catch {
       ercReportJson = void 0;
     }
@@ -29902,10 +31178,10 @@ async function extractKicadSnapshot(params) {
     const outDrcAbs = safeResolveUnder(params.projectDir, ".autoeda/tmp-drc.json");
     try {
       await execFn("kicad-cli", ["pcb", "drc", "--format", "json", "--output", outDrcAbs, pcbAbs], params.projectDir);
-      drcReportJson = await fs4.readFile(outDrcAbs, "utf8");
+      drcReportJson = await fs5.readFile(outDrcAbs, "utf8");
     } catch {
       try {
-        drcReportJson = await fs4.readFile(outDrcAbs, "utf8");
+        drcReportJson = await fs5.readFile(outDrcAbs, "utf8");
       } catch {
         drcReportJson = void 0;
       }
@@ -29932,9 +31208,9 @@ var AutoedaApiClient = class {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
     this.accessToken = accessToken;
   }
-  async request(method, path7, body) {
+  async request(method, path8, body) {
     const correlationId = crypto3.randomUUID();
-    const res = await fetch(`${this.baseUrl}${path7}`, {
+    const res = await fetch(`${this.baseUrl}${path8}`, {
       method,
       headers: {
         ...this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
@@ -29989,8 +31265,8 @@ var AutoedaApiClient = class {
   async importCadValidationFindings(projectId, payload) {
     return this.request("POST", `${API_PREFIX}/projects/${projectId}/cad/validations/import`, payload);
   }
-  async getFirmwareHardwareContract(projectId) {
-    return this.request("GET", `${API_PREFIX}/projects/${projectId}/firmware/hardware-contract`);
+  async getFirmwareHardwareContract(projectId, integrationId) {
+    return this.request("GET", `${API_PREFIX}/projects/${projectId}/firmware/hardware-contract${integrationId ? "?integrationId=" + encodeURIComponent(integrationId) : ""}`);
   }
   async importFirmwareSnapshot(projectId, payload) {
     return this.request("POST", `${API_PREFIX}/projects/${projectId}/firmware/snapshots`, payload);
@@ -30256,6 +31532,7 @@ function createMcpLocalHandler(options) {
         });
         return mcpTextResult({
           provenance: makeLocalProvenance(fingerprint, startMs, timestamp),
+          status: "PRELIMINARY",
           incremental: {
             executedModules: incremental.recomputedModules,
             reusedModules: incremental.cacheHitModules
@@ -30301,6 +31578,8 @@ function createMcpLocalHandler(options) {
         });
         return mcpTextResult({
           provenance: makeLocalProvenance(fingerprint, startMs, timestamp),
+          status: "PRELIMINARY",
+          module: "power",
           budget
         });
       }
@@ -30330,6 +31609,8 @@ function createMcpLocalHandler(options) {
         });
         return mcpTextResult({
           provenance: makeLocalProvenance(fingerprint, startMs, timestamp),
+          status: "PRELIMINARY",
+          operation: "propose",
           proposal
         });
       }
@@ -30361,6 +31642,8 @@ function createMcpLocalHandler(options) {
         });
         return mcpTextResult({
           provenance: makeLocalProvenance(fingerprint, startMs, timestamp),
+          preview: true,
+          scope: "project",
           comparison
         });
       }
@@ -30385,6 +31668,7 @@ function createMcpLocalHandler(options) {
         });
         return mcpTextResult({
           provenance: makeLocalProvenance(rendered.packageHash, startMs, timestamp),
+          kind: "design_package",
           format,
           packageHash: rendered.packageHash,
           sections: rendered.sections,
@@ -30437,56 +31721,83 @@ function createMcpLocalHandler(options) {
     } : { fallbackFromRemote503: true };
     return mcpTextResult(structured, Boolean(localResult.isError));
   }
+  function unifiedDefinition(raw) {
+    const tool = raw;
+    const localField = {
+      validate_project: "report",
+      compute_pinout: "proposal",
+      compute_context: "budget",
+      get_power_budget: "budget"
+    };
+    const field = localField[tool.name];
+    if (!field || !tool.outputSchema)
+      return raw;
+    return {
+      ...tool,
+      outputSchema: {
+        type: "object",
+        anyOf: [
+          tool.outputSchema,
+          {
+            type: "object",
+            required: ["status", "provenance", field],
+            properties: {
+              status: { const: "PRELIMINARY" },
+              [field]: { type: "object" },
+              provenance: {
+                type: "object",
+                required: ["executionMode", "authoritative"],
+                properties: {
+                  executionMode: { const: "mcp_local" },
+                  authoritative: { const: false }
+                }
+              }
+            },
+            not: { required: ["snapshotId"] }
+          }
+        ]
+      }
+    };
+  }
   async function dispatchUnifiedTool(name, args) {
-    if (name.startsWith("local_") || !remote) {
+    if (!remote) {
       return callTool(name, args);
     }
-    if (name === "validate_project" && !args.module && args.execution !== "incremental" && args.force !== true) {
-      return callTool("local_validate_project", args);
+    if (name.startsWith("local_"))
+      throw new Error("Usa el cat\xE1logo MCP unificado.");
+    const canPreview = args.force !== true && !args.expectedRevisions && !args.expectedSnapshotId;
+    let preview;
+    if (canPreview) {
+      if (name === "validate_project" && !args.module && args.execution !== "incremental" && Object.keys(args).every((k) => ["projectId", "execution", "force", "detail"].includes(k)) && args.detail !== "actionable")
+        preview = "local_validate_project";
+      if (name === "compute_pinout" && args.operation === "propose" && args.instanceId && args.maxAlternatives === void 0 && !args.compact)
+        preview = "local_propose_pinout";
+      if (name === "render_document" && args.kind === "design_package" && !args.packageId && !args.save && args.maxXmodFindings === void 0)
+        preview = "local_render_document";
+      if (name === "preview_cad_diff" && args.scope === "project" && !args.integrationId)
+        preview = "local_preview_cad_diff";
+      if (name === "compute_context" && args.module === "power" && !args.onlyFindings)
+        preview = "local_compute_power_budget";
     }
-    if (name === "preview_cad_diff" && typeof args.content === "string" && typeof args.cadTool === "string" && typeof args.format === "string") {
-      return callTool("local_preview_cad_diff", args);
+    const powerRead = name === "get_power_budget" && !args.onlyFindings && !args.allowStale;
+    if (preview || powerRead) {
+      cachedRemoteTools ??= await remote.listTools();
+      if (!cachedRemoteTools.some((t) => t.name === name))
+        throw new Error("Herramienta fuera del perfil MCP activo");
     }
-    if (name === "render_document" && args.kind === "package" && args.save !== true && args.force !== true) {
-      return callTool("local_render_document", args);
-    }
-    if (name === "compute_pinout" && args.action === "propose" && typeof args.instanceId === "string") {
-      return callTool("local_propose_pinout", args);
-    }
+    if (preview)
+      return callTool(preview, args);
+    if (!powerRead)
+      return remote.callTool(name, args);
     try {
-      const remoteResult = await remote.callTool(name, args);
-      if (isRemote503Payload(remoteResult)) {
-        if (name === "validate_project" && typeof args.projectId === "string") {
-          return withFallbackFlag(await callTool("local_validate_project", args));
-        }
-        if (name === "get_power_budget" && typeof args.projectId === "string") {
-          return withFallbackFlag(await callTool("local_compute_power_budget", args));
-        }
-        if (name === "compute_pinout" && typeof args.instanceId === "string") {
-          return withFallbackFlag(await callTool("local_propose_pinout", args));
-        }
-      }
-      if (name === "get_power_budget" && args.computeLocal === true && remoteResult && typeof remoteResult === "object") {
-        const sc = remoteResult.structuredContent;
-        if (sc?.status === "MISSING" || sc?.status === "STALE") {
-          return callTool("local_compute_power_budget", args);
-        }
-      }
-      return remoteResult;
+      const result = await remote.callTool(name, args);
+      if (!isRemote503Payload(result))
+        return result;
     } catch (err) {
-      if (isRemote503Error(err)) {
-        if (name === "validate_project" && typeof args.projectId === "string") {
-          return withFallbackFlag(await callTool("local_validate_project", args));
-        }
-        if (name === "get_power_budget" && typeof args.projectId === "string") {
-          return withFallbackFlag(await callTool("local_compute_power_budget", args));
-        }
-        if (name === "compute_pinout" && typeof args.instanceId === "string") {
-          return withFallbackFlag(await callTool("local_propose_pinout", args));
-        }
-      }
-      throw err;
+      if (!isRemote503Error(err))
+        throw err;
     }
+    return withFallbackFlag(await callTool("local_compute_power_budget", args));
   }
   return async (message) => {
     const id = message.id ?? null;
@@ -30518,7 +31829,7 @@ function createMcpLocalHandler(options) {
             return {
               jsonrpc: "2.0",
               id,
-              result: { tools: cachedRemoteTools }
+              result: { tools: cachedRemoteTools.map(unifiedDefinition) }
             };
           }
           return {
@@ -30600,19 +31911,121 @@ function startMcpLocalStdio(options) {
   });
 }
 
+// dist/pairing.js
+var import_qrcode_terminal = __toESM(require_main(), 1);
+import { randomBytes } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
+async function requestPairing(options) {
+  const { apiBaseUrl, authorizeUrl, fetchFn, open, timeoutMs, email } = options;
+  const root3 = apiBaseUrl + "/api/v1/mcp/pairing";
+  const discovery = options.discovery ? new FolderDiscovery(options.discovery) : null;
+  const offers = await discovery?.search();
+  const headers = {
+    Authorization: "Bearer " + randomBytes(32).toString("hex"),
+    "Content-Type": "application/json"
+  };
+  const res = await fetchFn(root3, {
+    method: "POST",
+    redirect: "error",
+    headers,
+    signal: AbortSignal.timeout(15e3),
+    body: JSON.stringify({
+      query: authorizeUrl.search.slice(1),
+      email,
+      offers,
+      canExpand: !!options.discovery?.extra
+    })
+  });
+  if (res.status === 404 || res.status === 405)
+    return null;
+  if (!res.ok)
+    throw new Error("No se pudo iniciar la vinculaci\xF3n de AutoEDA (" + res.status + ")");
+  const result = await res.json();
+  const url = new URL(result.url);
+  if (!/^pair_[a-f0-9-]{36}$/.test(result.id) || !/^\w{10}$/.test(result.code) || url.searchParams.get("pair") !== result.code || url.pathname !== "/connections" || url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname))
+    throw new Error("Solicitud de vinculaci\xF3n inv\xE1lida");
+  const until = Math.min(Date.parse(result.expiresAt), Date.now() + timeoutMs);
+  process.stderr.write("Revisa la solicitud en Conexiones. Referencia " + result.id.slice(-6).toUpperCase() + ". C\xF3digo temporal " + result.code + "\n" + url.href + "\n");
+  import_qrcode_terminal.default.generate(url.href, { small: true }, (code) => process.stderr.write(code + "\n"));
+  open(url.href);
+  const pollUrl = root3 + "/" + result.id;
+  let additional;
+  const post = (connected = false) => fetchFn(pollUrl, {
+    method: "POST",
+    redirect: "error",
+    headers: {
+      ...headers,
+      "X-AutoEDA-Resume": "1",
+      ...discovery ? { "X-AutoEDA-Discovery": "1" } : {},
+      ...connected ? { "X-AutoEDA-Connected": "1" } : {}
+    },
+    body: JSON.stringify({ offers: additional }),
+    signal: AbortSignal.timeout(1e4)
+  });
+  while (Date.now() < until) {
+    await delay(3e3);
+    if (Date.now() >= until)
+      break;
+    const poll = await post().catch(() => null);
+    if (!poll || poll.status >= 500 || poll.status === 429)
+      continue;
+    if (!poll.ok)
+      throw new Error("No se pudo recuperar la vinculaci\xF3n (" + poll.status + ")");
+    const info = await poll.json().catch(() => null);
+    if (!info)
+      continue;
+    if (info.expand && discovery)
+      additional = await discovery.search(true);
+    else
+      additional = void 0;
+    if (info.phase === "waiting" || info.phase === "delivering")
+      continue;
+    if (info.phase !== "delivered" || !info.redirectTo)
+      throw new Error("La vinculaci\xF3n termin\xF3 sin conexi\xF3n. Estado: " + info.phase);
+    const redirect = new URL(info.redirectTo);
+    const code = redirect.searchParams.get("code");
+    const issuer = redirect.searchParams.get("iss");
+    if (!code || redirect.origin + redirect.pathname !== authorizeUrl.searchParams.get("redirect_uri") || redirect.searchParams.get("state") !== authorizeUrl.searchParams.get("state") || issuer && new URL(issuer).origin !== new URL(apiBaseUrl).origin)
+      throw new Error("El retorno OAuth no corresponde a esta solicitud");
+    const finish = async (ack) => {
+      while (Date.now() < until) {
+        const response = await post(ack).catch(() => null);
+        if (!response || response.status >= 500 || response.status === 429) {
+          await delay(2500);
+          continue;
+        }
+        if (!response.ok)
+          break;
+        const value = await response.json().catch(() => null);
+        if (!value || ["attaching", "redeeming"].includes(value.phase)) {
+          await delay(2500);
+          continue;
+        }
+        if (value.phase !== (ack ? "connected" : "attached"))
+          break;
+        if (!ack && value.folders?.length)
+          await discovery?.attach(value.folders, apiBaseUrl);
+        return;
+      }
+      throw new Error("No se pudo confirmar la conexi\xF3n");
+    };
+    return { code, attach: () => finish(false), confirm: () => finish(true) };
+  }
+  throw new Error("El plazo de vinculaci\xF3n termin\xF3. Inicia otra solicitud.");
+}
+
 // dist/oauth-mcp.js
-import { spawn } from "node:child_process";
 import crypto4 from "node:crypto";
-import fs5 from "node:fs/promises";
+import fs6 from "node:fs/promises";
 import http from "node:http";
-import os2 from "node:os";
-import path5 from "node:path";
+import os3 from "node:os";
+import path6 from "node:path";
 function defaultMcpOAuthPath() {
-  return path5.join(os2.homedir(), ".autoeda", "mcp-oauth.json");
+  return path6.join(os3.homedir(), ".autoeda", "mcp-oauth.json");
 }
 async function readMcpOAuthState(filePath) {
   try {
-    const raw = await fs5.readFile(filePath, "utf8");
+    const raw = await fs6.readFile(filePath, "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed.accessToken !== "string" || !parsed.accessToken) {
       return null;
@@ -30626,37 +32039,18 @@ async function readMcpOAuthState(filePath) {
   }
 }
 async function writeMcpOAuthState(filePath, state) {
-  await fs5.mkdir(path5.dirname(filePath), { recursive: true });
-  await fs5.writeFile(filePath, `${JSON.stringify(state, null, 2)}
+  await fs6.mkdir(path6.dirname(filePath), { recursive: true });
+  await fs6.writeFile(filePath, `${JSON.stringify(state, null, 2)}
 `, {
     encoding: "utf8",
     mode: 384
   });
 }
-function tryOpenBrowser(url) {
-  try {
-    if (process.platform === "win32") {
-      const child = spawn("cmd", ["/c", "start", "", url], {
-        detached: true,
-        stdio: "ignore",
-        windowsHide: true
-      });
-      child.unref();
-    } else if (process.platform === "darwin") {
-      const child = spawn("open", [url], { detached: true, stdio: "ignore" });
-      child.unref();
-    } else {
-      const child = spawn("xdg-open", [url], { detached: true, stdio: "ignore" });
-      child.unref();
-    }
-  } catch {
-  }
-}
 async function performMcpOAuthLogin(options) {
   const apiBaseUrl = options.apiBaseUrl.replace(/\/+$/, "");
   const fetchFn = options.fetchImpl ?? fetch;
   const open = options.openBrowser ?? tryOpenBrowser;
-  const timeoutMs = options.timeoutMs ?? 18e4;
+  const timeoutMs = options.timeoutMs ?? 6e5;
   const { verifier, challenge, state } = createPkceChallenge();
   const server = http.createServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -30667,7 +32061,7 @@ async function performMcpOAuthLogin(options) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        client_name: options.clientName ?? `AutoEDA MCP Local (${os2.hostname()})`,
+        client_name: options.clientName ?? `AutoEDA MCP Local (${os3.hostname()})`,
         redirect_uris: [callbackUrl],
         grant_types: ["authorization_code", "refresh_token"],
         response_types: ["code"],
@@ -30688,7 +32082,16 @@ async function performMcpOAuthLogin(options) {
     authorizeUrl.searchParams.set("code_challenge", challenge);
     authorizeUrl.searchParams.set("code_challenge_method", "S256");
     authorizeUrl.searchParams.set("resource", `${apiBaseUrl}/mcp`);
-    const code = await new Promise((resolve, reject) => {
+    const pair = await requestPairing({
+      apiBaseUrl,
+      authorizeUrl,
+      fetchFn,
+      open,
+      timeoutMs,
+      email: options.email,
+      discovery: options.discovery
+    });
+    const code = pair?.code ?? await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         reject(new Error("Tiempo de espera agotado al autorizar OAuth MCP en el navegador"));
       }, timeoutMs);
@@ -30743,7 +32146,7 @@ ${authorizeUrl.toString()}
       throw new AutoedaClientError(`Error al intercambiar c\xF3digo OAuth MCP (${tokenRes.status})`, tokenRes.status);
     }
     const tokenJson = await tokenRes.json();
-    return {
+    const credentials = {
       schemaVersion: 1,
       apiBaseUrl,
       clientId,
@@ -30752,6 +32155,19 @@ ${authorizeUrl.toString()}
       ...typeof tokenJson.expires_in === "number" ? { expiresAt: new Date(Date.now() + tokenJson.expires_in * 1e3).toISOString() } : {},
       scope: tokenJson.scope ?? "autoeda"
     };
+    if (!credentials.accessToken)
+      throw new Error("El servidor no devolvi\xF3 una credencial MCP");
+    if (pair) {
+      const probe = new McpOAuthClient({ state: credentials, fetchImpl: fetchFn });
+      const tools = await probe.listRemoteTools();
+      if (!tools.some((t) => t.name === "get_workspace_info"))
+        throw new Error("Falta el cat\xE1logo MCP");
+      extractStructuredPayload(await probe.callRemoteTool("get_workspace_info", {}));
+    }
+    await options.onAuthorized?.(credentials);
+    await pair?.attach();
+    await pair?.confirm().catch(() => process.stderr.write("Acceso verificado. Confirmaci\xF3n de estado pendiente.\n"));
+    return credentials;
   } finally {
     await new Promise((resolve) => server.close(() => resolve()));
   }
@@ -30828,7 +32244,13 @@ var McpOAuthClient = class {
     const ms = Date.parse(this.state.expiresAt);
     return Number.isFinite(ms) && ms - Date.now() <= 6e4;
   }
-  async refreshAccessToken() {
+  refreshing;
+  refreshAccessToken() {
+    return this.refreshing ??= this.refreshOnce().finally(() => {
+      this.refreshing = void 0;
+    });
+  }
+  async refreshOnce() {
     if (!this.state.refreshToken || !this.state.clientId)
       return false;
     const body = new URLSearchParams({
@@ -30875,8 +32297,9 @@ var McpOAuthClient = class {
         ...params ? { params } : {}
       })
     });
+    const initialToken = this.state.accessToken;
     let res = await send();
-    if (res.status === 401 && await this.refreshAccessToken()) {
+    if (res.status === 401 && (initialToken !== this.state.accessToken || await this.refreshAccessToken())) {
       res = await send();
     }
     const contentType = res.headers.get("content-type") ?? "";
@@ -31172,6 +32595,10 @@ async function startBridgeDaemon(options) {
           return;
         }
         const body = await readJsonBody(req);
+        await options.verifyScope?.({
+          projectId: body.projectId,
+          integrationId: body.integrationId
+        });
         const link = await readProjectLink(options.workspaceDir);
         const projectId = typeof body.projectId === "string" ? body.projectId : link?.projectId;
         if (!projectId) {
@@ -31200,6 +32627,10 @@ async function startBridgeDaemon(options) {
           return;
         }
         const body = await readJsonBody(req);
+        await options.verifyScope?.({
+          projectId: body.projectId,
+          integrationId: body.integrationId
+        });
         const link = await readProjectLink(options.workspaceDir);
         const projectId = typeof body.projectId === "string" ? body.projectId : link?.projectId;
         const schematicRelPath = typeof body.schematicPath === "string" ? body.schematicPath : void 0;
@@ -31230,6 +32661,10 @@ async function startBridgeDaemon(options) {
           return;
         }
         const body = await readJsonBody(req);
+        await options.verifyScope?.({
+          projectId: body.projectId,
+          integrationId: body.integrationId
+        });
         const link = await readProjectLink(options.workspaceDir);
         const projectId = typeof body.projectId === "string" ? body.projectId : link?.projectId;
         if (!projectId) {
@@ -31255,6 +32690,10 @@ async function startBridgeDaemon(options) {
           return;
         }
         const body = await readJsonBody(req);
+        await options.verifyScope?.({
+          projectId: body.projectId,
+          integrationId: body.integrationId
+        });
         const link = await readProjectLink(options.workspaceDir);
         const projectId = typeof body.projectId === "string" ? body.projectId : link?.projectId;
         if (!projectId) {
@@ -31317,6 +32756,7 @@ async function startBridgeDaemon(options) {
         return;
       try {
         const msg = parseEasyedaWsSnapshotPayload(decoded.text);
+        await options.verifyScope?.(msg);
         options.onEasyedaSnapshot?.(msg);
         if (options.accessToken) {
           const client = makeClient(options.apiBaseUrl, options.accessToken);
@@ -31446,34 +32886,19 @@ function parseFlags(args) {
   }
   return { flags, positional };
 }
-function tryOpenBrowser2(url) {
-  try {
-    if (process.platform === "win32") {
-      const child = spawn2("cmd", ["/c", "start", "", url], {
-        detached: true,
-        stdio: "ignore",
-        windowsHide: true
-      });
-      child.unref();
-    } else if (process.platform === "darwin") {
-      const child = spawn2("open", [url], { detached: true, stdio: "ignore" });
-      child.unref();
-    } else {
-      const child = spawn2("xdg-open", [url], { detached: true, stdio: "ignore" });
-      child.unref();
-    }
-  } catch {
-  }
-}
 async function findPrimaryKicadFiles(workspaceDir, explicitSch) {
   if (explicitSch) {
     return { schematicRelPath: explicitSch };
   }
-  const entries = await fs6.readdir(workspaceDir);
-  const sch = entries.find((f) => f.endsWith(".kicad_sch"));
+  const entries = await fs7.readdir(workspaceDir);
+  const schematics = entries.filter((f) => f.endsWith(".kicad_sch"));
+  const designs = schematics.filter((f) => entries.includes(f.replace(/\.kicad_sch$/, ".kicad_pro")));
+  if (designs.length > 1 || !designs.length && schematics.length > 1)
+    throw new Error("Hay varios dise\xF1os KiCad. Indica el esquema con --schematic.");
+  const sch = designs[0] ?? schematics[0];
   if (!sch)
     return null;
-  const pcb = entries.find((f) => f.endsWith(".kicad_pcb"));
+  const pcb = entries.find((f) => f === sch.replace(/\.kicad_sch$/, ".kicad_pcb"));
   return { schematicRelPath: sch, ...pcb ? { pcbRelPath: pcb } : {} };
 }
 async function waitForBrowserBridgeRegistration(params) {
@@ -31482,7 +32907,7 @@ async function waitForBrowserBridgeRegistration(params) {
     const timeout = setTimeout(() => {
       server.close();
       reject(new Error("Tiempo agotado esperando autorizaci\xF3n en el navegador (5 min)."));
-    }, params.timeoutMs ?? 5 * 6e4);
+    }, params.timeoutMs ?? 10 * 6e4);
     const server = http3.createServer(async (req, res) => {
       const origin = req.headers.origin;
       if (!isAllowedBridgeOrigin(origin)) {
@@ -31548,7 +32973,7 @@ async function waitForBrowserBridgeRegistration(params) {
       console.log(`Abre esta URL en tu navegador para autorizar AutoEDA Integration Bridge:
   ${authUrl}
 `);
-      tryOpenBrowser2(authUrl);
+      tryOpenBrowser(authUrl);
     });
   });
 }
@@ -31612,7 +33037,7 @@ Comandos:
         Observa cambios en el directorio enlazado y ejecuta sync con debounce (1.2s).
   daemon [--port 48210] [--dir <ruta>]
         Inicia el servidor local 127.0.0.1 HTTP + WebSocket (/ws/easyeda) y heartbeat peri\xF3dico.
-  mcp-login [--api <url>] [--oauth-file <ruta>] [--name <cliente>]
+  mcp-login [--tools kicad,esp_idf,easyeda] [--dir <ra\xEDz>] [--operations export,sync] [--search-dir <opcional>] [--email <correo>] [--api <url>] [--oauth-file <ruta>] [--name <cliente>]
         Inicia sesi\xF3n OAuth 2.1 del agente MCP (misma ventana /connections) para mcp-local unificado.
   mcp-local [--api <url>] [--toolset <perfil>] [--token <token>] [--oauth-file <ruta>] [--auth-file <ruta>] [--no-interactive]
         Inicia servidor MCP stdio unificado: reutiliza OAuth 2.1 de MCP, ejecuta c\xF3mputo pesado en local y delega operaciones autoritativas al servidor remoto.
@@ -31628,13 +33053,15 @@ async function runBridgeCli(argv) {
     printHelp();
     return 0;
   }
-  const workspaceDir = path6.resolve(typeof flags.dir === "string" ? flags.dir : process.cwd());
-  const authPath = typeof flags["auth-file"] === "string" ? path6.resolve(flags["auth-file"]) : path6.join(os3.homedir(), ".autoeda", "bridge-auth.json");
+  const workspaceDir = path7.resolve(typeof flags.dir === "string" ? flags.dir : process.cwd());
+  const scopedPath = identityPath(workspaceDir);
+  const readAuthState2 = (file) => readVerifiedAuth(workspaceDir, file);
+  const authPath = typeof flags["auth-file"] === "string" ? path7.resolve(flags["auth-file"]) : fsSync.existsSync(scopedPath) && !["login", "register"].includes(command) ? scopedPath : path7.join(os4.homedir(), ".autoeda", "bridge-auth.json");
   const apiUrl = typeof flags.api === "string" ? flags.api : DEFAULT_API_URL;
   const appUrl = typeof flags.app === "string" ? flags.app : DEFAULT_APP_URL;
   const platform = `${process.platform}-${process.arch}`;
   if (command === "login" || command === "register") {
-    const stationName = typeof flags.name === "string" && flags.name.trim() ? flags.name.trim() : `${os3.hostname()} (${process.platform})`;
+    const stationName = typeof flags.name === "string" && flags.name.trim() ? flags.name.trim() : `${os4.hostname()} (${process.platform})`;
     const deviceFingerprintHash = computeDeviceFingerprintHash();
     const registration = typeof flags.token === "string" ? { token: flags.token.trim() } : await waitForBrowserBridgeRegistration({
       appUrl,
@@ -31672,7 +33099,7 @@ async function runBridgeCli(argv) {
     return 0;
   }
   if (command === "rotate") {
-    const auth = await readAuthState(authPath);
+    const auth = await readAuthState2(authPath);
     if (!auth?.accessToken) {
       console.error("No existe una credencial Bridge local. Ejecuta `autoeda-bridge login` primero.");
       return 1;
@@ -31694,7 +33121,7 @@ async function runBridgeCli(argv) {
   if (command === "status") {
     const [link, auth, kicad] = await Promise.all([
       readProjectLink(workspaceDir),
-      readAuthState(authPath),
+      readAuthState2(authPath),
       probeKicadCli()
     ]);
     let remoteStation = null;
@@ -31735,7 +33162,7 @@ async function runBridgeCli(argv) {
       console.error("Uso: autoeda-bridge link --project <id> [--domain cad|firmware] [--tool kicad|easyeda|esp_idf]");
       return 1;
     }
-    const auth = await readAuthState(authPath);
+    const auth = await readAuthState2(authPath);
     const existing = await readProjectLink(workspaceDir);
     const requestedIntegrationId = typeof flags.integration === "string" ? flags.integration : existing?.integrationId;
     const effectiveApi = auth?.apiBaseUrl ?? apiUrl;
@@ -31749,7 +33176,7 @@ async function runBridgeCli(argv) {
         integrationId: requestedIntegrationId,
         domain,
         tool,
-        displayName: path6.basename(workspaceDir) || projectId
+        displayName: path7.basename(workspaceDir) || projectId
       });
       workspaceId = linked.workspace.id;
       if (linked.workspace.integrationId) {
@@ -31772,7 +33199,7 @@ async function runBridgeCli(argv) {
   }
   if (command === "unlink") {
     const [auth, link] = await Promise.all([
-      readAuthState(authPath),
+      readAuthState2(authPath),
       readProjectLink(workspaceDir)
     ]);
     const projectId = typeof flags.project === "string" ? flags.project : link?.projectId;
@@ -31808,11 +33235,11 @@ async function runBridgeCli(argv) {
     return 0;
   }
   if (command === "export") {
-    const auth = await readAuthState(authPath);
+    const auth = await readAuthState2(authPath);
     const link = await readProjectLink(workspaceDir);
     const token = typeof flags.token === "string" ? flags.token : auth?.accessToken;
     const projectId = typeof flags.project === "string" ? flags.project : link?.projectId;
-    const effectiveApi = link?.apiBaseUrl ?? auth?.apiBaseUrl ?? apiUrl;
+    const effectiveApi = auth?.apiBaseUrl ?? apiUrl;
     if (!token || !projectId) {
       console.error("Se requiere sesi\xF3n autenticada (`autoeda-bridge login`) y proyecto enlazado (`autoeda-bridge link --project <id>`).");
       return 1;
@@ -31820,7 +33247,7 @@ async function runBridgeCli(argv) {
     const client = new AutoedaApiClient(effectiveApi, token);
     const domain = flags.domain === "firmware" ? "firmware" : flags.domain === "cad" ? "cad" : link?.domain ?? "cad";
     if (domain === "firmware") {
-      const { hardwareContract } = await client.getFirmwareHardwareContract(projectId);
+      const { hardwareContract } = await client.getFirmwareHardwareContract(projectId, link?.integrationId);
       const out2 = await writeEspIdfHardwareContract({
         projectDir: workspaceDir,
         contract: hardwareContract,
@@ -31848,11 +33275,11 @@ async function runBridgeCli(argv) {
     return 0;
   }
   if (command === "sync") {
-    const auth = await readAuthState(authPath);
+    const auth = await readAuthState2(authPath);
     const link = await readProjectLink(workspaceDir);
     const token = typeof flags.token === "string" ? flags.token : auth?.accessToken;
     const projectId = typeof flags.project === "string" ? flags.project : link?.projectId;
-    const effectiveApi = link?.apiBaseUrl ?? auth?.apiBaseUrl ?? apiUrl;
+    const effectiveApi = auth?.apiBaseUrl ?? apiUrl;
     if (!token || !projectId) {
       console.error("Se requiere sesi\xF3n autenticada y proyecto enlazado.");
       return 1;
@@ -31871,16 +33298,17 @@ async function runBridgeCli(argv) {
     return 0;
   }
   if (command === "watch") {
-    const auth = await readAuthState(authPath);
+    const auth = await readAuthState2(authPath);
     const link = await readProjectLink(workspaceDir);
     const token = typeof flags.token === "string" ? flags.token : auth?.accessToken;
     const projectId = typeof flags.project === "string" ? flags.project : link?.projectId;
-    const effectiveApi = link?.apiBaseUrl ?? auth?.apiBaseUrl ?? apiUrl;
+    const effectiveApi = auth?.apiBaseUrl ?? apiUrl;
     if (!token || !projectId || !link) {
       console.error("Se requiere autenticaci\xF3n y `.autoeda/link.json` antes de ejecutar watch.");
       return 1;
     }
     let timer = null;
+    const identity = await folderIdentity(workspaceDir);
     const watcher = fsSync.watch(workspaceDir, { recursive: true }, (_ev, filename) => {
       if (!filename)
         return;
@@ -31891,13 +33319,18 @@ async function runBridgeCli(argv) {
       if (timer)
         clearTimeout(timer);
       timer = setTimeout(() => {
-        performSync({
-          workspaceDir,
-          apiUrl: effectiveApi,
-          token,
-          projectId,
-          integrationId: link.integrationId,
-          domain: link.domain
+        void folderIdentity(workspaceDir).then(async (current) => {
+          if (current !== identity)
+            throw new Error("Carpeta modificada");
+          await readAuthState2(authPath);
+          return performSync({
+            workspaceDir,
+            apiUrl: effectiveApi,
+            token,
+            projectId,
+            integrationId: link.integrationId,
+            domain: link.domain
+          });
         }).then((r) => console.log("[watch sync]", JSON.stringify(r))).catch((e) => console.error("[watch error]", e instanceof Error ? e.message : e));
       }, 1200);
     });
@@ -31915,9 +33348,14 @@ async function runBridgeCli(argv) {
     return 0;
   }
   if (command === "daemon") {
-    const auth = await readAuthState(authPath);
+    const auth = await readAuthState2(authPath);
     const accessToken = typeof flags.token === "string" ? flags.token : auth?.accessToken;
     const handle = await startBridgeDaemon({
+      verifyScope: auth?.folderIdentity ? async (request) => {
+        const verified = await readAuthState2(authPath);
+        if (!verified || verified.accessToken !== accessToken || request.projectId !== void 0 && request.projectId !== verified.projectId || request.integrationId !== void 0 && request.integrationId !== verified.integrationId)
+          throw new Error("El alcance de la carpeta cambi\xF3. Vuelve a autorizarla.");
+      } : void 0,
       workspaceDir,
       apiBaseUrl: auth?.apiBaseUrl ?? apiUrl,
       accessToken,
@@ -31940,18 +33378,20 @@ async function runBridgeCli(argv) {
     return 0;
   }
   if (command === "mcp-login") {
-    const oauthPath = typeof flags["oauth-file"] === "string" ? path6.resolve(flags["oauth-file"]) : defaultMcpOAuthPath();
-    const state = await performMcpOAuthLogin({
+    const oauthPath = typeof flags["oauth-file"] === "string" ? path7.resolve(flags["oauth-file"]) : defaultMcpOAuthPath();
+    await performMcpOAuthLogin({
+      discovery: discoveryOptions(flags, workspaceDir),
+      email: typeof flags.email === "string" ? flags.email : void 0,
+      onAuthorized: (next) => writeMcpOAuthState(oauthPath, next),
       apiBaseUrl: apiUrl,
       clientName: typeof flags.name === "string" ? flags.name : void 0
     });
-    await writeMcpOAuthState(oauthPath, state);
     console.error(`Sesi\xF3n OAuth MCP guardada en ${oauthPath}`);
     return 0;
   }
   if (command === "mcp-local") {
     const toolset = typeof flags.toolset === "string" ? flags.toolset : void 0;
-    const oauthPath = typeof flags["oauth-file"] === "string" ? path6.resolve(flags["oauth-file"]) : defaultMcpOAuthPath();
+    const oauthPath = typeof flags["oauth-file"] === "string" ? path7.resolve(flags["oauth-file"]) : defaultMcpOAuthPath();
     const explicitApi = typeof flags.api === "string" ? flags.api : process.env.AUTOEDA_API_URL;
     const explicitToken = typeof flags.token === "string" ? flags.token : process.env.AUTOEDA_TOKEN;
     if (explicitToken) {
@@ -31981,8 +33421,10 @@ async function runBridgeCli(argv) {
     }
     const oauthState = await readMcpOAuthState(oauthPath);
     if (oauthState) {
+      if (explicitApi && explicitApi !== oauthState.apiBaseUrl)
+        throw new Error("La sesi\xF3n OAuth pertenece a otro servidor.");
       const client2 = new McpOAuthClient({
-        state: explicitApi ? { ...oauthState, apiBaseUrl: explicitApi } : oauthState,
+        state: oauthState,
         toolset,
         onTokenUpdated: (updated) => writeMcpOAuthState(oauthPath, updated)
       });
@@ -31995,7 +33437,7 @@ async function runBridgeCli(argv) {
       });
       return 0;
     }
-    const auth = await readAuthState(authPath);
+    const auth = typeof flags["auth-file"] === "string" ? await readAuthState2(authPath) : null;
     if (auth?.accessToken) {
       const client2 = new AutoedaApiClient(explicitApi ?? auth.apiBaseUrl ?? apiUrl, auth.accessToken);
       await startMcpLocalStdio({ client: client2 });
@@ -32005,8 +33447,10 @@ async function runBridgeCli(argv) {
       console.error("Falta autorizaci\xF3n para mcp-local (ejecuta `autoeda-bridge mcp-login`, define AUTOEDA_TOKEN o usa --oauth-file).");
       return 1;
     }
-    const nextState = await performMcpOAuthLogin({ apiBaseUrl: explicitApi ?? apiUrl });
-    await writeMcpOAuthState(oauthPath, nextState);
+    const nextState = await performMcpOAuthLogin({
+      apiBaseUrl: explicitApi ?? apiUrl,
+      onAuthorized: (next) => writeMcpOAuthState(oauthPath, next)
+    });
     const client = new McpOAuthClient({
       state: nextState,
       toolset,
@@ -32024,8 +33468,8 @@ async function runBridgeCli(argv) {
   console.error(`Comando desconocido: ${command}. Ejecuta --help para ver ayuda.`);
   return 1;
 }
-var invokedPath = process.argv[1] ? path6.resolve(process.argv[1]) : "";
-if (invokedPath && (invokedPath.endsWith(`${path6.sep}cli.js`) || invokedPath.endsWith(`${path6.sep}autoeda-bridge.mjs`))) {
+var invokedPath = process.argv[1] ? path7.resolve(process.argv[1]) : "";
+if (invokedPath && (invokedPath.endsWith(`${path7.sep}cli.js`) || invokedPath.endsWith(`${path7.sep}autoeda-bridge.mjs`))) {
   runBridgeCli(process.argv.slice(2)).then((code) => {
     if (code !== 0)
       process.exitCode = code;

@@ -234,7 +234,7 @@ function validateAntigravityPlugin(kitVersion) {
 }
 
 const UNIVERSAL_INSTALL_PROMPT =
-  'Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para instalar, actualizar o reparar tu conexión con AutoEDA. Detecta tu entorno, sigue las instrucciones oficiales del Agent Kit, instala los skills compatibles, configura el MCP y verifica la conexión real. Ejecuta autónomamente todo lo posible y solicita mi intervención únicamente cuando sea imprescindible.';
+  'Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para instalar, actualizar o reparar tu conexión con AutoEDA. Detecta tu entorno, sigue las instrucciones oficiales del Agent Kit, instala los skills compatibles, configura una única conexión y verifica la lectura con get_workspace_info sin modificar proyectos. En escritorio usa el instalador unificado, conserva la configuración anterior hasta comprobar el acceso y pide una sola aprobación en Conexiones si hace falta. Incluye archivos locales únicamente si pedí esa integración. Ejecuta autónomamente todo lo posible y solicita mi intervención únicamente cuando sea imprescindible.';
 
 const RETIRED_MCP_TOOLS = [
   'list_projects',

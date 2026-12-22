@@ -45,7 +45,11 @@ node scripts/install.mjs status --client antigravity --scope workspace --json
   node scripts/install.mjs install --client antigravity --scope workspace
   ```
 
-### 3. Configurar o reparar el MCP remoto (conservando servidores previos)
+### 3. Comprobar la conexión unificada
+
+Si el instalador ya configuró la entrada de escritorio, sigue directamente con la verificación. Para migrar una entrada remota, repite el comando de instalación con `--unified`. El propietario puede autorizar desde Conexiones en cualquier sesión de su cuenta. Comprueba la referencia indicada por el equipo de origen. Conserva una sola entrada por cliente.
+
+#### Configuración manual exclusiva para el modo remoto
 
 Comprueba primero la configuración existente con `agy mcp list` (o inspecciona `~/.gemini/config/mcp_config.json`). Si falta o apunta a otro destino:
 

@@ -23,7 +23,11 @@ O con `npx skills` (retira copias duplicadas dentro del mismo cliente si ya exis
 npx --yes skills@latest add bach-e3va/autoeda-agent-kit --agent opencode --copy -g -y
 ```
 
-### 2. Registrar o reparar el MCP remoto y completar OAuth 2.1
+### 2. Comprobar la conexión unificada
+
+Si el instalador ya configuró la entrada de escritorio, sigue directamente con la verificación. Para migrar una entrada remota, repite el comando de instalación con `--unified`. El propietario puede autorizar desde Conexiones en cualquier sesión de su cuenta. Comprueba la referencia indicada por el equipo de origen. Conserva una sola entrada por cliente.
+
+#### Configuración manual exclusiva para el modo remoto
 
 ```bash
 opencode mcp list

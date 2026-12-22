@@ -25,7 +25,11 @@ También compatible con `npx`:
 npx --yes skills@latest add bach-e3va/autoeda-agent-kit --agent claude-code --copy -g -y
 ```
 
-### 2. Registrar o reparar el MCP remoto (preservando otros servidores)
+### 2. Comprobar la conexión unificada
+
+Si el instalador ya configuró la entrada de escritorio, sigue directamente con la verificación. Para migrar una entrada remota, repite el comando de instalación con `--unified`. El propietario puede autorizar desde Conexiones en cualquier sesión de su cuenta. Comprueba la referencia indicada por el equipo de origen. Conserva una sola entrada por cliente.
+
+#### Configuración manual exclusiva para el modo remoto
 
 ```bash
 claude mcp list

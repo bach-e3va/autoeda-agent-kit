@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -140,11 +141,9 @@ function parseJsoncObject(raw, configPath) {
     );
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new InstallerError(
-      'INVALID_MCP_CONFIG',
-      `Root of ${configPath} must be a JSON object.`,
-      { configPath },
-    );
+    throw new InstallerError('INVALID_MCP_CONFIG', `Root of ${configPath} must be a JSON object.`, {
+      configPath,
+    });
   }
   return parsed;
 }
@@ -286,7 +285,8 @@ export function getClientProfile(client, options = {}) {
         scope === 'workspace'
           ? path.join(workspaceDir, 'opencode.json')
           : path.join(homeDir, '.config', 'opencode', 'opencode.json');
-      const mcpConfigPath = !fs.existsSync(jsoncPath) && fs.existsSync(jsonPath) ? jsonPath : jsoncPath;
+      const mcpConfigPath =
+        !fs.existsSync(jsoncPath) && fs.existsSync(jsonPath) ? jsonPath : jsoncPath;
       return {
         client,
         scope,
@@ -397,7 +397,10 @@ function verifySourceSkills(kitRoot, skills, serverMcpVersion) {
     ]);
 
     if (!Array.isArray(skill.files) || skill.files.length === 0) {
-      throw new InstallerError('INCOMPLETE_SKILL', `Skill '${skill.id}' has empty files[] in catalog.`);
+      throw new InstallerError(
+        'INCOMPLETE_SKILL',
+        `Skill '${skill.id}' has empty files[] in catalog.`,
+      );
     }
 
     for (const reqFile of requiredFiles) {
@@ -632,6 +635,156 @@ function ensureNestedObject(obj, pathKeys, configPath) {
   return curr;
 }
 
+function tomlAutoeda(raw) {
+  return (
+    raw.replace(/\r\n/g, '\n').match(/^\[mcp_servers\.autoeda\]\n(?:(?!\[)[^\n]*\n?)*/m)?.[0] ?? ''
+  );
+}
+
+function localCommand(entry) {
+  const parts = Array.isArray(entry?.command) ? entry.command.slice(1) : entry?.args;
+  return Array.isArray(parts) && parts[1] === 'mcp-local' && typeof parts[0] === 'string'
+    ? parts[0]
+    : null;
+}
+
+function currentMode(profile, checkFile = false) {
+  if (!fs.existsSync(profile.mcpConfigPath)) return 'empty';
+  const raw = fs.readFileSync(profile.mcpConfigPath, 'utf8');
+  let bin;
+  if (profile.mcpFormat === 'toml') {
+    const section = tomlAutoeda(raw);
+    if (!section) return 'empty';
+    if (!/^command\s*=/m.test(section)) return 'remote';
+    const args = section.match(/^args\s*=\s*(\[.*\])/m);
+    try {
+      bin = localCommand({ args: JSON.parse(args?.[1]) });
+    } catch {
+      return 'custom';
+    }
+  } else {
+    const config = parseJsoncObject(raw, profile.mcpConfigPath);
+    const entry = [profile.mcpContainerPath, ...(profile.mcpLegacyContainerPaths ?? [])]
+      .map((k) => getNested(config, k)?.autoeda)
+      .find(Boolean);
+    if (!entry) return 'empty';
+    if (!entry.command) return 'remote';
+    bin = localCommand(entry);
+  }
+  if (
+    checkFile &&
+    bin &&
+    /[\\/]\.autoeda[\\/]bridge[\\/][a-f0-9]{64}[\\/]autoeda-bridge\.mjs$/.test(bin) &&
+    (!fs.existsSync(bin) ||
+      !fs.statSync(bin).isFile() ||
+      sha256Buffer(fs.readFileSync(bin)) !== path.basename(path.dirname(bin)))
+  )
+    return 'damaged';
+  return bin && /[\\/]\.autoeda[\\/]bridge[\\/][a-f0-9]{64}[\\/]autoeda-bridge\.mjs$/.test(bin)
+    ? 'managed'
+    : 'custom';
+}
+
+function replaceConfig(file, next, original) {
+  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  if (current !== original)
+    throw new InstallerError('CONFIG_CHANGED', 'Configuration changed during installation');
+  const temp = file + '.' + process.pid + '.tmp';
+  fs.writeFileSync(temp, next, { flag: 'wx', mode: 0o600 });
+  try {
+    fs.renameSync(temp, file);
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
+}
+function verifyRouter(bin, options) {
+  const env = { ...process.env };
+  delete env.AUTOEDA_API_URL;
+  delete env.AUTOEDA_TOKEN;
+  const probe = () => {
+    const input =
+      [
+        {
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-06-18',
+            capabilities: {},
+            clientInfo: { name: 'autoeda-install', version: '1' },
+          },
+        },
+        { method: 'tools/list' },
+        { method: 'tools/call', params: { name: 'get_workspace_info', arguments: {} } },
+      ]
+        .map((m, id) => JSON.stringify({ jsonrpc: '2.0', id, ...m }))
+        .join('\n') + '\n';
+    const result = spawnSync(process.execPath, [bin, 'mcp-local', '--no-interactive'], {
+      env,
+      input,
+      encoding: 'utf8',
+      timeout: 45000,
+      maxBuffer: 8388608,
+      windowsHide: true,
+    });
+    if (result.status !== 0) return false;
+    try {
+      const replies = result.stdout
+        .trim()
+        .split(/\r?\n/)
+        .map((l) => JSON.parse(l));
+      const workspace = replies.find((r) => r.id === 2)?.result;
+      const list = replies.find((r) => r.id === 1)?.result?.tools;
+      return !!(
+        list?.some((t) => t.name === 'get_workspace_info') &&
+        !list.some((t) => t.name.startsWith('local_')) &&
+        workspace &&
+        !workspace.isError &&
+        (workspace.structuredContent || workspace.content?.length)
+      );
+    } catch {
+      return false;
+    }
+  };
+  if (probe() && !options.loginArgs?.includes('--tools')) return;
+  const login = spawnSync(process.execPath, [bin, 'mcp-login', ...(options.loginArgs ?? [])], {
+    env,
+    stdio: ['ignore', 'ignore', 'inherit'],
+    windowsHide: true,
+    timeout: 640000,
+  });
+  if (login.status !== 0 || !probe())
+    throw new InstallerError(
+      'MCP_PROBE_FAILED',
+      'No se pudo verificar el acceso. Se conserva la configuración MCP anterior.',
+    );
+}
+function installRouter(kitRoot, profile, options, client) {
+  const src = path.join(kitRoot, 'bridge', 'autoeda-bridge.mjs');
+  const bytes = fs.readFileSync(src);
+  const digest = sha256Buffer(bytes);
+  const root = path.join(options.homeDir ?? os.homedir(), '.autoeda', 'bridge', digest);
+  const bin = path.join(root, 'autoeda-bridge.mjs');
+  if (!options.dryRun) {
+    fs.mkdirSync(root, { recursive: true, mode: 0o700 });
+    if (!fs.existsSync(bin)) fs.writeFileSync(bin, bytes, { flag: 'wx', mode: 0o600 });
+    if (
+      fs.lstatSync(bin).isSymbolicLink() ||
+      !fs.statSync(bin).isFile() ||
+      sha256Buffer(fs.readFileSync(bin)) !== digest
+    )
+      throw new InstallerError('BRIDGE_HASH', 'Bridge integrity check failed');
+  }
+  if (!options.dryRun && options.preflight) verifyRouter(bin, options);
+  const args = [bin, 'mcp-local', '--no-interactive'];
+  profile.localEntry =
+    client === 'opencode'
+      ? { type: 'local', command: [process.execPath, ...args] }
+      : {
+          ...(client === 'vscode' || client === 'claude-code' ? { type: 'stdio' } : {}),
+          command: process.execPath,
+          args,
+        };
+}
+
 function mergeJsonMcpConfig(profile, mcpUrl, dryRun, options = {}) {
   const configPath = profile.mcpConfigPath;
   let parsed = {};
@@ -644,7 +797,7 @@ function mergeJsonMcpConfig(profile, mcpUrl, dryRun, options = {}) {
     parsed = parseJsoncObject(originalRaw, configPath);
   }
 
-  const desiredEntry = profile.mcpEntry(mcpUrl);
+  const desiredEntry = profile.localEntry ?? profile.mcpEntry(mcpUrl);
   const existingContainer = getNested(parsed, profile.mcpContainerPath);
   const existingAutoeda = existingContainer?.autoeda;
   const legacyPaths = profile.mcpLegacyContainerPaths ?? [];
@@ -658,7 +811,15 @@ function mergeJsonMcpConfig(profile, mcpUrl, dryRun, options = {}) {
         typeof container.autoeda === 'object',
     );
 
-  const migrate = Boolean(options.migrate);
+  const migrate = Boolean(options.migrate || profile.localEntry);
+  if (profile.localEntry && existingAutoeda) {
+    for (const [key, val] of Object.entries(existingAutoeda)) {
+      if (
+        !['type', 'args', 'command', 'url', 'serverUrl', 'headers', 'auth', 'oauth'].includes(key)
+      )
+        desiredEntry[key] = val;
+    }
+  }
 
   if (
     existingAutoeda &&
@@ -724,7 +885,7 @@ function mergeJsonMcpConfig(profile, mcpUrl, dryRun, options = {}) {
     backupPath = `${configPath}.autoeda.bak`;
     fs.writeFileSync(backupPath, originalRaw, 'utf8');
   }
-  fs.writeFileSync(configPath, nextRaw, 'utf8');
+  replaceConfig(configPath, nextRaw, originalRaw);
 
   return {
     configPath,
@@ -752,7 +913,24 @@ function mergeTomlMcpConfig(profile, mcpUrl, dryRun) {
   }
 
   const normalized = originalRaw.replace(/\r\n/g, '\n');
-  const sectionBlock = `[mcp_servers.autoeda]\nurl = "${mcpUrl}"`;
+  const extra = tomlAutoeda(normalized)
+    .split('\n')
+    .slice(1)
+    .filter(
+      (l) =>
+        l.trim() &&
+        !/^\s*(url|args|command|bearer_token_env_var|http_headers|env_http_headers)\s*=/.test(l),
+    );
+  const sectionBlock = [
+    '[mcp_servers.autoeda]',
+    ...(profile.localEntry
+      ? [
+          'command = ' + JSON.stringify(profile.localEntry.command),
+          'args = ' + JSON.stringify(profile.localEntry.args),
+        ]
+      : ['url = "' + mcpUrl + '"']),
+    ...extra,
+  ].join('\n');
   const sectionRe = /^\[mcp_servers\.autoeda\]\n(?:(?!\[)[^\n]*\n?)*/m;
 
   let nextRaw;
@@ -779,7 +957,7 @@ function mergeTomlMcpConfig(profile, mcpUrl, dryRun) {
     backupPath = `${configPath}.autoeda.bak`;
     fs.writeFileSync(backupPath, originalRaw, 'utf8');
   }
-  fs.writeFileSync(configPath, nextRaw, 'utf8');
+  replaceConfig(configPath, nextRaw, originalRaw);
 
   return {
     configPath,
@@ -803,7 +981,10 @@ function removeAutoedaFromMcpConfig(profile, dryRun) {
     }
     if (dryRun) return { configPath, status: 'would-remove' };
     fs.writeFileSync(`${configPath}.autoeda.bak`, originalRaw, 'utf8');
-    const cleaned = normalized.replace(sectionRe, '\n').replace(/\n{3,}/g, '\n\n').trimStart();
+    const cleaned = normalized
+      .replace(sectionRe, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trimStart();
     fs.writeFileSync(configPath, cleaned, 'utf8');
     return { configPath, status: 'removed' };
   }
@@ -927,7 +1108,7 @@ function verifyInstalled({ profile, catalog, selectedSkills, skillsOnly }) {
       }
       if (profile.mcpFormat === 'toml') {
         mcpConfigured =
-          raw.includes('[mcp_servers.autoeda]') && raw.includes(catalog.mcp.url);
+          tomlAutoeda(raw).includes(catalog.mcp.url) || currentMode(profile, true) === 'managed';
       } else {
         try {
           const parsed = parseJsoncObject(raw, profile.mcpConfigPath);
@@ -943,7 +1124,10 @@ function verifyInstalled({ profile, catalog, selectedSkills, skillsOnly }) {
             }
           }
           mcpConfigured = Boolean(
-            entry && (entry.url === catalog.mcp.url || entry.serverUrl === catalog.mcp.url),
+            entry &&
+            (entry.url === catalog.mcp.url ||
+              entry.serverUrl === catalog.mcp.url ||
+              currentMode(profile, true) === 'managed'),
           );
         } catch {
           issues.push(`Invalid JSON/JSONC in ${profile.mcpConfigPath}`);
@@ -951,7 +1135,9 @@ function verifyInstalled({ profile, catalog, selectedSkills, skillsOnly }) {
         }
       }
       if (!mcpConfigured) {
-        issues.push(`AutoEDA MCP entry pointing to ${catalog.mcp.url} not found in ${profile.mcpConfigPath}`);
+        issues.push(
+          `AutoEDA MCP entry pointing to ${catalog.mcp.url} not found in ${profile.mcpConfigPath}`,
+        );
       }
     }
   }
@@ -1107,12 +1293,28 @@ export async function runInstaller(options) {
 
   let mcpResult = { skipped: true };
   if (!options.skillsOnly) {
+    const mode = currentMode(profile);
+    if (options.unified && options.remote)
+      throw new InstallerError('INVALID_ARGUMENT', 'Choose --unified or --remote');
+    if (options.loginArgs?.includes('--tools') && mode === 'remote' && !options.unified)
+      throw new InstallerError(
+        'MIGRATION_REQUIRED',
+        'Use --unified to request a desktop integration.',
+      );
+    if (
+      (mode === 'managed' && !options.remote) ||
+      (mode !== 'custom' && (options.unified || (options.autoMode && mode === 'empty')))
+    ) {
+      installRouter(kitRoot, profile, options, resolvedClient);
+    }
     mcpResult =
-      profile.mcpFormat === 'toml'
-        ? mergeTomlMcpConfig(profile, catalog.mcp.url, Boolean(options.dryRun))
-        : mergeJsonMcpConfig(profile, catalog.mcp.url, Boolean(options.dryRun), {
-            migrate: Boolean(options.migrate),
-          });
+      mode === 'custom'
+        ? { configPath: profile.mcpConfigPath, status: 'preserved-custom' }
+        : profile.mcpFormat === 'toml'
+          ? mergeTomlMcpConfig(profile, catalog.mcp.url, Boolean(options.dryRun))
+          : mergeJsonMcpConfig(profile, catalog.mcp.url, Boolean(options.dryRun), {
+              migrate: Boolean(options.migrate),
+            });
   }
 
   return {
@@ -1133,7 +1335,7 @@ export async function runInstaller(options) {
 function parseCliArgs(argv) {
   const args = [...argv];
   const command = args[0] && !args[0].startsWith('-') ? args.shift() : 'install';
-  const opts = { command };
+  const opts = { command, autoMode: true, preflight: true, loginArgs: [] };
 
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
@@ -1162,6 +1364,24 @@ function parseCliArgs(argv) {
         break;
       case '--server-mcp-version':
         opts.serverMcpVersion = next();
+        break;
+      case '--email':
+      case '--tools':
+      case '--operations':
+      case '--dir':
+      case '--search-dir': {
+        const value = next();
+        if (!value || value.startsWith('--'))
+          throw new InstallerError('INVALID_ARGUMENT', 'Missing value for ' + arg);
+        opts.loginArgs.push(arg, value);
+        break;
+      }
+      case '--unified':
+        opts.unified = true;
+        break;
+      case '--remote':
+        opts.remote = true;
+        opts.autoMode = false;
         break;
       case '--mcp-only':
         opts.mcpOnly = true;
@@ -1212,6 +1432,12 @@ Options:
   --catalog <path>
   --server-mcp-version <X.Y.Z>
   --plugin
+  --email       Notify this AutoEDA account in the app
+  --tools       kicad,easyeda,esp_idf (only for local file integration)
+  --dir         Folder to inspect with --tools. --search-dir adds an optional location
+  --operations  export,sync (default export)
+  --unified     Use the bundled desktop router for a remote installation
+  --remote      Keep new installations on remote MCP
   --mcp-only
   --skills-only
   --check-remote

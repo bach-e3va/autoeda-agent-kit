@@ -4,7 +4,7 @@ Este archivo define el contrato operativo obligatorio para cualquier agente de I
 
 ## Instrucción universal oficial
 
-> Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para instalar, actualizar o reparar tu conexión con AutoEDA. Detecta tu entorno, sigue las instrucciones oficiales del Agent Kit, instala los skills compatibles, configura el MCP y verifica la conexión real. Ejecuta autónomamente todo lo posible y solicita mi intervención únicamente cuando sea imprescindible.
+> Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para instalar, actualizar o reparar tu conexión con AutoEDA. Detecta tu entorno, sigue las instrucciones oficiales del Agent Kit, instala los skills compatibles, configura una única conexión y verifica la lectura con get_workspace_info sin modificar proyectos. En escritorio usa el instalador unificado, conserva la configuración anterior hasta comprobar el acceso y pide una sola aprobación en Conexiones si hace falta. Incluye archivos locales únicamente si pedí esa integración. Ejecuta autónomamente todo lo posible y solicita mi intervención únicamente cuando sea imprescindible.
 
 ## Procedimiento autónomo obligatorio (15 pasos)
 
@@ -26,7 +26,7 @@ Este archivo define el contrato operativo obligatorio para cualquier agente de I
    - `autoeda-review`
 7. **Detectar versiones obsoletas y duplicados activos:** mantén un **único método efectivo** de instalación para el cliente actual (por ejemplo, en Antigravity: plugin nativo `--plugin`, global o `--scope workspace`, nunca copias activas superpuestas).
 8. **Respaldar antes de reemplazar:** crea respaldo previo de archivos modificados, copias obsoletas o configuraciones MCP antes de actualizar; retira copias obsoletas o duplicadas de las rutas activas del cliente actual **sin eliminar instalaciones usadas por otros agentes** (por ejemplo, no borres `~/.agents/skills/` usado por Codex al limpiar Antigravity).
-9. **Configurar o reparar exclusivamente la entrada MCP de AutoEDA:** registra `https://autoeda-api.bachencode2.workers.dev/mcp` mediante el CLI oficial o fusión segura en la configuración MCP efectiva (catálogo completo por defecto, o `?toolset=inspect` / perfil de dominio solo si el usuario solicita menor consumo de tokens; nunca tokens estáticos ni secretos en disco). Configura el puente opcional `bridge/autoeda-bridge.mjs mcp-local` únicamente cuando el usuario pida cómputo pesado en escritorio.
+9. **Conectar una sola entrada AutoEDA.** En escritorio usa el instalador oficial de cada cliente. Conserva una conexión remota válida y usa `--unified` para migrarla cuando corresponda. El instalador comprueba el acceso antes de cambiar la configuración. Para web usa el endpoint remoto. No copies credenciales de otros clientes.
 10. **Conservar otros servidores, plugins y skills:** preserva intactos todos los demás servidores MCP, plugins, skills ajenos a AutoEDA y personalizaciones locales documentadas.
 11. **Reutilizar OAuth 2.1 válido o iniciar autenticación cuando sea necesario:** si la autorización OAuth 2.1 existente sigue operativa, reutilízala sin forzar reautenticación innecesaria; solo solicita intervención humana en el navegador cuando falte autorización o haya expirado/fallado.
 12. **Verificar integridad SHA-256, servidor y compatibilidad:** ejecuta `node scripts/install.mjs verify --client <cliente> [--plugin|--scope workspace] --check-remote --json` (y `agy plugin validate --strict` cuando aplique plugin nativo de Antigravity) confirmando hashes SHA-256, disponibilidad del servidor remoto y compatibilidad `mcpVersion >= mcpMinVersion`.
@@ -49,6 +49,6 @@ AutoEDA ya está instalado y actualizado. Sin reinstalar skills ni modificar pro
 ## Límites de seguridad y gobernanza
 
 - **No modificar proyectos de ingeniería durante este procedimiento:** instalar, actualizar o reparar AutoEDA no autoriza crear, editar ni eliminar entidades, requisitos, relaciones, propuestas o tareas.
-- **No sustituir el MCP remoto autoritativo ni acceder directamente a Cloudflare D1:** el puente oficial opcional `bridge/autoeda-bridge.mjs mcp-local` está permitido para cómputo local en escritorio (`authoritative: false`, credenciales técnicas `abridge_*`), pero los hitos y compuertas de ingeniería se confirman siempre en AutoEDA remoto.
+- **No sustituir el MCP remoto autoritativo ni acceder directamente a Cloudflare D1:** el proceso de escritorio `bridge/autoeda-bridge.mjs mcp-local` está permitido para cómputo local en escritorio (`authoritative: false`, mismo OAuth del agente, `abridge_*` reservado para archivos), pero los hitos y compuertas de ingeniería se confirman siempre en AutoEDA remoto.
 - **No aprobar propuestas, baselines FSD, revisiones de pinout ni exenciones, ni autoasignar tareas** (`manage_task` con `action: "suggest"` únicamente sugiere).
 - **Si un paso falla**, detén la operación afectada, conserva los respaldos y explica exactamente qué falló y qué acción mínima se requiere.

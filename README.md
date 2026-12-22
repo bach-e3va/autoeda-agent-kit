@@ -1,5 +1,11 @@
 # AutoEDA Agent Kit
 
+### Conectar el escritorio
+
+Desde la copia verificada del kit, ejecuta `node scripts/install.mjs install --client codex` o indica el cliente correspondiente. El instalador prepara una sola entrada y verifica la lectura antes de cambiar la configuración. Usa `--unified` para migrar una entrada remota, o `--remote` para una instalación remota. Las entradas personalizadas se conservan.
+
+Si falta autorización, revisa Conexiones desde la cuenta propietaria. Puedes abrir el enlace, escanear el QR o introducir el código. Con `--email` la solicitud también aparece en la aplicación. Solo para archivos locales añade, por ejemplo, `--tools kicad --dir ./hardware --operations export`. La búsqueda en `--search-dir` requiere una acción del propietario. Ninguna carpeta queda seleccionada por defecto.
+
 Distribución oficial, instalador verificado y catálogo SHA-256 de **Agent Skills** y configuración **MCP remota** para conectar clientes de IA compatibles con **AutoEDA** (fuente canónica de versiones y hashes en [`catalog.json`](./catalog.json)).
 
 - **Aplicación web:** https://autoeda.pages.dev
@@ -16,7 +22,7 @@ Distribución oficial, instalador verificado y catálogo SHA-256 de **Agent Skil
 Copia y entrega esta única instrucción tal cual en tu cliente de IA para instalar, actualizar o reparar AutoEDA:
 
 ```text
-Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para instalar, actualizar o reparar tu conexión con AutoEDA. Detecta tu entorno, sigue las instrucciones oficiales del Agent Kit, instala los skills compatibles, configura el MCP y verifica la conexión real. Ejecuta autónomamente todo lo posible y solicita mi intervención únicamente cuando sea imprescindible.
+Usa el repositorio oficial https://github.com/bach-e3va/autoeda-agent-kit para instalar, actualizar o reparar tu conexión con AutoEDA. Detecta tu entorno, sigue las instrucciones oficiales del Agent Kit, instala los skills compatibles, configura una única conexión y verifica la lectura con get_workspace_info sin modificar proyectos. En escritorio usa el instalador unificado, conserva la configuración anterior hasta comprobar el acceso y pide una sola aprobación en Conexiones si hace falta. Incluye archivos locales únicamente si pedí esa integración. Ejecuta autónomamente todo lo posible y solicita mi intervención únicamente cuando sea imprescindible.
 ```
 
 > **Intervención humana imprescindible:** El agente automatiza la detección, respaldo, instalación de Skills, configuración MCP y verificación cuando el entorno lo permite, pero **solo tú** puedes iniciar sesión con Google, completar el consentimiento OAuth 2.1 en el navegador, aprobar permisos en `/connections` o reiniciar el cliente si su caché conserva un catálogo previo.

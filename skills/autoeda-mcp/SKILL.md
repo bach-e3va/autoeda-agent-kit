@@ -24,7 +24,7 @@ AutoEDA is the deterministic source of truth for electronics engineering (no LLM
 - **Protocol & Auth:** MCP `2026-07-28` over stateless Streamable HTTP · OAuth 2.1 (`S256` PKCE, CIMD, DCR)
 - **Setup Discovery / Catalog:** `https://autoeda-api.bachencode2.workers.dev/api/v1/mcp/setup` · `https://autoeda.pages.dev/skills/catalog.json`
 
-### Official Optional Desktop Compute Bridge (`autoeda-mcp-local`)
+### Desktop connection (`autoeda-mcp-local`)
 
 Use the remote MCP as the authoritative source. For heavy local computation without consuming Cloudflare Workers Free `10 ms` CPU (and without asking the user for a second Bridge permission), use the official unified `stdio` router (`autoeda-bridge mcp-local`):
 
@@ -55,9 +55,10 @@ Prefer a focused `?toolset=<profile>` URL parameter to reduce schema tokens; unk
 ## Client Setup & Verification
 
 1. **Install complete skills (including `references/`):**
-   - `npx --yes skills@latest add bach-e3va/autoeda-agent-kit --copy -g -y` (or `node scripts/install.mjs install --client <client>`).
+   - Desktop: run `node scripts/install.mjs install --client <client>` in the verified Agent Kit. Keep a working remote connection unless migrating with `--unified`. Use one server. The installer checks the router before switching. Never copy credentials from the host client.
+   - If needed, the owner can approve the request in Connections from any signed-in device within 10 minutes. Use the QR, link, temporary code or `--email` for an in-app notification. Match the reference with the originating PC. Only request `--tools`, `--dir`, `--operations` and optional `--search-dir` for requested file work. Wait for verified access before reporting success.
    - Web/mobile clients (Claude / Google Gemini / ChatGPT): configure the remote MCP URL in the web UI (which syncs to mobile where supported) and upload/attach `SKILL.md` + needed `references/`.
-2. **Configure remote MCP safely** (preserve existing servers, never write tokens into config):
+2. **Remote-only configuration for clients without local execution or when explicitly requested** (preserve existing servers, never write tokens into config):
    - **Antigravity:** `agy mcp add autoeda https://autoeda-api.bachencode2.workers.dev/mcp` (or `~/.gemini/config/mcp_config.json`), then **Authenticate** / `/mcp`.
    - **OpenAI Codex:** `codex mcp add autoeda --url https://autoeda-api.bachencode2.workers.dev/mcp` then `codex mcp login autoeda`.
    - **Claude Code:** `claude mcp add --transport http autoeda https://autoeda-api.bachencode2.workers.dev/mcp`, then `/mcp`.

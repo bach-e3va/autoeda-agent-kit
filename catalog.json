@@ -27,13 +27,13 @@
       "mcpMinVersion": "4.0.0",
       "publishedAt": "2026-12-19",
       "changelog": "3.6.0 · Revisión provisional, evidencia eléctrica y exportaciones de Pinout con control de vigencia. Unreleased: Independent FSD/context snapshot routing and partial pending actions; FRESH gate evidence preserved. 3.5.0: referencia compacta por variante de resolve_requirement_issue (references/resolve-requirement-issue.md) para clientes que no despliegan el esquema discriminado completo; 3.4.0: corrección de la recuperación idempotente de resolve_requirement_issue (misma clave y payload, ventana de 7 días), baseline_prepare exige snapshot requirements/overview FRESH y waiver_prepare readiness FRESH (las escrituras no recomputan FSD), caducidad temporal de snapshots por expiración de waivers, epoch de la observación exigido en las preparaciones, eficiencia de llamadas y mcpMinVersion 3.3.0; 3.3.0: resolve_requirement_issue como única vía MCP de cierre técnico (record_semantic_review nunca cierra), idempotencyKey y versiones obligatorias con recibos reutilizados, variantes system_question/system_condition y preparación de baseline/waiver sin decidir; catálogo estable de 47 herramientas.",
-      "sha256": "44d74e6b1c72b1a1f14c21c9c6596c1229c96e06820525d0fc7a83d371bb70be",
+      "sha256": "7c102a98c22f7e1bec08c2fef6062f32111e1b1e2a18103ce05f234d871ae92c",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-mcp/SKILL.md",
-          "sha256": "44d74e6b1c72b1a1f14c21c9c6596c1229c96e06820525d0fc7a83d371bb70be",
-          "bytes": 10266
+          "sha256": "7c102a98c22f7e1bec08c2fef6062f32111e1b1e2a18103ce05f234d871ae92c",
+          "bytes": 10830
         },
         {
           "path": "AGENTS.md",

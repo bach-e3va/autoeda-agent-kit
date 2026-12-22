@@ -25,7 +25,11 @@ También compatible con `npx`:
 npx --yes skills@latest add bach-e3va/autoeda-agent-kit --agent cursor --copy -g -y
 ```
 
-### 2. Configurar o reparar el MCP remoto
+### 2. Comprobar la conexión unificada
+
+Si el instalador ya configuró la entrada de escritorio, sigue directamente con la verificación. Para migrar una entrada remota, repite el comando de instalación con `--unified`. El propietario puede autorizar desde Conexiones en cualquier sesión de su cuenta. Comprueba la referencia indicada por el equipo de origen. Conserva una sola entrada por cliente.
+
+#### Configuración manual exclusiva para el modo remoto
 
 Usa el enlace 1-clic desde https://autoeda.pages.dev/mcp (`cursor://anysphere.cursor-deeplink/mcp/install?...`), o deja que `scripts/install.mjs` fusione exclusivamente `autoeda` en `~/.cursor/mcp.json` conservando el resto de servidores:
 
