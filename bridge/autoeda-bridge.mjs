@@ -31785,8 +31785,11 @@ function createMcpLocalHandler(options) {
       if (!cachedRemoteTools.some((t) => t.name === name))
         throw new Error("Herramienta fuera del perfil MCP activo");
     }
-    if (preview)
+    if (preview) {
+      if (client.compatibleEngine && !await client.compatibleEngine())
+        return remote.callTool(name, args);
       return callTool(preview, args);
+    }
     if (!powerRead)
       return remote.callTool(name, args);
     try {
@@ -31797,6 +31800,8 @@ function createMcpLocalHandler(options) {
       if (!isRemote503Error(err))
         throw err;
     }
+    if (client.compatibleEngine && !await client.compatibleEngine())
+      throw new Error("El servidor no est\xE1 disponible y las versiones del motor difieren.");
     return withFallbackFlag(await callTool("local_compute_power_budget", args));
   }
   return async (message) => {
@@ -32331,12 +32336,19 @@ var McpOAuthClient = class {
   async callRemoteTool(name, args) {
     return this.callRemoteMcp("tools/call", { name, arguments: args });
   }
+  async compatibleEngine() {
+    const { server } = extractStructuredPayload(await this.callRemoteTool("get_workspace_info", { sections: ["server"] }));
+    const advertised = server;
+    return advertised?.version === APP_VERSION && Object.entries(AUTOEDA_ENGINE_METADATA).every(([key, value]) => advertised.engineVersions?.[key] === value);
+  }
   async getProject(projectId) {
     const res = extractStructuredPayload(await this.callRemoteTool("get_workspace_info", { projectId }));
     const project = res.project ?? {};
+    if (project.id !== projectId || !project.name)
+      throw new Error("El servidor no devolvi\xF3 el proyecto solicitado.");
     return {
       project: {
-        id: project.id ?? projectId,
+        id: project.id,
         name: project.name ?? projectId,
         description: project.description ?? null,
         policyProfile: project.policyProfile
@@ -32355,6 +32367,8 @@ var McpOAuthClient = class {
         limit,
         offset
       }));
+      if (!Array.isArray(payload.entities) || typeof payload.total !== "number")
+        throw new Error("P\xE1gina incompleta de entidades.");
       const rawRows = Array.isArray(payload.entities) ? payload.entities : [];
       for (const row of rawRows) {
         let data = {};
@@ -32365,7 +32379,7 @@ var McpOAuthClient = class {
               data = parsed;
             }
           } catch {
-            data = {};
+            throw new Error("Entidad con datos inv\xE1lidos. Actualiza antes de calcular.");
           }
         } else if (row.data && typeof row.data === "object" && !Array.isArray(row.data)) {
           data = row.data;
@@ -32382,8 +32396,10 @@ var McpOAuthClient = class {
         });
       }
       const total = typeof payload.total === "number" ? payload.total : collected.length;
-      if (collected.length >= total || rawRows.length === 0)
+      if (collected.length === total)
         break;
+      if (collected.length > total || !rawRows.length)
+        throw new Error("La colecci\xF3n de entidades cambi\xF3 durante la lectura.");
       offset = collected.length;
     }
     return collected;
@@ -32394,6 +32410,8 @@ var McpOAuthClient = class {
     let offset = 0;
     while (true) {
       const payload = extractStructuredPayload(await this.callRemoteTool("list_relations", { projectId, limit, offset }));
+      if (!Array.isArray(payload.relations) || typeof payload.hasMore !== "boolean" || payload.hasMore && !payload.relations.length)
+        throw new Error("P\xE1gina incompleta de relaciones.");
       const rawRows = Array.isArray(payload.relations) ? payload.relations : [];
       for (const row of rawRows) {
         collected.push({
