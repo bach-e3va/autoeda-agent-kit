@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "kitVersion": "4.0.0",
+  "kitVersion": "4.1.0",
   "updatedAt": "2026-12-29",
   "repositoryUrl": "https://github.com/bach-e3va/autoeda-agent-kit",
-  "releaseTag": "v4.0.0",
+  "releaseTag": "v4.1.0",
   "mcp": {
     "url": "https://autoeda-api.bachencode2.workers.dev/mcp",
     "transport": "streamable-http",

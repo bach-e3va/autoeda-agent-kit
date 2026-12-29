@@ -5,7 +5,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Unreleased]
 
-- Sincronización de Skills y Bridge autocontenido desde AutoEDA (`776ba73`): `autoeda-workflow` 1.7.3, `autoeda-requirements` 4.2.3, `autoeda-architecture` 3.1.0, `autoeda-power` 4.2.2, `autoeda-components` 3.1.0, `autoeda-pin-assignment` 3.1.2 y `autoeda-review` 3.7.2.
+## [4.1.0] - 2026-12-29
+
+- Sincronización de Skills y Bridge autocontenido desde AutoEDA `v4.1.0` (`d071845`): `autoeda-workflow` 1.7.3, `autoeda-requirements` 4.2.3, `autoeda-architecture` 3.1.0, `autoeda-power` 4.2.2, `autoeda-components` 3.1.0, `autoeda-pin-assignment` 3.1.2 y `autoeda-review` 3.7.2.
 - Las guías delimitan las fuentes autorizadas, permiten omitir la entrevista cuando no quedan decisiones materiales pendientes, refuerzan la relectura tras cambios efectivos, las citas en texto plano y la cabecera ejecutiva de tres líneas en informes técnicos.
 
 ## [4.0.0] - 2026-12-21
