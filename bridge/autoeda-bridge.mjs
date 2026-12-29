@@ -1986,16 +1986,17 @@ var AUTOEDA_ENGINE_METADATA = {
   reqRulesVersion: "req-rules-2.0.0",
   reqRuleRange: "REQ-Q001..REQ-Q020",
   arcRulesVersion: "arc-rules-1.2.0",
-  arcRuleRange: "ARC-001..ARC-023",
+  arcRuleRange: "ARC-001..ARC-026",
   pwrRulesVersion: "pwr-rules-2.0.0",
   pwrRuleRange: "PWR-001..PWR-036",
-  pinRulesVersion: "pin-rules-2.4.0",
+  pinRulesVersion: "pin-rules-2.5.0",
   pinRuleRange: "PIN-001..PIN-026",
   compRuleRange: "COMP-001..COMP-007, COMP-PKG-MISMATCH, COMP-RATINGS, COMP-PROVENANCE, COMP-REQ-001..COMP-REQ-003",
   bomModelVersion: "1.2.0",
   bomRuleRange: "BOM-001..BOM-005, BOM-LIBTYPE-UNKNOWN, BOM-MODE-COMPAT",
   cadRulesVersion: "cad-rules-1.2.0",
-  cadRuleRange: "CAD-001..CAD-015",
+  cadRuleRange: "CAD-001..CAD-015, CAD-PASSIVE-001..CAD-PASSIVE-004",
+  icRuleRange: "IC-* (I2C, SPI, UART, CAN, RS485, I2S, DC, BACKPOWER, POWER-MODE, RESET)",
   fwRulesVersion: "fw-rules-1.2.0",
   fwRuleRange: "FW-001..FW-016",
   rskRuleRange: "RSK-001..RSK-004",
@@ -2107,7 +2108,7 @@ var MCP_TOOL_CATALOG = {
     domain: "fsd",
     effect: "READ",
     permission: "read",
-    description: 'Read selected records/snapshots; never compute. sections: ["fsd"] reads requirements/context, materialized by compute_context({ module: "requirements", view: "context" }), independent of render_document({ kind: "fsd" }) documentation.',
+    description: 'Lee registros y snapshots seleccionados de Requisitos sin recalcular. sections: ["fsd"] lee requirements/context (materializado por compute_context({ module: "requirements", view: "context" })), independiente de render_document({ kind: "fsd" }).',
     annotations: READ_ONLY_ANNOTATIONS("Get Requirements and Governance Context")
   },
   record_semantic_review: {
@@ -2205,7 +2206,7 @@ var MCP_TOOL_CATALOG = {
     domain: "validation",
     effect: "COMPUTE",
     permission: "read",
-    description: 'Materialize module snapshots when MISSING/STALE or force: true. module: "requirements", view: "context" feeds get_requirements_context sections: ["fsd"]; separate from render_document({ kind: "fsd" }) \u2192 requirements/fsd.',
+    description: 'Materializa snapshots de m\xF3dulo cuando est\xE1n MISSING/STALE o con force: true. module: "requirements", view: "context" alimenta get_requirements_context sections: ["fsd"]; separado de render_document({ kind: "fsd" }) \u2192 requirements/fsd.',
     annotations: COMPUTE_ANNOTATIONS("Compute Module Context Snapshot")
   },
   validate_project: {
@@ -2253,7 +2254,7 @@ var MCP_TOOL_CATALOG = {
     domain: "documentation",
     effect: "COMPUTE",
     permission: "read",
-    description: 'Render FSD/SyRS/StRS or Design Package from draft/baseline/snapshot. kind: "fsd" materializes requirements/fsd documentation, never requirements/context read by get_requirements_context; use compute_context({ module: "requirements", view: "context" }) for that.',
+    description: 'Renderiza FSD/SyRS/StRS o Design Package desde borrador, l\xEDnea base o snapshot. kind: "fsd" materializa documentaci\xF3n requirements/fsd, nunca requirements/context le\xEDdo por get_requirements_context; usa compute_context({ module: "requirements", view: "context" }) para ello.',
     annotations: COMPUTE_ANNOTATIONS("Render Engineering Document")
   },
   // --- Grupo G: Pinout y perfiles ---
@@ -2551,7 +2552,7 @@ var REQUIREMENT_METROLOGY = {
     domain: "time",
     label: "Tiempo",
     intervalComparable: true,
-    scales: { s: 1, ms: 1e-3, us: 1e-6, ns: 1e-9, min: 60, h: 3600 },
+    scales: { s: 1, ms: 1e-3, us: 1e-6, ns: 1e-9, min: 60, h: 3600, d: 86400 },
     min: 0
   },
   cost: {
@@ -2801,8 +2802,8 @@ function convertQuantityValue(value, from, to, quantity) {
     return null;
   from = normalizeUnit(from);
   to = normalizeUnit(to);
-  const magnitude = quantity ? metrologyQuantity(quantity) : void 0;
-  if (quantity && !magnitude)
+  const magnitude2 = quantity ? metrologyQuantity(quantity) : void 0;
+  if (quantity && !magnitude2)
     return null;
   if (quantity === "temperature" && from === "K" && to === "K")
     return value;
@@ -2810,7 +2811,7 @@ function convertQuantityValue(value, from, to, quantity) {
     return value > 0 ? convertQuantityValue(value, from, to, "power") : null;
   }
   if (from === to)
-    return Object.values(REQUIREMENT_METROLOGY).some((m) => (!magnitude || m.domain === magnitude.domain) && Object.hasOwn(m.scales, from)) ? value : null;
+    return Object.values(REQUIREMENT_METROLOGY).some((m) => (!magnitude2 || m.domain === magnitude2.domain) && Object.hasOwn(m.scales, from)) ? value : null;
   if (!quantity || quantity === "temperature") {
     if (from === "K" && to === "C")
       return value - 273.15;
@@ -2907,7 +2908,13 @@ function physicalInterval(spec) {
   };
 }
 function coversInterval(outer, inner) {
-  return intervalContains(outer, inner.min) && intervalContains(outer, inner.max);
+  for (const interval of [outer, inner]) {
+    if (!(interval.min <= interval.max) || interval.min === interval.max && (!Number.isFinite(interval.min) || interval.minOpen || interval.maxOpen))
+      return false;
+  }
+  const low = compareFiniteValues(inner.min, outer.min);
+  const high = compareFiniteValues(inner.max, outer.max);
+  return (low > 0 || low === 0 && (!Number.isFinite(inner.min) || !outer.minOpen || !!inner.minOpen)) && (high < 0 || high === 0 && (!Number.isFinite(inner.max) || !outer.maxOpen || !!inner.maxOpen));
 }
 function specHasFiniteBounds(spec) {
   return spec.operator === "range" ? Number.isFinite(spec.min) && Number.isFinite(spec.max) && spec.min <= spec.max : Number.isFinite(spec.limit);
@@ -3038,13 +3045,13 @@ function physicalChecks(r, res, modes, parent, startups) {
   ]) {
     if (checks.some((c) => c.kind === kind))
       continue;
-    const applicable = kind === "sequence" && r.sequenceOrder !== void 0 || kind === "startup" && (e?.enableS !== void 0 || !!e?.riseS) || kind === "conversion" && !!stage;
+    const applicable2 = kind === "sequence" && r.sequenceOrder !== void 0 || kind === "startup" && (e?.enableS !== void 0 || !!e?.riseS) || kind === "conversion" && !!stage;
     checks.push({
       targetId: res.id,
       kind,
-      status: applicable ? "unknown" : "not_applicable",
+      status: applicable2 ? "unknown" : "not_applicable",
       values: {},
-      message: applicable ? "Falta el perfil temporal o de etapa" : "Sin escenario declarado"
+      message: applicable2 ? "Falta el perfil temporal o de etapa" : "Sin escenario declarado"
     });
   }
   return checks;
@@ -3089,41 +3096,73 @@ function dischargeBattery(s, draw) {
     const peak = equilibrium("peak");
     if (!peak)
       return null;
-    maxPeakDropV = Math.max(maxPeakDropV, r * peak.current);
-    minPeakTerminalV = Math.min(minPeakTerminalV, peak.v);
     const timed = peak.current > avg.current && m.maxPulseWidthS !== void 0;
     if (timed && m.pulseWidthS === void 0 && peak.v >= cutoff)
       return null;
     const reason = peak.v < cutoff ? "cutoff" : timed && m.pulseWidthS > m.maxPulseWidthS || peak.current > (m.maxPulseA ?? Infinity) || avg.current > (s.currentMaxA ?? Infinity) ? "protection" : "";
+    if (!reason || !hours && !points.length) {
+      maxPeakDropV = Math.max(maxPeakDropV, r * peak.current);
+      minPeakTerminalV = Math.min(minPeakTerminalV, peak.v);
+    }
     return { ...avg, reason };
   }
   outer: for (let i = m.curve.length - 1; i > 0; i--) {
     const high = m.curve[i], low = m.curve[i - 1], steps = flat ? 1 : Math.max(1, Math.ceil(64 * (high.soc - low.soc)));
     const ds = (high.soc - low.soc) / steps;
-    for (let j = 0; j <= steps; j++) {
-      const f = j / steps;
-      const at = (x) => sample(high.openV + (low.openV - high.openV) * x, high.resistanceOhm + (low.resistanceOhm - high.resistanceOhm) * x);
-      const p = at(f);
-      if (!p)
+    const at = (x) => sample(high.openV + (low.openV - high.openV) * x, high.resistanceOhm + (low.resistanceOhm - high.resistanceOhm) * x);
+    const start = at(0);
+    if (!start)
+      return null;
+    if (!points.length)
+      points.push({ hours, soc: high.soc, voltageV: start.v });
+    if (start.reason) {
+      end = start.reason;
+      break;
+    }
+    for (let j = 0; j < steps; j++) {
+      const left = j / steps, center = (j + 0.5) / steps, right = (j + 1) / steps;
+      let mid = flat ? start : at(center);
+      if (!mid)
         return null;
-      if (!j || points.at(-1)?.hours !== hours)
-        points.push({ hours, soc: high.soc - ds * j, voltageV: p.v });
-      if (p.reason) {
-        end = p.reason;
-        break outer;
-      }
-      if (j === steps)
-        break;
-      const mid = flat ? p : at((j + 0.5) / steps);
-      if (!mid || mid.current <= 0)
+      let last = mid.reason || flat ? mid : at(right);
+      if (!last)
         return null;
-      if (mid.reason) {
-        end = mid.reason;
-        break outer;
+      let used = ds;
+      if (last.reason) {
+        let lo = mid.reason ? left : center, hi = mid.reason ? center : right;
+        end = last.reason;
+        for (let k = 0; k < 48; k++) {
+          const x = (lo + hi) / 2;
+          if (x === lo || x === hi)
+            break;
+          const probe = at(x);
+          if (!probe)
+            return null;
+          if (probe.reason) {
+            hi = x;
+            end = probe.reason;
+          } else
+            lo = x;
+        }
+        last = at(lo);
+        mid = at((left + lo) / 2);
+        if (!last || !mid || last.reason || mid.reason || mid.current <= 0)
+          return null;
+        const spanH = capacity * (high.soc - low.soc) * (hi - lo) / Math.min(last.current, mid.current);
+        if (!Number.isFinite(spanH) || spanH > 1e-8)
+          return null;
+        used = (high.soc - low.soc) * (lo - left);
+        if (!used)
+          break outer;
       }
-      const dt = capacity * ds / mid.current;
+      if (mid.current <= 0)
+        return null;
+      const dt = capacity * used / mid.current;
       energyWh += dt * mid.current * mid.v;
       hours += dt;
+      points.push({ hours, soc: Math.max(low.soc, high.soc - ds * j - used), voltageV: last.v });
+      if (end !== "capacity")
+        break outer;
     }
   }
   return Number.isFinite(hours + energyWh) ? {
@@ -3186,6 +3225,36 @@ function stagePoint(r, vin, i, vout, ambient) {
   const loss = vin * input - vout * i;
   return { input, vout, loss: loss >= 0 ? loss : null };
 }
+function conversionEnvelope(rail, vin, vout, low, high, ambient) {
+  const curve = rail.model?.efficiencyCurve;
+  const start = stagePoint(rail, vin, low, vout, ambient), end = stagePoint(rail, vin, high, vout, ambient);
+  if (!start || !end || low > high)
+    return null;
+  let input = Math.max(start.input, end.input);
+  let loss = start.loss === null || end.loss === null ? null : Math.max(start.loss, end.loss);
+  if (curve && high > low) {
+    if (low < curve.points[0].currentA)
+      return null;
+    for (let k = 1; k < curve.points.length; k++) {
+      const p = curve.points[k - 1], q = curve.points[k];
+      if (q.currentA <= low || p.currentA >= high)
+        continue;
+      const slope = (q.eta - p.eta) / (q.currentA - p.currentA);
+      const intercept = p.eta - slope * p.currentA;
+      const stationary = slope > 0 && intercept > 0 ? (Math.sqrt(intercept) - intercept) / slope : null;
+      for (const i of [q.currentA, stationary]) {
+        if (i === null || i <= low || i >= high || i <= p.currentA || i > q.currentA)
+          continue;
+        const point = stagePoint(rail, vin, i, vout, ambient);
+        if (!point)
+          return null;
+        input = Math.max(input, point.input);
+        loss = loss === null || point.loss === null ? null : Math.max(loss, point.loss);
+      }
+    }
+  }
+  return { input, loss, vout };
+}
 var JEDEC_THERMAL_DERATING_FACTORS = {
   jesd51_3_1s: { standard: 1, compact_pcb: 1.15 },
   jesd51_7_2s2p: { standard: 1.25, compact_pcb: 1.5 },
@@ -3202,22 +3271,6 @@ function effectiveThermalResistanceJa(thermal) {
     return null;
   }
   return thermal.rthJaCPerW * thermalDeratingFactor(thermal);
-}
-function extremeLoss(r, vin, i, t, vinMin) {
-  if (r.topology === "direct")
-    return null;
-  const v = range(r);
-  const targetVout = switching(r) ? v.maxV : v.minV;
-  const highVinLoss = stagePoint(r, vin, i, targetVout, t)?.loss ?? null;
-  if (switching(r) && vinMin !== void 0 && vinMin !== null && Number.isFinite(vinMin) && vinMin > 0 && vinMin !== vin) {
-    const lowVinLoss = stagePoint(r, vinMin, i, targetVout, t)?.loss ?? null;
-    if (highVinLoss === null)
-      return lowVinLoss;
-    if (lowVinLoss === null)
-      return highVinLoss;
-    return Math.max(highVinLoss, lowVinLoss);
-  }
-  return highVinLoss;
 }
 function thermalRise(r, peak, base) {
   const th = r.thermal;
@@ -3385,6 +3438,7 @@ function powerOperatingStates(entities, modeId) {
 
 // ../../packages/engineering/dist/power/network.js
 var plus = (a, b) => a === null || b === null ? null : a + b;
+var maximum = (a, b) => a === null || b === null ? null : Math.max(a, b);
 var MAX_SOLVER_ITERATIONS = 64;
 var CONVERGENCE_EPS = 1e-9;
 function demand(loads, modeId, v, peak, railId, activeGroupRail) {
@@ -3438,7 +3492,7 @@ function solveNetwork(o) {
       const nodes = /* @__PURE__ */ new Map(), draw = /* @__PURE__ */ new Map();
       const corner = peak2 ? "minV" : "nomV";
       const selected = /* @__PURE__ */ new Map();
-      function add(id, n) {
+      function add2(id, n) {
         draw.set(id, plus(draw.has(id) ? draw.get(id) : 0, n));
       }
       let ok = false;
@@ -3488,7 +3542,15 @@ function solveNetwork(o) {
           if (old && old.out !== null && old.vin !== null) {
             vDelta = Math.max(vDelta, Math.abs(vo - old.out), Math.abs(vi - old.vin));
           }
-          nodes.set(id, { vin: vi, out: vo, load: null, input: null, loss: null });
+          nodes.set(id, {
+            vin: vi,
+            out: vo,
+            load: null,
+            input: null,
+            loss: null,
+            steadyInput: null,
+            steadyLoss: null
+          });
         }
         if (collapsed || nonFinite)
           break;
@@ -3497,22 +3559,43 @@ function solveNetwork(o) {
           const local = o.byRail.get(id) ?? [];
           const v = n.out;
           let load = demand(local, mode.id, v, peak2, id, activeGroupRail);
+          let steady = peak2 ? demand(local, mode.id, v, false) : load;
           if (ramps?.has(id)) {
             const e = r.model.event;
             load = plus(load, e.capacitanceF * v / e.riseS);
           }
-          for (const child of o.children.get(id) ?? [])
+          for (const child of o.children.get(id) ?? []) {
             load = plus(load, nodes.get(child.id)?.input ?? null);
+            steady = plus(steady, nodes.get(child.id)?.steadyInput ?? null);
+          }
           n.load = load;
           if (states[id] === "disabled") {
             const unpowered = states[r.parentId] === "disabled";
             const off = r.model?.shutdownA;
             n.input = load !== 0 ? null : unpowered ? 0 : off === void 0 ? null : off + (r.model?.leakageA ?? 0) + (r.model?.reverseA ?? 0);
             n.loss = n.input === null ? null : n.vin * n.input;
+            n.steadyInput = n.input;
+            n.steadyLoss = n.loss;
           } else if (states[id] !== "transitioning" && load !== null) {
-            const point2 = stagePoint(r, n.vin, load, n.out, Math.max(o.ambient ?? -Infinity, r.thermal?.ambientMaxC ?? -Infinity));
-            n.input = point2?.input ?? null;
-            n.loss = point2?.loss ?? null;
+            const ambient = o.dischargeTemperatureC ?? Math.max(o.ambient ?? -Infinity, r.thermal?.ambientMaxC ?? -Infinity);
+            const base = steady === null ? null : stagePoint(r, n.vin, steady, v, ambient);
+            let result = base;
+            if (peak2) {
+              result = r.model?.efficiencyCurve ? steady === null ? null : conversionEnvelope(r, n.vin, v, steady, load, ambient) : stagePoint(r, n.vin, load, v, ambient);
+            }
+            n.input = result?.input ?? null;
+            n.loss = result?.loss ?? null;
+            n.steadyInput = base?.input ?? null;
+            n.steadyLoss = base?.loss ?? null;
+            if (peak2 && r.topology === "ldo" && !o.children.get(id)?.length && local.length && local.every((l) => l.data.model?.behavior === "resistance")) {
+              const band = range(r);
+              const vertex = n.vin / 2;
+              if (vertex > band.minV && vertex < band.maxV) {
+                const atVertex = (i) => i === null || v <= 0 ? null : stagePoint(r, n.vin, i * vertex / v, vertex, ambient)?.loss ?? null;
+                n.loss = maximum(n.loss, atVertex(load));
+                n.steadyLoss = maximum(n.steadyLoss, atVertex(steady));
+              }
+            }
           }
           if (n.load !== null && !Number.isFinite(n.load) || n.input !== null && !Number.isFinite(n.input) || n.loss !== null && !Number.isFinite(n.loss)) {
             nonFinite = true;
@@ -3522,20 +3605,20 @@ function solveNetwork(o) {
             continue;
           const p = selected.get(id);
           if (!p)
-            add(r.parentId, n.input);
+            add2(r.parentId, n.input);
           else if (p.kind !== "supplement")
-            add(p.sourceId, n.input);
+            add2(p.sourceId, n.input);
           else {
             const limit = p.primaryLimitA, a = n.input;
             if (a === null || volts(r.parentId) <= 0 || volts(p.sourceId) <= 0) {
-              add(p.sourceId, null);
-              add(r.parentId, null);
+              add2(p.sourceId, null);
+              add2(r.parentId, null);
               continue;
             }
             const primary = Math.min(a, limit);
             const charge = Math.min(p.chargeA ?? 0, (limit - primary) * volts(r.parentId) * (p.chargeEfficiency ?? 1) / volts(p.sourceId));
-            add(r.parentId, primary + charge * volts(p.sourceId) / (volts(r.parentId) * (p.chargeEfficiency ?? 1)));
-            add(p.sourceId, a - primary - charge);
+            add2(r.parentId, primary + charge * volts(p.sourceId) / (volts(r.parentId) * (p.chargeEfficiency ?? 1)));
+            add2(p.sourceId, a - primary - charge);
           }
         }
         if (nonFinite)
@@ -3588,6 +3671,8 @@ function solveNetwork(o) {
           n.input = null;
           n.load = null;
           n.loss = null;
+          n.steadyLoss = null;
+          n.steadyInput = null;
           failedRails.add(id);
         }
         for (const id of src.keys())
@@ -3682,15 +3767,15 @@ function solveNetwork(o) {
       }
     }
     const peak = solve2(true, corners?.[0], void 0, groupScenarios[0]);
-    const maxCurrent = (a, b) => a === null || b === null ? null : Math.max(a, b);
     const get = (m, id) => m.has(id) ? m.get(id) : 0;
     const worst = /* @__PURE__ */ new Map();
     const accumulate = (result) => {
       for (const id of src.keys()) {
         const current = get(result.draw, id);
-        worst.set(id, worst.has(id) ? maxCurrent(worst.get(id), current) : current);
+        worst.set(id, worst.has(id) ? maximum(worst.get(id), current) : current);
       }
     };
+    accumulate(typ);
     accumulate(peak);
     const allCorners = corners ?? [];
     for (let sIdx = 0; sIdx < groupScenarios.length; sIdx += 1) {
@@ -3701,8 +3786,10 @@ function solveNetwork(o) {
         accumulate(result);
         for (const [id, n] of result.nodes) {
           const x = peak.nodes.get(id);
-          x.load = maxCurrent(x.load, n.load);
-          x.input = maxCurrent(x.input, n.input);
+          x.loss = maximum(x.loss, n.loss);
+          x.steadyLoss = maximum(x.steadyLoss, n.steadyLoss);
+          x.load = maximum(x.load, n.load);
+          x.input = maximum(x.input, n.input);
           x.vin = minVoltage(x.vin, n.vin);
           x.out = minVoltage(x.out, n.out);
         }
@@ -3869,8 +3956,9 @@ function solveNetwork(o) {
           message: "Modele el consumo del conductor como carga expl\xEDcita",
           values: {}
         });
-      const ambient = Math.max(o.ambient ?? -Infinity, r.thermal?.ambientMaxC ?? -Infinity);
-      const loss = (a) => a === null ? null : off ? l.loss : extremeLoss(r, vmax, a, ambient, l.vin);
+      const evaluateLoss = corners && r.topology !== "direct";
+      const steadyLossW = evaluateLoss ? maximum(l.steadyLoss, t.loss) : null;
+      const peakLossW = evaluateLoss ? maximum(l.loss, steadyLossW) : null;
       result[mode.id] = {
         state: states[id],
         vinV: t.vin,
@@ -3881,8 +3969,8 @@ function solveNetwork(o) {
         iOutPeakA: i,
         iInA: t.input,
         lossW: r.topology === "direct" && !pathResistance(r) ? null : t.loss,
-        peakLossW: loss(i),
-        steadyLossW: loss(t.load)
+        peakLossW,
+        steadyLossW
       };
       if (path8) {
         const missing3 = !path8.reverseBlocked || path8.transferS > 0 && !r.model?.event;
@@ -3979,18 +4067,18 @@ function canonicalJsonStringify(value) {
   appendCanonicalJson(value, parts);
   return parts.join("");
 }
-var ENGINEERING_EVALUATOR_VERSION = "4.0.0-dag.1";
+var ENGINEERING_EVALUATOR_VERSION = "4.0.0-dag.2";
 var MODULE_EVALUATOR_VERSIONS = {
-  requirements: "req-2.1",
-  architecture: "arc-2.2",
-  components: "comp-2.1",
-  bom: "bom-2.0",
-  power: "pwr-2.3",
-  pinout: "pin-2.4",
+  requirements: "req-2.3",
+  architecture: "arc-2.5",
+  components: "comp-2.2",
+  bom: "bom-2.3",
+  power: "pwr-2.5",
+  pinout: "pin-2.6",
   risks: "rsk-2.0",
   cad: "cad-2.0",
   firmware: "fw-2.0",
-  cross_module: "xmod-2.1"
+  cross_module: "xmod-2.4"
 };
 function sha256Hex2(text) {
   return bytesToHex(sha256(utf8ToBytes(text)));
@@ -4033,6 +4121,9 @@ function canonicalizeCollection(items) {
 // ../../packages/engineering/dist/requirements/specifications.js
 function getRequirementSpecs(req) {
   return [...req.data.specs ?? []];
+}
+function normalizedSpecs(req) {
+  return getRequirementSpecs(req).map((s) => ({ ...s, enforcement: s.enforcement ?? "mandatory" }));
 }
 
 // ../../packages/engineering/dist/validation/missing-data.js
@@ -4278,6 +4369,12 @@ function hasRequiredTopologyParams(rail) {
   }
   return true;
 }
+function selectVerificationSpec(data, requirement) {
+  const info = POWER_METRIC_INFO[data.metric];
+  const compatibleSpecs = requirement ? getRequirementSpecs(requirement).filter((spec) => spec.quantity === info.quantity && spec.unit === info.unit) : [];
+  const selected = data.specId ? compatibleSpecs.filter(({ id }) => id === data.specId) : compatibleSpecs.filter(({ condition, context }) => !condition?.trim() && !context?.modeId && !context?.scenarioId);
+  return { compatibleSpecs, spec: selected.length === 1 ? selected[0] : void 0 };
+}
 function evaluateVerification(verification, requirement, actual, findings, bound, warn = REQUIREMENT_MARGIN_WARN_PCT) {
   const { metric, requirementId, targetId } = verification.data;
   const info = POWER_METRIC_INFO[metric];
@@ -4304,9 +4401,7 @@ function evaluateVerification(verification, requirement, actual, findings, bound
       marginPct: null
     };
   }
-  const compatibleSpecs = getRequirementSpecs(requirement).filter((spec2) => spec2.quantity === info.quantity && spec2.unit === info.unit);
-  const selected = verification.data.specId ? compatibleSpecs.filter(({ id }) => id === verification.data.specId) : compatibleSpecs.filter(({ condition, context }) => !condition?.trim() && !context?.modeId && !context?.scenarioId);
-  const spec = selected.length === 1 ? selected[0] : void 0;
+  const { compatibleSpecs, spec } = selectVerificationSpec(verification.data, requirement);
   if (!spec) {
     findings.push({
       ruleId: "PWR-022",
@@ -4933,7 +5028,7 @@ function computePowerBudget(input) {
     }
     const allModesComplete = modes.length > 0 && modes.every((m) => {
       const entry = perMode[m.id];
-      return entry !== void 0 && entry.iOutA !== null && entry.iInA !== null;
+      return entry !== void 0 && entry.iOutA !== null && entry.iInA !== null && (!rail.data.model?.efficiencyCurve || m.data.dutyPct === 0 || entry.peakLossW != null);
     });
     const completeness = vin && allModesComplete && missingRailParams.length === 0 ? "complete" : "partial";
     const result = {
@@ -5075,6 +5170,17 @@ function computePowerBudget(input) {
       values: { dutySumPct }
     });
   }
+  const hasEfficiencyCurves = rails.some(({ data }) => !!data.model?.efficiencyCurve);
+  const explicitDischargeSources = /* @__PURE__ */ new Set();
+  for (const { data } of verifications) {
+    if (data.metric !== "battery_life_h")
+      continue;
+    const { spec } = selectVerificationSpec(data, requirementsById.get(data.requirementId));
+    const window = spec?.context?.ambientC;
+    const t = sourceById.get(data.targetId)?.data.model?.discharge?.temperatureC;
+    if (window && window.min === t && window.max === t && !spec?.context?.modeId && !spec?.context?.scenarioId && !spec?.condition?.trim())
+      explicitDischargeSources.add(data.targetId);
+  }
   const sourceResultsById = /* @__PURE__ */ new Map();
   const sourceResults = sources.map((src) => {
     const directChildren = childRailsByParent.get(src.id) ?? [];
@@ -5150,14 +5256,14 @@ function computePowerBudget(input) {
     const model = src.data.model?.discharge;
     const isBattery = !!src.data.battery || src.data.sourceType === "battery";
     const cache = /* @__PURE__ */ new Map();
-    const discharge = model && allModesKnown && dutyValid && (input.ambientMaxC === void 0 || input.ambientMaxC === model.temperatureC) ? dischargeBattery(src.data, (v) => {
+    const discharge = model && allModesKnown && dutyValid && (input.ambientMaxC === void 0 || input.ambientMaxC === model.temperatureC || explicitDischargeSources.has(src.id)) ? dischargeBattery(src.data, (v) => {
       if (cache.has(v))
         return cache.get(v);
       if (v <= 0 || cache.size >= 4096)
         return null;
       const volts = new Map(sourceRangeById);
       volts.set(src.id, { minV: v, nomV: v, maxV: v });
-      const solved = v === src.data.voltageNomV && !src.data.model?.seriesOhm && src.data.voltageMinV === v && src.data.voltageMaxV === v ? network : solveNetwork({
+      const solved = !hasEfficiencyCurves && v === src.data.voltageNomV && !src.data.model?.seriesOhm && src.data.voltageMinV === v && src.data.voltageMaxV === v ? network : solveNetwork({
         entities: input.entities,
         rails: topoOrder,
         sources,
@@ -5165,7 +5271,7 @@ function computePowerBudget(input) {
         byRail: loadsByRail,
         children: childRailsByParent,
         voltages: volts,
-        ambient: input.ambientMaxC,
+        dischargeTemperatureC: model.temperatureC,
         analyses: []
       });
       let avg = 0, peak = 0;
@@ -5457,8 +5563,7 @@ function computePowerBudget(input) {
     }
     const sourceResult = sourceResultsById.get(targetId);
     const railResult = railResultsById.get(targetId);
-    const selected = req ? getRequirementSpecs(req).filter((s) => s.quantity === info.quantity && s.unit === info.unit && (verif.data.specId ? s.id === verif.data.specId : !s.condition?.trim() && !s.context?.modeId && !s.context?.scenarioId)) : [];
-    const spec = selected.length === 1 ? selected[0] : void 0;
+    const { spec } = selectVerificationSpec(verif.data, req);
     const ctx = spec?.context;
     const scenarios = ctx?.scenarioId ? modesByScenarioId.get(ctx.scenarioId) ?? [] : [];
     const modeId = ctx?.modeId ?? (scenarios.length === 1 ? scenarios[0].id : void 0);
@@ -5478,7 +5583,8 @@ function computePowerBudget(input) {
     const target = railById.get(targetId)?.data ?? sourceById.get(targetId)?.data;
     const location = target?.model?.measurement;
     const thermalMetric = metric === "regulator_tj_c";
-    const labThermal = targetExists && thermalMetric ? verif.data.labThermal : void 0;
+    const measured = targetExists && thermalMetric ? verif.data.labThermal : void 0;
+    const labThermal = measured && !modeId && !ctx?.scenarioId && !spec?.condition?.trim() && (!ctx?.ambientC || ctx.ambientC.min === measured.ambientC && ctx.ambientC.max === measured.ambientC) ? measured : void 0;
     let usedPsiJtLab = false;
     if (labThermal && railResult) {
       const psiJt = labThermal.psiJtCPerW ?? ambient?.psiJtCPerW;
@@ -5503,8 +5609,10 @@ function computePowerBudget(input) {
       } else if (temperature != null && ta !== void 0)
         actual = temperature + Math.max(0, (ctx?.ambientC?.max ?? ta) - ta);
     }
-    const unresolved = !!mismatch || !!(spec?.condition?.trim() && spec.condition.trim() !== mode?.data.model?.condition) || !!ctx?.scenarioId && (!mode || mode.data.model?.scenarioId !== ctx.scenarioId) || !!ctx?.windowS || aggregation !== void 0 && !(metric === "rail_startup_current_a" ? aggregation === "startup" : metric === "rail_residual_voltage_v" || metric === "rail_min_voltage_v" ? aggregation === "instant" : metric === "rail_ripple_v" ? aggregation === "peak" : peak ? aggregation === "peak" : metric === "regulator_tj_c" ? aggregation === "steady" : modeId ? aggregation === "average" : aggregation === "weighted") || metric === "regulator_tj_c" && !usedPsiJtLab && (!ambient?.boardRef || ctx?.role && ctx.role !== "junction") || !!ctx?.ambientC && metric !== "regulator_tj_c";
     const inputs = budgetInputs(targetId);
+    const dischargeC = sourceById.get(targetId)?.data.model?.discharge?.temperatureC;
+    const unsupportedLife = metric === "battery_life_h" && (ctx?.ambientC ? !sourceResult?.discharge || ctx.ambientC.min !== dischargeC || ctx.ambientC.max !== dischargeC : dischargeC !== void 0 && input.ambientMaxC !== void 0 && input.ambientMaxC !== dischargeC);
+    const unresolved = unsupportedLife || !!mismatch || !!(spec?.condition?.trim() && spec.condition.trim() !== mode?.data.model?.condition) || !!ctx?.scenarioId && (!mode || mode.data.model?.scenarioId !== ctx.scenarioId) || !!ctx?.windowS || aggregation !== void 0 && !(metric === "rail_startup_current_a" ? aggregation === "startup" : metric === "rail_residual_voltage_v" || metric === "rail_min_voltage_v" ? aggregation === "instant" : metric === "rail_ripple_v" ? aggregation === "peak" : peak ? aggregation === "peak" : metric === "regulator_tj_c" ? aggregation === "steady" : modeId ? aggregation === "average" : aggregation === "weighted") || thermalMetric && (!usedPsiJtLab && !ambient?.boardRef || ctx?.role && ctx.role !== "junction") || !!ctx?.ambientC && !thermalMetric && metric !== "battery_life_h";
     const thermalCurve = railById.get(targetId)?.data.model?.efficiencyCurve;
     if (thermalMetric && ctx?.ambientC && thermalCurve && (ctx.ambientC.min < thermalCurve.minC || ctx.ambientC.max > thermalCurve.maxC))
       actual = null;
@@ -5549,7 +5657,8 @@ function computePowerBudget(input) {
       ].sort()
     };
     const fingerprint = semanticFingerprint({
-      version: 3,
+      version: 4,
+      verification: verif.data,
       evaluatorVersion: MODULE_EVALUATOR_VERSIONS.power,
       components: [...new Set(componentIds)].sort().map((id) => componentIndex.byId.get(id)?.data),
       spec,
@@ -5591,7 +5700,7 @@ function computePowerBudget(input) {
     if (source.avgCurrentA === null)
       notEvaluableChecks.push(`PWR-010: fuente ${source.id}: avgCurrentA no evaluable; duty cycle inv\xE1lido o perfil activo incompleto`);
     if (sourceById.get(source.id)?.data.battery && source.batteryLifeH === null)
-      notEvaluableChecks.push(`PWR-016: bater\xEDa ${source.id}: batteryLifeH no evaluable; falta consumo medio activo v\xE1lido o es cero`);
+      notEvaluableChecks.push(`PWR-016: bater\xEDa ${source.id}: batteryLifeH no evaluable. Revisar el perfil de consumo y la curva de descarga a la temperatura aplicable`);
   }
   for (const verification of verificationResults)
     if (verification.status === "unknown")
@@ -7806,14 +7915,16 @@ function calculateI2cSink(input) {
     })),
     outputLowLimitV
   });
-  if (!sink)
+  const otherLeakage = input.sinkLeakageA ?? input.leakageA ?? 0;
+  const available = input.sinkCurrentMinA - otherLeakage;
+  if (!sink || !Number.isFinite(otherLeakage) || otherLeakage < 0 || available <= 0)
     return null;
   return {
     equivalentMinOhm: sink.equivalentMinOhm,
     equivalentMaxOhm: sink.equivalentMaxOhm,
     outputLowLimitV,
-    sinkCurrentA: sink.sinkCurrentA,
-    resistanceMinOhm: sink.sinkCurrentA * sink.equivalentMinOhm / input.sinkCurrentMinA
+    sinkCurrentA: sink.sinkCurrentA + otherLeakage,
+    resistanceMinOhm: sink.sinkCurrentA * sink.equivalentMinOhm / available
   };
 }
 function calculateI2cRise(input) {
@@ -8001,7 +8112,7 @@ function evaluateI2cPhysical(e, contract, power = new InterfacePowerEvaluation(e
       const low = [];
       const high = [];
       const thresholds = /* @__PURE__ */ new Map();
-      const currents = [];
+      const drivers = [];
       const volts = [];
       const voltageBounds = [];
       for (const pin of resolved) {
@@ -8054,10 +8165,10 @@ function evaluateI2cPhysical(e, contract, power = new InterfacePowerEvaluation(e
         if (pin.endpoint.role !== "receiver") {
           const current = take(ref("sinkCurrentMin"), "A", "sinkCurrentMin");
           const voltage = take(ref("outputLowMax"), "V", "outputLowMax");
-          if (current === void 0 || voltage === void 0)
+          if (current === void 0 || voltage === void 0 || leakage === void 0)
             complete = false;
           else {
-            currents.push(current);
+            drivers.push({ current, ownLeakage: leakage });
             volts.push(voltage);
           }
         }
@@ -8129,7 +8240,7 @@ function evaluateI2cPhysical(e, contract, power = new InterfacePowerEvaluation(e
         }, "Falta pull-up f\xEDsico documentado.", "IC-I2C-RC");
         complete = false;
       }
-      if (!currents.length) {
+      if (!drivers.length) {
         e.finding("IC-I2C-SINK", "error", e.interfaceId, "interfaceContract.endpoints", "La l\xEDnea no declara ning\xFAn driver.");
         complete = false;
       }
@@ -8166,17 +8277,26 @@ function evaluateI2cPhysical(e, contract, power = new InterfacePowerEvaluation(e
         }
       if (!complete || margin === void 0)
         continue;
+      const driver = drivers.reduce((a, b) => a.current + a.ownLeakage <= b.current + b.ownLeakage ? a : b);
+      const sinkLeakageA = Math.max(0, leakageA - driver.ownLeakage);
+      if (sinkLeakageA >= driver.current) {
+        e.finding("IC-I2C-SINK", "error", e.interfaceId, key, "Las fugas de los otros terminales agotan la capacidad de sumidero.");
+        continue;
+      }
       if (multiplePullupRails) {
         const sink = calculateI2cSink({
           pullUps,
           inputLowV: Math.min(...low),
           outputLowMaxV: Math.min(...volts),
-          sinkCurrentMinA: Math.min(...currents),
+          sinkCurrentMinA: driver.current,
+          sinkLeakageA,
           noiseMarginV: margin
         });
-        if (sink) {
-          e.compute(`${key}.sinkCurrentA`, "sum((VpuMax-VolLimit)/Rmin)", sink.sinkCurrentA, "A", refs);
-          if (sink.sinkCurrentA > Math.min(...currents))
+        if (!sink) {
+          e.finding("IC-I2C-SINK", "error", e.interfaceId, key, "No se pudo verificar la corriente de sumidero multirra\xEDl.");
+        } else {
+          e.compute(`${key}.sinkCurrentA`, "sum((VpuMax-VolLimit)/Rmin)+IleakOther", sink.sinkCurrentA, "A", refs);
+          if (sink.sinkCurrentA > driver.current)
             e.finding("IC-I2C-SINK", "error", e.interfaceId, key, "Corriente de sumidero excesiva en ramas multirra\xEDl.");
           const leakDropV2 = leakageA * sink.equivalentMaxOhm;
           const capLimitPf = contract.protocol === "SMBUS" ? 400 : limits.capacitancePf;
@@ -8244,7 +8364,8 @@ function evaluateI2cPhysical(e, contract, power = new InterfacePowerEvaluation(e
         inputLowV: sameRailCmos ? 0.3 * vpuMin : Math.min(...low),
         inputHighV: sameRailCmos ? 0.7 * vpuMin : Math.max(...high),
         outputLowMaxV: Math.min(...volts),
-        sinkCurrentMinA: Math.min(...currents),
+        sinkCurrentMinA: driver.current,
+        sinkLeakageA,
         capacitancePf,
         maxRiseNs: limits.riseNs,
         noiseMarginV: margin
@@ -8289,10 +8410,10 @@ function evaluateI2cPhysical(e, contract, power = new InterfacePowerEvaluation(e
         if (offsetLimits.every((value) => value !== void 0))
           e.compute(`${key}.offsetLowMarginV`, "min(VilcMax)-max(VolMax)", Math.min(...offsetLimits) - Math.max(...volts), "V", refs);
       }
-      e.compute(`${key}.resistanceMinOhm`, "IsinkWorst*RpEqMin/IolMin", result.resistanceMinOhm, "Ohm", refs);
+      e.compute(`${key}.resistanceMinOhm`, "Ipull*RpEqMin/(IolMin-IleakOther)", result.resistanceMinOhm, "Ohm", refs);
       e.compute(`${key}.resistanceMaxOhm`, "trMax/(k*Cb)", result.resistanceMaxOhm, "Ohm", refs);
-      e.compute(`${key}.sinkCurrentA`, "sum((VpuMax-VolLimit)/Rmin)", result.sinkCurrentA, "A", refs);
-      if (capacitancePf > (contract.protocol === "SMBUS" ? 400 : limits.capacitancePf) || result.riseNs > limits.riseNs || tooFast(key, result.equivalentMinOhm, capacitancePf, sameRailCmos ? vpuMin : Math.max(...pullUps.map((p) => p.voltageMaxV)), sameRailCmos ? 0.3 * vpuMin : Math.max(...low), sameRailCmos ? 0.7 * vpuMin : Math.min(...high)) || result.resistanceMinOhm > result.resistanceMaxOhm || result.sinkCurrentA > Math.min(...currents))
+      e.compute(`${key}.sinkCurrentA`, "sum((VpuMax-VolLimit)/Rmin)+IleakOther", result.sinkCurrentA, "A", refs);
+      if (capacitancePf > (contract.protocol === "SMBUS" ? 400 : limits.capacitancePf) || result.riseNs > limits.riseNs || tooFast(key, result.equivalentMinOhm, capacitancePf, sameRailCmos ? vpuMin : Math.max(...pullUps.map((p) => p.voltageMaxV)), sameRailCmos ? 0.3 * vpuMin : Math.max(...low), sameRailCmos ? 0.7 * vpuMin : Math.min(...high)) || result.resistanceMinOhm > result.resistanceMaxOhm || result.sinkCurrentA > driver.current)
         e.finding("IC-I2C-RC", "error", e.interfaceId, key, "Fuera de ventana RC, capacitancia o corriente de sumidero.");
     }
     const logicalParent = new Map(segments.map((segment) => [segment.id, segment.id]));
@@ -11599,6 +11720,11 @@ function activeAssignment(r, requirements2) {
     return false;
   return r.relationType === "allocates" ? requirements2.has(r.fromEntityId) && !requirements2.has(r.toEntityId) : r.relationType === "implements" && requirements2.has(r.toEntityId) && !requirements2.has(r.fromEntityId);
 }
+function add(sum, term) {
+  const adjusted = term - sum.correction;
+  const total = sum.total + adjusted;
+  return { total, correction: Number.isFinite(total) ? total - sum.total - adjusted : 0 };
+}
 function criticalPathMs(path8) {
   const nodes = new Map(path8.stages.map((s) => [s.id, s]));
   if (nodes.size !== path8.stages.length)
@@ -11609,14 +11735,23 @@ function criticalPathMs(path8) {
       return cache.get(id);
     const stage = nodes.get(id);
     if (active.has(id) || stage?.durationMs === void 0)
-      return NaN;
+      return;
     active.add(id);
-    const result = Math.max(0, ...stage.after.map(finish)) + stage.durationMs * (stage.repetitions ?? 1);
+    let start = { total: 0, correction: 0 };
+    for (const predecessor of stage.after) {
+      const end = finish(predecessor);
+      if (!end)
+        return;
+      if (end.total > start.total)
+        start = end;
+    }
+    const duration = (stage.durationMs + (stage.jitterMs ?? 0) + (stage.blockingMs ?? 0)) * (stage.repetitions ?? 1);
+    const result = add(start, duration);
     active.delete(id);
     cache.set(id, result);
     return result;
   }
-  const time = Math.max(...path8.stages.map((s) => finish(s.id)));
+  const time = Math.max(...path8.stages.map((s) => finish(s.id)?.total ?? NaN));
   return Number.isFinite(time) ? time : void 0;
 }
 function lineRate(entity, entities, binding, frame) {
@@ -11674,7 +11809,9 @@ function lineRate(entity, entities, binding, frame) {
 }
 function evaluateArchitectureBudgets(model) {
   const findings = [];
+  const shared = /* @__PURE__ */ new Map();
   const evidence = new Map(model.interfaceEntities?.map((e) => [e.id, e.data]));
+  const blocks = new Map(model.entities.flatMap(({ id, data }) => data.kind === "block" ? [[id, data]] : []));
   const reqs = new Map(model.requirements?.map((r) => [r.id, r]));
   const ids = new Set([...reqs.values()].filter((r) => r.data.state !== "Obsoleto" && r.data.state !== "Rechazado").map((r) => r.id));
   const power = (model.interfaceEntities ?? []).filter((e) => e.type === "power" && e.data && typeof e.data === "object").map((e) => ({ id: e.id, title: e.id, data: e.data }));
@@ -11728,6 +11865,20 @@ function evaluateArchitectureBudgets(model) {
       if (!spec || !linked.includes(b.requirementId) || spec.context?.modeId && spec.context.modeId !== b.modeId || spec.context?.scenarioId && spec.context.scenarioId !== b.scenarioId) {
         report4("ARC-017", "bindings", "Falta asignaci\xF3n vigente y coherente con la especificaci\xF3n y su escenario.", "data_required", b);
         continue;
+      }
+      if (x.kind === "connection" && (b.direction || x.direction === "unidirectional")) {
+        const reverse = b.direction === "reverse";
+        const a2 = blocks.get(x.from)?.ports?.find((port) => port.id === x.fromPortId);
+        const z = blocks.get(x.to)?.ports?.find((port) => port.id === x.toPortId);
+        const [tx, rx] = reverse ? [z, a2] : [a2, z];
+        if (reverse && x.direction === "unidirectional" || tx && (!["out", "inout"].includes(tx.direction) || tx.drive === "passive") || rx && !["in", "inout"].includes(rx.direction)) {
+          report4("ARC-017", "bindings", "El enlace o sus puertos impiden el sentido solicitado.", "error", b);
+          continue;
+        }
+        if (!tx || !rx) {
+          report4("ARC-017", "bindings", "Identifique los puertos de transmisi\xF3n y recepci\xF3n del flujo.", "data_required", b);
+          continue;
+        }
       }
       if (spec.quantity === "time") {
         const paths = p.latency?.filter((l) => l.flowId === b.flowId && l.modeId === b.modeId);
@@ -11814,20 +11965,38 @@ function evaluateArchitectureBudgets(model) {
       if (pools.has(key))
         report4("ARC-018", "resources", "Grupo duplicado " + r.pool + ". Unifique regiones o canales solapados.", "error");
       pools.add(key);
-      const totals = /* @__PURE__ */ new Map();
-      for (const u of r.uses)
-        totals.set(u.modeId, (totals.get(u.modeId) ?? 0) + u.demand);
-      for (const [mode, n] of totals) {
-        const remaining = r.capacity - (r.reserve ?? 0) - n;
-        if (remaining < 0 || r.kind === "cpu" && r.capacity > 1)
-          report4("ARC-018", "resources", mode + " \xB7 " + r.kind + " " + r.pool + " excedido. Saldo " + remaining + ".", "error");
+      const group = shared.get(key) ?? {
+        kind: r.kind,
+        pool: r.pool,
+        capacity: r.capacity,
+        reserve: r.reserve ?? 0,
+        modes: /* @__PURE__ */ new Map()
+      };
+      if (group.capacity !== r.capacity || group.reserve !== (r.reserve ?? 0))
+        report4("ARC-018", "resources", "Capacidad o reserva contradictoria en " + r.pool, "error");
+      shared.set(key, group);
+      for (const u of r.uses) {
+        let demand2 = u.demand;
+        if (r.kind === "cpu" && (u.wcetUs !== void 0 || u.periodUs !== void 0)) {
+          if (!u.wcetUs || !u.periodUs)
+            report4("ARC-018", "resources", "Falta WCET o periodo de " + u.owner);
+          else
+            demand2 = Math.max(demand2, u.wcetUs / u.periodUs);
+        }
+        const usage = group.modes.get(u.modeId) ?? {
+          total: 0,
+          correction: 0,
+          ids: /* @__PURE__ */ new Set()
+        };
+        usage.ids.add(entity.id);
+        group.modes.set(u.modeId, { ...add(usage, demand2), ids: usage.ids });
       }
     }
     for (const path8 of p.latency ?? []) {
       const ms = criticalPathMs(path8);
       if (ms === void 0)
         report4("ARC-019", "latency", path8.flowId + " \xB7 ciclo, etapa duplicada, referencia o duraci\xF3n sin resolver.");
-      else if (ms > path8.limitMs)
+      else if (compareFiniteValues(ms, path8.limitMs) > 0)
         report4("ARC-019", "latency", path8.modeId + " \xB7 " + path8.flowId + " \xB7 " + ms + " ms > " + path8.limitMs + " ms.", path8.basis === "serial" ? "error" : "data_required");
     }
     for (const state of p.states ?? []) {
@@ -11890,6 +12059,19 @@ function evaluateArchitectureBudgets(model) {
         if (a.inputMinV > a.inputMaxV || Math.min(...ends) < a.errorV || Math.max(...ends) + a.errorV > a.referenceV || a.errorV + a.referenceV / 2 ** (a.bits + 1) > a.errorBudgetV)
           report4("ARC-021", "analog", "Rango o error total con cuantizaci\xF3n fuera de presupuesto.", "error");
       }
+      const parallel2 = a.parallelConverters ?? (a.channels === 1 ? 1 : void 0);
+      if (!parallel2)
+        report4("ARC-021", "analog.parallelConverters", "Declare cu\xE1ntos convertidores trabajan simult\xE1neamente.");
+      const slots = parallel2 ? Math.ceil(a.channels / parallel2) : 1;
+      const ratePerConverter = slots * a.sampleRateHz;
+      const slotNs = 1e9 / ratePerConverter;
+      if (a.sampleRateMaxHz !== void 0 && compareFiniteValues(ratePerConverter, a.sampleRateMaxHz) > 0)
+        report4("ARC-021", "analog.parallelConverters", ratePerConverter + " conversiones/s por ADC superan el m\xE1ximo de " + a.sampleRateMaxHz + ".", "error");
+      if (a.conversionNs === void 0 || slots > 1 && a.switchNs === void 0)
+        report4("ARC-021", "analog.conversionNs", "Declare tiempos de conversi\xF3n y conmutaci\xF3n por canal.");
+      const knownNs = (a.acquisitionNs ?? 0) + (a.conversionNs ?? 0) + (a.switchNs ?? 0);
+      if (a.acquisitionNs !== void 0 && compareFiniteValues(a.acquisitionNs, slotNs) >= 0 || compareFiniteValues(knownNs, slotNs) > 0)
+        report4("ARC-021", "analog.parallelConverters", "Ciclo de conversi\xF3n superior a la ventana por canal de " + slotNs + " ns.", "error");
       if (a.sourceOhm === void 0 || a.samplePf === void 0 || a.acquisitionNs === void 0)
         report4("ARC-021", "analog", "Faltan resistencia de fuente, capacidad efectiva y tiempo de adquisici\xF3n.");
       else {
@@ -11901,11 +12083,11 @@ function evaluateArchitectureBudgets(model) {
       }
     }
     for (const r of p.protection ?? []) {
-      const check = (actual, max, label) => {
+      const check = (actual, max, label2) => {
         if (actual === void 0 || max === void 0)
-          report4("ARC-022", "protection", r.portId + " \xB7 falta evidencia de " + label);
+          report4("ARC-022", "protection", r.portId + " \xB7 falta evidencia de " + label2);
         else if (actual > max)
-          report4("ARC-022", "protection", r.portId + " \xB7 " + label + " " + actual + " > " + max, "error");
+          report4("ARC-022", "protection", r.portId + " \xB7 " + label2 + " " + actual + " > " + max, "error");
       };
       if (x.kind === "block" && !x.ports?.some((port) => port.id === r.portId))
         report4("ARC-022", "protection", "Puerto protegido inexistente.", "error");
@@ -11936,6 +12118,20 @@ function evaluateArchitectureBudgets(model) {
         check(r.capacitancePf, r.maxCapacitancePf, "carga (pF)");
     }
   }
+  for (const g of shared.values())
+    for (const [mode, usage] of g.modes) {
+      const demanded = add(usage, g.reserve).total;
+      const remaining = g.capacity - demanded;
+      if (compareFiniteValues(demanded, g.capacity) > 0 || g.kind === "cpu" && g.capacity > 1)
+        findings.push({
+          ruleId: "ARC-018",
+          field: "engineering.resources",
+          entityIds: [...usage.ids].sort(),
+          severity: "error",
+          modeId: mode,
+          message: mode + " \xB7 " + g.kind + " " + g.pool + " excedido. Saldo " + remaining + "."
+        });
+    }
   return findings;
 }
 
@@ -11949,6 +12145,10 @@ function mutuallySafe(a, b, pull) {
     return true;
   return a.drive === "tri_state" && b.drive === "tri_state" && !!a.enabledModes?.length && !!b.enabledModes?.length && a.enabledModes.every((m) => !b.enabledModes?.includes(m));
 }
+function logicLevelsKnown(tx, rx) {
+  return tx?.vohMinV !== void 0 && tx.volMaxV !== void 0 && rx?.vihMinV !== void 0 && rx.vilMaxV !== void 0;
+}
+var physicalProtocols = ["USB", "Ethernet", "LIN", "MIPI", "SWD/JTAG"];
 function evaluateConductors(model) {
   const findings = [];
   const terminals = /* @__PURE__ */ new Map();
@@ -11970,8 +12170,9 @@ function evaluateConductors(model) {
   for (const { id, title, data: x } of model.entities) {
     if (x.kind === "block")
       continue;
-    const report3 = (message, field, severity = "data_required") => findings.push({
+    const report3 = (message, field, severity = "data_required", receiverOvervoltage) => findings.push({
       ruleId: "ARC-023",
+      ...receiverOvervoltage ? { receiverOvervoltage } : {},
       field,
       entityIds: [id],
       message: title + " \xB7 " + message,
@@ -11996,17 +12197,75 @@ function evaluateConductors(model) {
     if (ports.some((p) => !p))
       report3("Vincule cada extremo a un puerto existente.", x.kind === "bus" ? "members" : !ports[0] ? "fromPortId" : "toPortId");
     const e = x.engineering;
+    const type = x.kind === "bus" ? x.busType : x.connectionType;
+    const physical = physicalProtocols.find((name) => [type, ...ports.map((p) => p?.protocol)].some((value) => value?.trim().toUpperCase().startsWith(name.toUpperCase())));
+    const analog = !!e?.analog || /anal[oó]g|adc|dac/i.test(type);
+    const power = ports.some((p) => p?.direction.startsWith("power_")) || /aliment|power/i.test(type);
+    const digital = !physical && !power && !analog && !x.interfaceContract && !protocols.size;
+    if (digital && !e)
+      report3("Documente la fuente y revisi\xF3n de los l\xEDmites el\xE9ctricos.", "engineering.source");
+    if (physical || e?.physicalLink) {
+      const line = e?.physicalLink;
+      if (!line || line.protocol !== physical)
+        report3("Falta un perfil f\xEDsico coherente con " + (physical ?? type) + ".", "engineering.physicalLink", line ? "error" : "data_required");
+      else {
+        if (physical !== "LIN") {
+          if (line.impedanceOhm === void 0 || line.targetOhm === void 0 || line.tolerance === void 0)
+            report3("Faltan impedancia, objetivo o tolerancia.", "engineering.physicalLink.impedanceOhm");
+          else if (Math.abs(line.impedanceOhm - line.targetOhm) > line.targetOhm * line.tolerance)
+            report3("Impedancia fuera de tolerancia.", "engineering.physicalLink.impedanceOhm", "error");
+        }
+        for (const [actual, limit] of [
+          ["lengthMm", "maxLengthMm"],
+          ["rateBps", "maxRateBps"],
+          ["skewPs", "maxSkewPs"]
+        ]) {
+          if (physical === "LIN" && actual === "skewPs")
+            continue;
+          const a = line[actual], b = line[limit];
+          if (a === void 0 || b === void 0)
+            report3("Falta valor o l\xEDmite de " + actual, "engineering.physicalLink." + actual);
+          else if (a > b)
+            report3(actual + " \xB7 " + a + " > " + b, "engineering.physicalLink." + actual, "error");
+        }
+        report3(line.protocol + " \xB7 revisi\xF3n parcial del enlace. Pendiente validar PHY, temporizaci\xF3n y se\xF1al en hardware.", "engineering.physicalLink", "warning");
+      }
+    }
+    if (analog && !e?.analog && !x.interfaceContract)
+      report3("Documente la adquisici\xF3n y el rango de la se\xF1al anal\xF3gica.", "engineering.analog");
+    if (digital && x.kind === "bus")
+      report3("Falta el an\xE1lisis el\xE9ctrico por conductor del bus.", "members");
+    if (digital && (x.signalCount ?? 1) > 1)
+      report3("Separe los conductores o asocie un contrato por protocolo.", "signalCount");
     const divider = x.conditioning?.find((c) => c.kind === "divider");
     const shifted = x.conditioning?.some((c) => c.kind === "level_shifter");
+    if (digital && (shifted || e?.isolated))
+      report3("Documente los l\xEDmites a ambos lados de la etapa en enlaces separados.", "conditioning");
     const domains = new Set(ports.flatMap((p) => p?.groundDomain ? [p.groundDomain] : []));
-    if (domains.size > 1 && (e?.groundDeltaV === void 0 || x.kind === "bus") && !e?.isolated && !x.interfaceContract?.boundaries.some((b) => b.kind === "galvanic_isolator"))
+    const unknownReturn = digital && ports.some((port) => !port?.groundDomain);
+    if ((domains.size > 1 || unknownReturn) && (e?.groundDeltaV === void 0 || x.kind === "bus") && !e?.isolated && !x.interfaceContract?.boundaries.some((b) => b.kind === "galvanic_isolator"))
       report3("Indique diferencia de potencial, retorno com\xFAn o aislamiento.", "engineering.groundDeltaV");
     if (e?.isolated && !x.interfaceContract?.boundaries.length && !e.protection?.some((p) => p.exposure === "isolation"))
       report3("Falta evidencia de la barrera de aislamiento.", "engineering.protection");
     if (x.kind === "connection") {
       const [a, b] = ports;
+      const groundDelta = e?.groundDeltaV ?? (domains.size > 1 || unknownReturn ? void 0 : 0);
       if (!x.interfaceContract && (!a?.voltageV || !b?.voltageV))
         report3("Falta tensi\xF3n en un extremo del enlace.", "ports.voltageV");
+      if (e?.powerOff?.sourceActive) {
+        const off = e.powerOff;
+        const high = a?.outputMaxV;
+        if (x.direction !== "unidirectional" || divider || e.divider || e.isolated || shifted)
+          report3("Eval\xFAe el estado apagado por segmento y sentido.", "engineering.powerOff");
+        else if (high === void 0 || off.inputOffMaxV === void 0 || off.clampV === void 0 || off.seriesMinOhm === void 0 || off.injectionLimitA === void 0)
+          report3("Faltan l\xEDmites de apagado, pinza, impedancia o corriente admisible.", "engineering.powerOff");
+        else if (groundDelta !== void 0) {
+          const v = high - groundDelta;
+          const current = Math.max(0, v - off.clampV) / off.seriesMinOhm;
+          if (current > off.injectionLimitA || Math.min(v, off.clampV) > off.inputOffMaxV)
+            report3("Receptor apagado \xB7 se excede el l\xEDmite de tensi\xF3n o inyecci\xF3n (" + current + " A).", "engineering.powerOff", "error");
+        }
+      }
       if (divider || e?.divider) {
         if (a?.direction === "power_out" || b?.direction === "power_in")
           report3("Un divisor no sustituye a un convertidor de alimentaci\xF3n.", "conditioning", "error");
@@ -12026,7 +12285,30 @@ function evaluateConductors(model) {
             { voltageV: 0, resistanceOhm: r.lowerOhm * (1 + r.tolerance) },
             ...r.loadOhm !== void 0 ? [{ voltageV: 0, resistanceOhm: r.loadOhm }] : []
           ]);
-          output = node?.voltageV;
+          const delta = groundDelta;
+          output = delta === void 0 ? void 0 : node?.voltageV;
+          const loTop = r.upperOhm * (1 - r.tolerance), hiBottom = r.lowerOhm * (1 + r.tolerance);
+          const loadG = r.loadOhm === void 0 ? 0 : 1 / r.loadOhm;
+          const maxR = 1 / (1 / loTop + 1 / hiBottom + loadG);
+          const leakage = r.leakageMaxA ?? 0;
+          if (output !== void 0 && delta !== void 0)
+            output += leakage * maxR - delta;
+          if (b?.absoluteMaxV !== void 0 && output !== void 0 && output > b.absoluteMaxV)
+            report3("El divisor supera el m\xE1ximo absoluto del receptor.", "ports.absoluteMaxV", "error", { blockId: x.to, portId: b.id, highV: output });
+          if (digital) {
+            if (r.sourceMaxV < (a?.outputMaxV ?? a?.vohMinV ?? 0))
+              report3("La fuente del divisor subestima el m\xE1ximo del transmisor.", "engineering.divider.sourceMaxV", "error");
+            const top = r.upperOhm * (1 + r.tolerance);
+            const minR = 1 / (1 / top + 1 / (r.lowerOhm * (1 - r.tolerance)) + loadG);
+            const high = delta === void 0 || a?.vohMinV === void 0 ? void 0 : (a.vohMinV / top - leakage) * minR - delta;
+            const low = delta === void 0 || a?.volMaxV === void 0 ? void 0 : (a.volMaxV / loTop + leakage) * maxR - delta;
+            if (b?.vihMinV !== void 0 && (high !== void 0 && high < b.vihMinV || output !== void 0 && output < b.vihMinV))
+              report3("El divisor no garantiza VIH.", "engineering.divider", "error");
+            if (b?.vilMaxV !== void 0 && low !== void 0 && low > b.vilMaxV)
+              report3("El divisor supera VIL.", "engineering.divider", "error");
+            if (!logicLevelsKnown(a, b) || r.leakageMaxA === void 0)
+              report3("Documente niveles digitales garantizados y fuga m\xE1xima.", "engineering.divider");
+          }
           const rthCorners = parallelResistanceCorners([
             { resistanceOhm: r.upperOhm, toleranceRatio: r.tolerance },
             { resistanceOhm: r.lowerOhm, toleranceRatio: r.tolerance },
@@ -12036,25 +12318,52 @@ function evaluateConductors(model) {
             report3("No se pudo evaluar el equivalente Th\xE9venin del divisor resistivo.", "engineering.divider", "error");
             continue;
           }
+          if (digital) {
+            if (r.loadPf === void 0 || r.maxRiseNs === void 0)
+              report3("Falta capacidad efectiva o tiempo de subida admisible (10\u201390 %).", "engineering.divider.loadPf");
+            else if (Math.log(9) * rthCorners.maxOhm * r.loadPf / 1e3 > r.maxRiseNs)
+              report3("Tiempo de subida RC excesivo.", "engineering.divider.maxRiseNs", "error");
+          }
           if (e.analog && rthCorners.maxOhm > (e.analog.sourceOhm ?? 0))
             report3("Incluya la impedancia Th\xE9venin del divisor en el tiempo de adquisici\xF3n.", "engineering.analog.sourceOhm");
-        } else if (divider?.ratio && a?.voltageV)
-          output = divider.ratio * a.voltageV;
+        } else if (divider?.ratio && a?.voltageV && groundDelta !== void 0)
+          output = divider.ratio * a.voltageV - groundDelta;
         if (output === void 0 || b?.inputMaxV === void 0)
           report3("Indique fuente, divisor y l\xEDmite operativo del receptor.", "ports.inputMaxV");
         else if (output > b.inputMaxV)
-          report3("Salida " + output + " V > " + b.inputMaxV + " V de entrada permitida.", "engineering.divider", "error");
+          report3("Salida " + output + " V > " + b.inputMaxV + " V de entrada permitida.", "engineering.divider", "error", { blockId: x.to, portId: b.id, highV: output });
         else if (!circuit)
           report3("Faltan tolerancias, carga y fuente m\xE1xima del divisor.", "engineering.divider");
       } else if (!e?.isolated && !shifted && a && b) {
-        const direction = (tx, rx, delta) => {
+        const direction = (tx, rx, delta, blockId) => {
+          if (digital || power && tx.direction === "power_out" && rx.direction === "power_in") {
+            if (tx.drive === "open_drain" || tx.drive === "tri_state")
+              report3("Justifique polarizaci\xF3n y estado de alta impedancia por modo.", "ports.drive");
+            if (tx.outputMaxV === void 0)
+              report3("Falta tensi\xF3n m\xE1xima de salida garantizada.", "ports.outputMaxV");
+            if (rx.inputMaxV === void 0)
+              report3("Falta l\xEDmite operativo del receptor.", "ports.inputMaxV");
+            if (delta !== void 0) {
+              const high = Math.max(tx.outputMaxV ?? -Infinity, tx.vohMinV ?? -Infinity) - delta;
+              if (rx.inputMaxV !== void 0 && high > rx.inputMaxV)
+                report3("La salida supera el l\xEDmite operativo del receptor.", "ports.inputMaxV", "error", { blockId, portId: rx.id, highV: high });
+              if (rx.absoluteMaxV !== void 0 && high > rx.absoluteMaxV)
+                report3("La salida supera el m\xE1ximo absoluto del receptor.", "ports.absoluteMaxV", "error", { blockId, portId: rx.id, highV: high });
+            }
+            if (tx.vohMinV !== void 0 && tx.outputMaxV !== void 0 && tx.vohMinV > tx.outputMaxV || rx.vihMinV !== void 0 && rx.vilMaxV !== void 0 && rx.vihMinV <= rx.vilMaxV)
+              report3("L\xEDmites l\xF3gicos contradictorios.", "ports", "error");
+          }
+          if (power)
+            return;
           if (tx.vohMinV === void 0 || tx.volMaxV === void 0 || rx.vihMinV === void 0 || rx.vilMaxV === void 0) {
-            if (tx.vohMinV !== void 0 && rx.vihMinV !== void 0 && tx.vohMinV - delta < rx.vihMinV || tx.volMaxV !== void 0 && rx.vilMaxV !== void 0 && tx.volMaxV - delta > rx.vilMaxV)
+            if (delta !== void 0 && (tx.vohMinV !== void 0 && rx.vihMinV !== void 0 && tx.vohMinV - delta < rx.vihMinV || tx.volMaxV !== void 0 && rx.vilMaxV !== void 0 && tx.volMaxV - delta > rx.vilMaxV))
               report3("Margen l\xF3gico negativo con el desplazamiento de masa.", "ports", "error");
-            if (!x.interfaceContract && (domains.size > 1 || delta !== 0 || tx.vohMinV !== void 0 || rx.vihMinV !== void 0))
+            if (!x.interfaceContract && (digital || domains.size > 1 || delta !== 0 || tx.vohMinV !== void 0 || rx.vihMinV !== void 0))
               report3("Faltan l\xEDmites l\xF3gicos garantizados de ambos niveles.", "ports");
             return;
           }
+          if (delta === void 0)
+            return;
           const m = noiseMarginsV({
             outputHighMinV: tx.vohMinV - delta,
             outputLowMaxV: tx.volMaxV - delta,
@@ -12064,11 +12373,9 @@ function evaluateConductors(model) {
           if (m && Math.min(m.highMarginV, m.lowMarginV) < 0)
             report3("M\xE1rgenes alto/bajo " + m.highMarginV + " / " + m.lowMarginV + " V.", "ports", "error");
         };
-        if (domains.size < 2 || e?.groundDeltaV !== void 0) {
-          direction(a, b, e?.groundDeltaV ?? 0);
-          if (x.direction === "bidirectional")
-            direction(b, a, -(e?.groundDeltaV ?? 0));
-        }
+        direction(a, b, groundDelta, x.to);
+        if (x.direction === "bidirectional")
+          direction(b, a, groundDelta === void 0 ? void 0 : -groundDelta, x.from);
       }
     }
     if (x.interfaceContract || divider || e?.divider || shifted || e?.isolated || (x.signalCount ?? 1) > 1 || protocols.size > 0)
@@ -12133,6 +12440,215 @@ function evaluateConductors(model) {
   return findings;
 }
 
+// ../../packages/engineering/dist/architecture/connectors.js
+function isExternalConnectorMedium(medium) {
+  return medium === "cable" || medium === "harness" || medium === "board_to_board";
+}
+function endLabel(end) {
+  if (!end)
+    return null;
+  if (end.refDes)
+    return end.refDes;
+  if (end.mpnFallback)
+    return end.mpnFallback;
+  if (end.componentId)
+    return end.componentId;
+  return null;
+}
+function formatConnectorSummary(assembly) {
+  if (!assembly)
+    return "\u2014";
+  const from = endLabel(assembly.fromEnd);
+  const to = endLabel(assembly.toEnd);
+  const pins = assembly.fromEnd?.pinCount ?? assembly.toEnd?.pinCount ?? assembly.pins?.length;
+  const ends = from && to ? `${from} \u2194 ${to}` : from ?? to ?? "";
+  if (!ends && !pins)
+    return "\u2014";
+  if (!ends)
+    return `${pins}p`;
+  return pins ? `${ends} (${pins}p)` : ends;
+}
+function resolveRailCurrentMaxA(power) {
+  if (!power)
+    return null;
+  if (power.data.kind === "power_rail") {
+    const val = power.data.rating?.currentOutMaxA;
+    return typeof val === "number" && Number.isFinite(val) && val > 0 ? val : null;
+  }
+  if (power.data.kind === "power_source") {
+    const val = power.data.currentMaxA;
+    return typeof val === "number" && Number.isFinite(val) && val > 0 ? val : null;
+  }
+  return null;
+}
+function evaluateConnectorAssemblies(model) {
+  const findings = [];
+  const componentsById = new Map((model.components ?? []).filter((c) => c.data.kind === "component").map((c) => [c.id, c]));
+  const powerById = new Map((model.powerEntities ?? []).map((p) => [p.id, p]));
+  const interfaces = model.entities.filter((e) => e.data.kind === "connection" || e.data.kind === "bus");
+  for (const entity of interfaces) {
+    const assembly = entity.data.connectorAssembly;
+    const isExternal = isExternalConnectorMedium(entity.data.medium);
+    const baseIds = entity.data.kind === "connection" ? [entity.id, entity.data.from, entity.data.to] : [entity.id, ...entity.data.members.map((m) => m.blockId)];
+    if (!assembly) {
+      if (isExternal) {
+        findings.push({
+          ruleId: "ARC-024",
+          severity: "data_required",
+          entityIds: baseIds,
+          field: "connectorAssembly",
+          message: `La interfaz externa \xAB${entity.title}\xBB (${entity.data.medium}) no tiene conjunto de conectores ni contraparte definidos.`
+        });
+      }
+      continue;
+    }
+    const ends = [
+      { side: "origen", end: assembly.fromEnd },
+      { side: "destino", end: assembly.toEnd }
+    ];
+    for (const { side, end } of ends) {
+      if (!end?.componentId)
+        continue;
+      const comp = componentsById.get(end.componentId);
+      if (!comp) {
+        findings.push({
+          ruleId: "ARC-024",
+          severity: "error",
+          entityIds: [...baseIds, end.componentId],
+          field: `connectorAssembly.${side === "origen" ? "fromEnd" : "toEnd"}.componentId`,
+          message: `El conector de ${side} en \xAB${entity.title}\xBB referencia un componente inexistente (${end.componentId}).`
+        });
+      } else if (comp.data.status === "descartado" || comp.data.status === "retirado") {
+        findings.push({
+          ruleId: "ARC-024",
+          severity: "error",
+          entityIds: [...baseIds, comp.id],
+          field: `connectorAssembly.${side === "origen" ? "fromEnd" : "toEnd"}.componentId`,
+          message: `El conector de ${side} \xAB${comp.title}\xBB en \xAB${entity.title}\xBB est\xE1 marcado como ${comp.data.status}.`
+        });
+      }
+    }
+    const fromPins = assembly.fromEnd?.pinCount;
+    const toPins = assembly.toEnd?.pinCount;
+    if (fromPins !== void 0 && toPins !== void 0 && fromPins !== toPins) {
+      findings.push({
+        ruleId: "ARC-024",
+        severity: "error",
+        entityIds: baseIds,
+        field: "connectorAssembly",
+        message: `Desajuste de pines entre contrapartes en \xAB${entity.title}\xBB: origen ${fromPins} pines vs destino ${toPins} pines.`
+      });
+    }
+    const fromGender = assembly.fromEnd?.gender;
+    const toGender = assembly.toEnd?.gender;
+    if (fromGender && toGender && fromGender === toGender && (fromGender === "male" || fromGender === "female")) {
+      findings.push({
+        ruleId: "ARC-024",
+        severity: "warning",
+        entityIds: baseIds,
+        field: "connectorAssembly",
+        message: `Acoplamiento incompatible en \xAB${entity.title}\xBB: ambos extremos est\xE1n declarados como ${fromGender === "male" ? "macho" : "hembra"}.`
+      });
+    }
+    const pins = assembly.pins ?? [];
+    if (pins.length === 0)
+      continue;
+    const seenFrom = /* @__PURE__ */ new Set();
+    const seenTo = /* @__PURE__ */ new Set();
+    const duplicateFrom = /* @__PURE__ */ new Set();
+    const duplicateTo = /* @__PURE__ */ new Set();
+    let hasGround = false;
+    let hasUnpairedDiff = false;
+    const powerPinsByRail = /* @__PURE__ */ new Map();
+    for (const pin of pins) {
+      if (seenFrom.has(pin.pinFrom))
+        duplicateFrom.add(pin.pinFrom);
+      seenFrom.add(pin.pinFrom);
+      if (pin.pinTo) {
+        if (seenTo.has(pin.pinTo))
+          duplicateTo.add(pin.pinTo);
+        seenTo.add(pin.pinTo);
+      }
+      if (pin.role === "ground")
+        hasGround = true;
+      if ((pin.role === "diff_p" || pin.role === "diff_n") && !pin.pairGroup) {
+        hasUnpairedDiff = true;
+      }
+      if (pin.role === "power" && pin.railId) {
+        const entry = powerPinsByRail.get(pin.railId) ?? {
+          knownA: 0,
+          missingCount: 0,
+          pinCount: 0
+        };
+        entry.pinCount += 1;
+        if (typeof pin.currentMaxA === "number" && Number.isFinite(pin.currentMaxA)) {
+          entry.knownA += pin.currentMaxA;
+        } else {
+          entry.missingCount += 1;
+        }
+        powerPinsByRail.set(pin.railId, entry);
+      }
+    }
+    if (duplicateFrom.size > 0 || duplicateTo.size > 0) {
+      const detail = [
+        duplicateFrom.size > 0 ? `origen: ${[...duplicateFrom].join(", ")}` : null,
+        duplicateTo.size > 0 ? `destino: ${[...duplicateTo].join(", ")}` : null
+      ].filter(Boolean).join(" \xB7 ");
+      findings.push({
+        ruleId: "ARC-026",
+        severity: "error",
+        entityIds: baseIds,
+        field: "connectorAssembly.pins",
+        message: `Pines duplicados en la tabla de arn\xE9s de \xAB${entity.title}\xBB (${detail}).`
+      });
+    }
+    if (hasUnpairedDiff) {
+      findings.push({
+        ruleId: "ARC-026",
+        severity: "warning",
+        entityIds: baseIds,
+        field: "connectorAssembly.pins",
+        message: `Existen pines diferenciales (diff_p/diff_n) sin pairGroup declarado en \xAB${entity.title}\xBB.`
+      });
+    }
+    if (isExternal && !hasGround) {
+      findings.push({
+        ruleId: "ARC-026",
+        severity: "warning",
+        entityIds: baseIds,
+        field: "connectorAssembly.pins",
+        message: `La interfaz externa \xAB${entity.title}\xBB no declara ning\xFAn pin de retorno GND en su tabla de arn\xE9s.`
+      });
+    }
+    for (const [railId, agg] of powerPinsByRail.entries()) {
+      const rail = powerById.get(railId);
+      const railMaxA = resolveRailCurrentMaxA(rail);
+      const railLabel = rail ? rail.data.netName ?? rail.title : railId;
+      if (agg.missingCount > 0) {
+        findings.push({
+          ruleId: "ARC-025",
+          severity: "data_required",
+          entityIds: [...baseIds, railId],
+          field: "connectorAssembly.pins",
+          message: `Falta currentMaxA en ${agg.missingCount} pin(es) de potencia del ra\xEDl ${railLabel} en \xAB${entity.title}\xBB.`
+        });
+        continue;
+      }
+      if (railMaxA !== null && agg.knownA < railMaxA) {
+        const marginPct = Math.round((agg.knownA - railMaxA) / railMaxA * 100);
+        findings.push({
+          ruleId: "ARC-025",
+          severity: "error",
+          entityIds: [...baseIds, railId],
+          field: "connectorAssembly.pins",
+          message: `Capacidad insuficiente en contactos de \xAB${entity.title}\xBB para ${railLabel}: ${agg.knownA.toFixed(2)} A en ${agg.pinCount} pin(es) < ${railMaxA.toFixed(2)} A del ra\xEDl (${marginPct} %).`
+        });
+      }
+    }
+  }
+  return findings;
+}
+
 // ../../packages/engineering/dist/architecture/checks.js
 function normalizeKey(value) {
   return (value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/²/g, "2").toLowerCase().trim();
@@ -12176,7 +12692,7 @@ function computeArchitectureChecks(model) {
   const nativeMissing = new Set(missingContractInterfaces(model.entities, model.pinoutSignals?.map(({ data }) => data)).map(({ interfaceId }) => interfaceId));
   const findings = [];
   const blocks = model.entities.filter((e) => e.data.kind === "block");
-  const connections = model.entities.filter((e) => e.data.kind === "connection");
+  const connections2 = model.entities.filter((e) => e.data.kind === "connection");
   const buses = model.entities.filter((e) => e.data.kind === "bus");
   const blockById = /* @__PURE__ */ new Map();
   const portByBlockAndId = /* @__PURE__ */ new Map();
@@ -12242,12 +12758,12 @@ function computeArchitectureChecks(model) {
     const isLeaf = !parentReqIds.has(req.id);
     const activeState = req.data.state === "Aprobado" || req.data.implementationStatus === "in_progress";
     if (isLeaf && activeState && (archLinkedByReqId.get(req.id)?.size ?? 0) === 0) {
-      const label = req.data.code ? `${req.data.code} (${req.title})` : req.title;
+      const label2 = req.data.code ? `${req.data.code} (${req.title})` : req.title;
       findings.push({
         ruleId: "ARC-002",
         severity: "warning",
         entityIds: [req.id],
-        message: `El requisito ${label} en estado \xAB${req.data.state}\xBB no est\xE1 asignado a ning\xFAn elemento de arquitectura.`
+        message: `El requisito ${label2} en estado \xAB${req.data.state}\xBB no est\xE1 asignado a ning\xFAn elemento de arquitectura.`
       });
     }
   }
@@ -12271,7 +12787,7 @@ function computeArchitectureChecks(model) {
   };
   const usedPorts = /* @__PURE__ */ new Set();
   const powerConnectedBlocks = /* @__PURE__ */ new Set();
-  for (const conn of connections) {
+  for (const conn of connections2) {
     if (conn.data.fromPortId) {
       usedPorts.add(`${conn.data.from}::${conn.data.fromPortId}`);
     }
@@ -12295,9 +12811,9 @@ function computeArchitectureChecks(model) {
   }
   const hasExternalLink = (blockId) => {
     const subtree = getSubtree(blockId);
-    if (connections.some((connection) => connection.data.from === blockId || connection.data.to === blockId) || buses.some((bus) => bus.data.members.some((member) => member.blockId === blockId)))
+    if (connections2.some((connection) => connection.data.from === blockId || connection.data.to === blockId) || buses.some((bus) => bus.data.members.some((member) => member.blockId === blockId)))
       return true;
-    for (const conn of connections) {
+    for (const conn of connections2) {
       const fromIn = subtree.has(conn.data.from);
       const toIn = subtree.has(conn.data.to);
       if (fromIn !== toIn) {
@@ -12396,7 +12912,7 @@ function computeArchitectureChecks(model) {
     }
   }
   const hasPowerDomain = powerEntities.some((p) => p.data.kind === "power_source" || p.data.kind === "power_rail");
-  for (const conn of connections) {
+  for (const conn of connections2) {
     if (hasPowerDomain && isPowerConnectionType(conn.data.connectionType) && !conn.data.railId) {
       findings.push({
         ruleId: "ARC-005",
@@ -12411,16 +12927,16 @@ function computeArchitectureChecks(model) {
       continue;
     const blockId = p.data.blockId?.trim();
     if (blockId && blockById.has(blockId) && !powerConnectedBlocks.has(blockId)) {
-      const label = p.data.netName ? `${p.title} (${p.data.netName})` : p.title;
+      const label2 = p.data.netName ? `${p.title} (${p.data.netName})` : p.title;
       findings.push({
         ruleId: "ARC-006",
         severity: "warning",
         entityIds: [p.id, blockId],
-        message: `El elemento de alimentaci\xF3n \xAB${label}\xBB apunta al bloque ${formatBlockLabel2(blockById.get(blockId))}, pero ese bloque no tiene conexiones de Alimentaci\xF3n en Arquitectura.`
+        message: `El elemento de alimentaci\xF3n \xAB${label2}\xBB apunta al bloque ${formatBlockLabel2(blockById.get(blockId))}, pero ese bloque no tiene conexiones de Alimentaci\xF3n en Arquitectura.`
       });
     }
   }
-  for (const entity of [...connections, ...buses]) {
+  for (const entity of [...connections2, ...buses]) {
     if (entity.data.interfaceContract)
       continue;
     if (nativeMissing.has(entity.id)) {
@@ -12441,14 +12957,14 @@ function computeArchitectureChecks(model) {
       });
     }
   }
-  for (const entity of [...connections, ...buses]) {
+  for (const entity of [...connections2, ...buses]) {
     const data = entity.data;
     const protocol = data.kind === "connection" ? data.connectionType : data.busType;
     const ids = data.kind === "connection" ? [entity.id, data.from, data.to] : [entity.id, ...data.members.map((member) => member.blockId)];
     const external = ["cable", "harness", "external", "backplane"].includes(data.medium ?? "");
     const protection = data.conditioning?.some((item) => item.kind === "protection");
     const differential = /can|rs-?485/i.test(protocol);
-    if (external && (!data.connectorRef || !protection) || (data.voltageV ?? 0) > 60 && !protection || external && differential && !data.conditioning?.some((item) => item.kind === "termination" && item.componentId)) {
+    if (external && (!data.connectorAssembly || !protection) || (data.voltageV ?? 0) > 60 && !protection || external && differential && !data.conditioning?.some((item) => item.kind === "termination" && item.componentId)) {
       findings.push({
         ruleId: "ARC-016",
         severity: "warning",
@@ -12476,7 +12992,7 @@ function computeArchitectureChecks(model) {
     }
   }
   const connSignatures = /* @__PURE__ */ new Map();
-  for (const conn of connections) {
+  for (const conn of connections2) {
     const endpoints = [
       `${conn.data.from}:${conn.data.fromPortId ?? ""}`,
       `${conn.data.to}:${conn.data.toPortId ?? ""}`
@@ -12501,7 +13017,7 @@ function computeArchitectureChecks(model) {
     const signals = (model.pinoutSignals ?? []).filter((signal) => signal.data.interfaceId === interfaceId);
     return signals.length > 0 && signals.every((signal) => signal.data.conditioning?.some((item) => item.kind === "pull_up"));
   };
-  for (const conn of connections) {
+  for (const conn of connections2) {
     const fromPort = conn.data.fromPortId ? portByBlockAndId.get(conn.data.from)?.get(conn.data.fromPortId) : void 0;
     const toPort = conn.data.toPortId ? portByBlockAndId.get(conn.data.to)?.get(conn.data.toPortId) : void 0;
     if (!conn.data.interfaceContract && !applicableInterfaceProtocol(conn.data.connectionType)) {
@@ -12522,6 +13038,7 @@ function computeArchitectureChecks(model) {
         if (maxV > 0 && (maxV - minV) / Math.max(Math.abs(minV), Number.EPSILON) > 0.05) {
           const levelShifter = conn.data.conditioning?.find((c) => !isPowerDirection(fromPort?.direction ?? "in") && !isPowerDirection(toPort?.direction ?? "in") && !/(aliment|power)/.test(normalizeKey(conn.data.connectionType)) && (c.kind === "level_shifter" || c.kind === "divider" && conn.data.direction === "unidirectional" && typeof fromPort?.voltageV === "number" && typeof toPort?.voltageV === "number" && fromPort.voltageV > toPort.voltageV));
           if (conn.data.engineering?.divider && conn.data.direction === "unidirectional" && fromPort?.direction === "out" && toPort?.direction === "in") {
+          } else if (!levelShifter && !conn.data.railId && !conn.data.engineering?.analog && !/anal[oó]g|adc|dac/i.test(conn.data.connectionType) && !isPowerConnectionType(conn.data.connectionType) && fromPort && toPort && !isPowerDirection(fromPort.direction) && !isPowerDirection(toPort.direction) && logicLevelsKnown(fromPort, toPort) && (conn.data.direction === "unidirectional" || logicLevelsKnown(toPort, fromPort)) && !conn.data.engineering?.isolated) {
           } else if (levelShifter) {
             if (!levelShifter.componentId && levelShifter.ratio === void 0) {
               findings.push({
@@ -12748,19 +13265,19 @@ function computeArchitectureChecks(model) {
       }
     }
   }
-  findings.push(...evaluateConductors(model), ...evaluateArchitectureBudgets(model));
+  findings.push(...evaluateConductors(model), ...evaluateArchitectureBudgets(model), ...evaluateConnectorAssemblies(model));
   return findings;
 }
 function computeArchitectureDiagnostics(input) {
   const nativeMissing = new Set(missingContractInterfaces(input.entities, input.pinoutSignals?.map(({ data }) => data)).map(({ interfaceId }) => interfaceId));
   const findings = computeArchitectureChecks(input);
   const blocks = input.entities.filter((e) => e.data.kind === "block");
-  const connections = input.entities.filter((e) => e.data.kind === "connection");
+  const connections2 = input.entities.filter((e) => e.data.kind === "connection");
   const buses = input.entities.filter((e) => e.data.kind === "bus");
   const blocksWithPorts = blocks.filter((b) => (b.data.ports?.length ?? 0) > 0).length;
   const notEvaluableChecks = [];
   const missingDataRequests = [];
-  const interfaceContracts = [...connections, ...buses].flatMap((entity) => {
+  const interfaceContracts = [...connections2, ...buses].flatMap((entity) => {
     if (!entity.data.interfaceContract)
       return [];
     const result = evaluateInterfaceContract(entity.id, entity.data.interfaceContract, input.interfaceEntities ?? [], input.sharedElectricalGraph);
@@ -12775,20 +13292,20 @@ function computeArchitectureDiagnostics(input) {
     missingDataRequests.push(...result.missingDataRequests);
     return [result];
   });
-  const legacyConnections = connections.filter((entity) => !entity.data.interfaceContract && !nativeMissing.has(entity.id));
+  const legacyConnections = connections2.filter((entity) => !entity.data.interfaceContract && !nativeMissing.has(entity.id));
   const legacyBuses = buses.filter((entity) => !entity.data.interfaceContract && !nativeMissing.has(entity.id));
   const legacyConnectionsWithVoltage = legacyConnections.filter((entity) => typeof entity.data.voltageV === "number" || Boolean(entity.data.railId)).length;
   const legacyBusesWithVoltage = legacyBuses.filter((bus) => typeof bus.data.voltageV === "number" && !findings.some((finding) => finding.ruleId === "ARC-011" && finding.severity === "data_required" && finding.entityIds[0] === bus.id)).length;
   const evaluableV2 = new Set(interfaceContracts.filter((result) => !result.missingDataRequests.length && !result.notEvaluableChecks.length).map((result) => result.interfaceId));
-  const connectionsWithVoltage = legacyConnectionsWithVoltage + connections.filter((entity) => evaluableV2.has(entity.id)).length;
+  const connectionsWithVoltage = legacyConnectionsWithVoltage + connections2.filter((entity) => evaluableV2.has(entity.id)).length;
   const busesWithVoltage = legacyBusesWithVoltage + buses.filter((entity) => evaluableV2.has(entity.id)).length;
   if (blocks.length === 0) {
-    notEvaluableChecks.push("ARC-001..ARC-023: no hay bloques funcionales definidos");
+    notEvaluableChecks.push("ARC-001..ARC-026: no hay bloques funcionales definidos");
   } else {
     if (blocksWithPorts < blocks.length) {
       notEvaluableChecks.push(`ARC-011/012/013/014: ${blocks.length - blocksWithPorts} bloque(s) sin puertos declarados`);
     }
-    if (connections.length === 0 && buses.length === 0) {
+    if (connections2.length === 0 && buses.length === 0) {
       notEvaluableChecks.push("ARC-003/005/007/008/011/012: sin conexiones ni buses para validar ERC");
     } else if (legacyConnectionsWithVoltage < legacyConnections.length || legacyBusesWithVoltage < legacyBuses.length) {
       notEvaluableChecks.push("ARC-011: conexiones o buses sin tensi\xF3n nominal (voltageV / railId) declarada");
@@ -12841,7 +13358,7 @@ function computeArchitectureDiagnostics(input) {
       }));
     }
   }
-  for (const entity of [...connections, ...buses]) {
+  for (const entity of [...connections2, ...buses]) {
     if (entity.data.interfaceContract || !nativeMissing.has(entity.id))
       continue;
     missingDataRequests.push(createMissingDataRequest({
@@ -12871,13 +13388,13 @@ function computeArchitectureDiagnostics(input) {
     }));
   }
   const coverage = {
-    documentaryComplete: blocks.length > 0 && blocksWithPorts === blocks.length && connections.length + buses.length > 0 && nativeMissing.size === 0 && connectionsWithVoltage === connections.length && busesWithVoltage === buses.length,
+    documentaryComplete: blocks.length > 0 && blocksWithPorts === blocks.length && connections2.length + buses.length > 0 && nativeMissing.size === 0 && !missingDataRequests.length && !findings.some((f) => f.severity === "data_required") && connectionsWithVoltage === connections2.length && busesWithVoltage === buses.length,
     physicalStatus: !blocks.length ? "unverified" : findings.some((f) => f.severity === "error") ? "blocked" : missingDataRequests.length || findings.some((f) => f.severity === "data_required") ? "data_required" : notEvaluableChecks.length || findings.some((f) => f.severity === "warning") || interfaceContracts.some((c) => c.status !== "validated") ? "conditional" : "validated",
     blockCount: blocks.length,
     blocksWithPortsRatio: blocks.length > 0 ? Number((blocksWithPorts / blocks.length).toFixed(3)) : 0,
-    connectionsWithVoltageRatio: connections.length > 0 ? Number((connectionsWithVoltage / connections.length).toFixed(3)) : 0,
+    connectionsWithVoltageRatio: connections2.length > 0 ? Number((connectionsWithVoltage / connections2.length).toFixed(3)) : 0,
     busesWithVoltageRatio: buses.length > 0 ? Number((busesWithVoltage / buses.length).toFixed(3)) : 0,
-    evaluationState: blocks.length === 0 ? "not_started" : connections.length + buses.length === 0 || blocksWithPorts < blocks.length || connectionsWithVoltage < connections.length || busesWithVoltage < buses.length || findings.some((f) => f.severity === "error" || f.severity === "data_required") || missingDataRequests.length > 0 || notEvaluableChecks.length > 0 || interfaceContracts.some((result) => result.status !== "validated") ? "partial" : "complete"
+    evaluationState: blocks.length === 0 ? "not_started" : connections2.length + buses.length === 0 || blocksWithPorts < blocks.length || connectionsWithVoltage < connections2.length || busesWithVoltage < buses.length || findings.some((f) => f.severity === "error" || f.severity === "data_required") || missingDataRequests.length > 0 || notEvaluableChecks.length > 0 || interfaceContracts.some((result) => result.status !== "validated") ? "partial" : "complete"
   };
   return {
     findings,
@@ -12908,6 +13425,9 @@ function buildInterfaceControlRows(model) {
     if (entity.data.kind === "connection") {
       const d = entity.data;
       const rail = d.railId ? powerById.get(d.railId) : void 0;
+      const railCurrentMaxA = rail?.data.kind === "power_rail" ? rail.data.rating?.currentOutMaxA ?? null : rail?.data.kind === "power_source" ? rail.data.currentMaxA ?? null : null;
+      const connectorSummary = formatConnectorSummary(d.connectorAssembly);
+      const connectorPinCount = d.connectorAssembly?.fromEnd?.pinCount ?? d.connectorAssembly?.toEnd?.pinCount ?? d.connectorAssembly?.pins?.length ?? null;
       rows.push({
         id: entity.id,
         kind: "connection",
@@ -12920,18 +13440,22 @@ function buildInterfaceControlRows(model) {
         voltageV: d.voltageV ?? null,
         maxSpeedHz: d.maxSpeedHz ?? null,
         signalCount: d.signalCount ?? null,
-        connectorRef: d.connectorRef ?? "\u2014",
+        connectorRef: connectorSummary,
+        connectorPinCount,
+        railCurrentMaxA,
         railName: rail ? rail.data.netName ?? rail.title : "\u2014",
         technical: [
           d.technical,
           d.maxSpeedHz !== void 0 ? `${d.maxSpeedHz} Hz` : null,
           d.signalCount !== void 0 ? `${d.signalCount} se\xF1ales` : null,
-          d.connectorRef,
+          connectorSummary !== "\u2014" ? connectorSummary : null,
           ...(d.conditioning ?? []).map((item) => item.kind)
         ].filter(Boolean).join(" \xB7 ")
       });
     } else if (entity.data.kind === "bus") {
       const d = entity.data;
+      const connectorSummary = formatConnectorSummary(d.connectorAssembly);
+      const connectorPinCount = d.connectorAssembly?.fromEnd?.pinCount ?? d.connectorAssembly?.toEnd?.pinCount ?? d.connectorAssembly?.pins?.length ?? null;
       rows.push({
         id: entity.id,
         kind: "bus",
@@ -12944,13 +13468,15 @@ function buildInterfaceControlRows(model) {
         voltageV: d.voltageV ?? null,
         maxSpeedHz: d.maxSpeedHz ?? null,
         signalCount: d.signalCount ?? null,
-        connectorRef: d.connectorRef ?? "\u2014",
+        connectorRef: connectorSummary,
+        connectorPinCount,
+        railCurrentMaxA: null,
         railName: "\u2014",
         technical: [
           d.technical,
           d.maxSpeedHz !== void 0 ? `${d.maxSpeedHz} Hz` : null,
           d.signalCount !== void 0 ? `${d.signalCount} se\xF1ales` : null,
-          d.connectorRef,
+          connectorSummary !== "\u2014" ? connectorSummary : null,
           ...(d.conditioning ?? []).map((item) => item.kind)
         ].filter(Boolean).join(" \xB7 ")
       });
@@ -13240,7 +13766,7 @@ var REQUIREMENT_RULE_CLASSIFICATION = {
     G2: ALL_WARN,
     G3: ALL_WARN,
     G4: ALL_NONE,
-    resolutionOwner: "agent_auto_fixable",
+    resolutionOwner: "human_decision",
     waivable: { G3: "non_critical", G4: "none" }
   },
   "REQ-Q014": {
@@ -13663,9 +14189,9 @@ function areSourceRefsCurrent(refs, context) {
 }
 var SPEC_QUANTITY_TOKENS = [...REQUIREMENT_SPEC_QUANTITIES].sort((a, b) => b.length - a.length);
 function specQuantityForFieldToken(field) {
-  const token = field.trim().toLowerCase();
+  const token2 = field.trim().toLowerCase();
   for (const quantity of SPEC_QUANTITY_TOKENS) {
-    if (token === quantity || token.startsWith(`${quantity}_`) || token.startsWith(`${quantity}.`)) {
+    if (token2 === quantity || token2.startsWith(`${quantity}_`) || token2.startsWith(`${quantity}.`)) {
       return quantity;
     }
   }
@@ -13682,13 +14208,91 @@ function structuredTargetSatisfied(targetField, req) {
   if (field === "verificationMethod")
     return Boolean(req.data.verificationMethod);
   if (field === "specs" || field.startsWith("specs.")) {
-    const token = field === "specs" ? "" : field.slice("specs.".length);
-    const quantity = token ? specQuantityForFieldToken(token) : null;
-    if (token && !quantity)
+    const token2 = field === "specs" ? "" : field.slice("specs.".length);
+    const quantity = token2 ? specQuantityForFieldToken(token2) : null;
+    if (token2 && !quantity)
       return false;
     return getRequirementSpecs(req).some((spec) => (spec.enforcement ?? "mandatory") === "mandatory" && Boolean(trimmed(spec.quantity)) && (!quantity || spec.quantity === quantity) && specHasFiniteBounds(spec));
   }
   return false;
+}
+function diagnoseStaleTechnicalResolution(resolution, expectedStatementHash, context) {
+  const details = [];
+  if (!hasValidTechnicalResolutionFields(resolution)) {
+    details.push({
+      reason: "invalid_fields",
+      detail: "la resoluci\xF3n t\xE9cnica carece de campos obligatorios o v\xEDnculo verificable"
+    });
+    return details;
+  }
+  if (resolution.statementHash !== expectedStatementHash) {
+    details.push({
+      reason: "statement_changed",
+      detail: "el enunciado cambi\xF3 despu\xE9s de registrar la resoluci\xF3n t\xE9cnica"
+    });
+  }
+  for (const ref of resolution.sourceRefs ?? []) {
+    if (!ref.entityId)
+      continue;
+    if (!ref.fingerprint) {
+      details.push({
+        reason: "source_unverified",
+        sourceEntityId: ref.entityId,
+        detail: `fuente ${ref.entityId} sin huella verificable`
+      });
+      continue;
+    }
+    if (context?.systemDefinitionId === ref.entityId) {
+      const currentSysFp = context.systemDefinitionFingerprint ?? context.getSystemDefinitionFingerprint?.();
+      if (!currentSysFp) {
+        details.push({
+          reason: "source_missing",
+          sourceEntityId: ref.entityId,
+          sourceCode: "SYS-DEF",
+          detail: `fuente SYS-DEF (${ref.entityId}) ausente`
+        });
+      } else if (ref.fingerprint !== currentSysFp) {
+        details.push({
+          reason: "source_changed",
+          sourceEntityId: ref.entityId,
+          sourceCode: "SYS-DEF",
+          detail: `fuente SYS-DEF (${ref.entityId}) modificada desde la resoluci\xF3n`
+        });
+      }
+      continue;
+    }
+    const sourceReq = context?.requirements?.find((req) => req.id === ref.entityId);
+    if (!sourceReq) {
+      details.push({
+        reason: "source_missing",
+        sourceEntityId: ref.entityId,
+        detail: `fuente ${ref.entityId} ausente o retirada`
+      });
+      continue;
+    }
+    if (ref.fingerprint !== requirementSourceFingerprint(sourceReq)) {
+      const code = sourceReq.data.code?.trim();
+      const label2 = code && code !== sourceReq.id ? `${code} (${sourceReq.id})` : sourceReq.id;
+      details.push({
+        reason: "source_changed",
+        sourceEntityId: sourceReq.id,
+        ...code ? { sourceCode: code } : {},
+        detail: `fuente ${label2} modificada desde la resoluci\xF3n`
+      });
+    }
+  }
+  if (!structuredTargetSatisfied(resolution.targetField, context?.currentRequirement)) {
+    details.push({
+      reason: "target_unsatisfied",
+      detail: `el dato estructurado objetivo (${resolution.targetField ?? "no especificado"}) ya no cumple`
+    });
+  }
+  return details;
+}
+function diagnoseStaleAssumptionTechnicalResolution(item, context) {
+  if (!hasStaleAssumptionTechnicalResolution(item, context))
+    return [];
+  return diagnoseStaleTechnicalResolution(item.technicalResolution, assumptionStatementHash(item.statement), context);
 }
 function isAssumptionTechnicallyResolved(item, context) {
   if (item.status !== "TBR")
@@ -13716,6 +14320,20 @@ function isOpenItemTechnicallyResolved(item, context) {
       return false;
   }
   return true;
+}
+function hasStaleOpenItemTechnicalResolution(item, context) {
+  return Boolean(trimmed(item.resolvedAt)) && Boolean(item.technicalResolution) && !isOpenItemTechnicallyResolved(item, context);
+}
+function pendingRequirementItems(req, context) {
+  if (req.data.state === "Obsoleto" || req.data.state === "Rechazado")
+    return [];
+  return (req.data.openItems ?? []).filter((item) => !trimmed(item.resolvedAt) || hasStaleOpenItemTechnicalResolution(item, { ...context, currentRequirement: req })).map((item) => ({
+    id: item.id,
+    field: item.field,
+    marker: item.marker,
+    note: item.note,
+    blocking: item.marker === "TBD" && item.blocking !== false
+  }));
 }
 function systemQuestionResolutionHash(item) {
   return semanticFingerprint({
@@ -13749,6 +14367,13 @@ function isSystemQuestionPending(item, context) {
 function isSystemConditionTechnicallyResolved(section, item, context) {
   const resolution = item.technicalResolution;
   return hasValidTechnicalResolutionFields(resolution) && resolution.statementHash === systemConditionResolutionHash(section, item) && areSourceRefsCurrent(resolution.sourceRefs, context);
+}
+function diagnoseStaleSystemConditionTechnicalResolution(section, item, context) {
+  if (!item.technicalResolution)
+    return [];
+  if (isSystemConditionTechnicallyResolved(section, item, context))
+    return [];
+  return diagnoseStaleTechnicalResolution(item.technicalResolution, systemConditionResolutionHash(section, item), context);
 }
 
 // ../../packages/engineering/dist/requirements/semantic-review.js
@@ -14151,17 +14776,17 @@ function specificationCoverage(req, records) {
 var levels = ["stakeholder_need", "stakeholder_requirement", "system", "subsystem"];
 function derivationParents(nodes, edges) {
   const parents = /* @__PURE__ */ new Map();
-  function add(child, parent) {
+  function add2(child, parent) {
     const set = parents.get(child) ?? /* @__PURE__ */ new Set();
     set.add(parent);
     parents.set(child, set);
   }
   for (const n of nodes)
     if (typeof n.data.parentId === "string" && n.data.parentId.trim())
-      add(n.id, n.data.parentId.trim());
+      add2(n.id, n.data.parentId.trim());
   for (const edge of edges)
     if (edge.relationType === "derived_from")
-      add(edge.fromEntityId, edge.toEntityId);
+      add2(edge.fromEntityId, edge.toEntityId);
   return parents;
 }
 function analyzeRequirementGraph(nodes, relations) {
@@ -14349,7 +14974,97 @@ function parseTimestampMs(value) {
   const parsed = Date.parse(normalized);
   return Number.isFinite(parsed) ? parsed : null;
 }
+function isInactiveApplicabilityState(state) {
+  return state === "Obsoleto" || state === "Rechazado";
+}
+function entityContentFingerprint(entity) {
+  const data = entity.data && typeof entity.data === "object" && !Array.isArray(entity.data) ? entity.data : {};
+  if (entity.type === "requirement") {
+    const reqData = data;
+    const entry = {
+      title: entity.title,
+      description: entity.description ?? null,
+      data: reqData
+    };
+    return requirementSemanticFingerprint({
+      ...entry,
+      data: { ...reqData, specs: normalizedSpecs(entry) }
+    });
+  }
+  return semanticFingerprint({
+    title: entity.title.trim(),
+    description: typeof entity.description === "string" ? entity.description.trim() || null : null,
+    data
+  });
+}
+function hasVerifiableAdministrativeHistory(entity, baselineMs, baselineAt) {
+  const rawHistory = entity.versionHistory;
+  const currentVersion = entity.version;
+  if (!rawHistory || rawHistory.length === 0 || !currentVersion || currentVersion <= 1) {
+    return false;
+  }
+  const byVersion = /* @__PURE__ */ new Map();
+  for (const entry of rawHistory) {
+    if (!Number.isInteger(entry.version) || entry.version < 1)
+      return false;
+    const fp = entry.fingerprint?.trim();
+    const createdAt = entry.createdAt?.trim();
+    if (!fp || !createdAt)
+      return false;
+    const ms = parseTimestampMs(createdAt);
+    if (baselineMs !== null && ms === null)
+      return false;
+    const existing = byVersion.get(entry.version);
+    if (existing && (existing.fingerprint !== fp || existing.state !== entry.state)) {
+      return false;
+    }
+    byVersion.set(entry.version, {
+      version: entry.version,
+      createdAt,
+      ms,
+      fingerprint: fp,
+      state: entry.state ?? null
+    });
+  }
+  const sorted = [...byVersion.values()].sort((a, b) => a.version - b.version);
+  let baselineIdx = -1;
+  for (let i = 0; i < sorted.length; i += 1) {
+    const item = sorted[i];
+    const atOrBeforeBaseline = baselineMs !== null && item.ms !== null ? item.ms <= baselineMs : item.createdAt <= baselineAt;
+    if (atOrBeforeBaseline)
+      baselineIdx = i;
+  }
+  if (baselineIdx < 0)
+    return false;
+  const baselineEntry = sorted[baselineIdx];
+  const latestEntry = sorted[sorted.length - 1];
+  if (latestEntry.version !== currentVersion)
+    return false;
+  if (sorted.length - 1 - baselineIdx !== currentVersion - baselineEntry.version) {
+    return false;
+  }
+  const baseInactive = isInactiveApplicabilityState(baselineEntry.state);
+  for (let i = baselineIdx; i < sorted.length; i += 1) {
+    const item = sorted[i];
+    if (i > baselineIdx && item.version !== sorted[i - 1].version + 1)
+      return false;
+    if (item.fingerprint !== baselineEntry.fingerprint)
+      return false;
+    if (isInactiveApplicabilityState(item.state) !== baseInactive)
+      return false;
+  }
+  if (entity.currentFingerprint && entity.currentFingerprint !== baselineEntry.fingerprint) {
+    return false;
+  }
+  if (entity.state !== void 0 && isInactiveApplicabilityState(entity.state) !== baseInactive) {
+    return false;
+  }
+  return true;
+}
 function isRelationEndpointSuspect(entity, rel) {
+  if (rel.relationType === "related_to") {
+    return false;
+  }
   if (!entity || !entity.version || entity.version <= 1 || !entity.updatedAt) {
     return false;
   }
@@ -14359,10 +15074,10 @@ function isRelationEndpointSuspect(entity, rel) {
     return false;
   const updatedMs = parseTimestampMs(entity.updatedAt);
   const baselineMs = parseTimestampMs(baselineAt);
-  if (updatedMs !== null && baselineMs !== null) {
-    return updatedMs > baselineMs;
-  }
-  return entity.updatedAt > baselineAt;
+  const modifiedAfterBaseline = updatedMs !== null && baselineMs !== null ? updatedMs > baselineMs : entity.updatedAt > baselineAt;
+  if (!modifiedAfterBaseline)
+    return false;
+  return !hasVerifiableAdministrativeHistory(entity, baselineMs, baselineAt);
 }
 var DESIGN_ENTITY_TYPES = /* @__PURE__ */ new Set([
   "architecture",
@@ -14394,6 +15109,14 @@ function evaluateTraceabilityCoverage(model, options = {}) {
     entityVersionMeta.set(req.id, {
       version: req.version,
       updatedAt: req.updatedAt,
+      state: req.data.state,
+      currentFingerprint: req.currentFingerprint ?? (req.versionHistory?.length ? entityContentFingerprint({
+        type: "requirement",
+        title: req.title,
+        description: req.description,
+        data: req.data
+      }) : null),
+      versionHistory: req.versionHistory,
       type: "requirement"
     });
   }
@@ -14407,6 +15130,9 @@ function evaluateTraceabilityCoverage(model, options = {}) {
     entityVersionMeta.set(ent.id, {
       version: ent.version,
       updatedAt: ent.updatedAt,
+      state: ent.state,
+      currentFingerprint: ent.currentFingerprint,
+      versionHistory: ent.versionHistory,
       type: ent.type
     });
   }
@@ -14731,6 +15457,139 @@ function evaluateTraceabilityCoverage(model, options = {}) {
   };
 }
 
+// ../../packages/engineering/dist/requirements/simultaneous.js
+var dimensions = [
+  (s) => s.context?.modeId,
+  (s) => s.context?.scenarioId,
+  (s) => s.condition?.trim().toLowerCase()
+];
+function* applicable(entries, depth = 0) {
+  if (entries.length < 2)
+    return;
+  const key = dimensions[depth];
+  if (key) {
+    const common = [], groups = /* @__PURE__ */ new Map();
+    for (const entry of entries) {
+      const name = key(entry.spec);
+      if (!name) {
+        common.push(entry);
+        continue;
+      }
+      const group = groups.get(name) ?? [];
+      group.push(entry);
+      groups.set(name, group);
+    }
+    if (groups.size > 1 && common.length && conflictsAtPoint(entries).next().done)
+      return;
+    if (!groups.size)
+      yield* applicable(common, depth + 1);
+    for (const group of groups.values())
+      yield* applicable(group.concat(common), depth + 1);
+    return;
+  }
+  const starts = new Set(entries.map((e) => e.spec.context?.ambientC?.min ?? -Infinity));
+  if (starts.size > 1 && conflictsAtPoint(entries).next().done)
+    return;
+  for (const min of starts) {
+    const active = entries.filter(({ spec }) => {
+      const range2 = spec.context?.ambientC;
+      return !range2 || Number.isFinite(min) && !intervalsDisjoint(range2, { min, max: min });
+    });
+    if (active.length > 1)
+      yield active;
+  }
+}
+function intersect(entries) {
+  const axes = /* @__PURE__ */ new Map();
+  for (const entry of entries) {
+    const { spec } = entry;
+    const x = physicalInterval(spec);
+    if (intervalsDisjoint(x, x))
+      continue;
+    const axis = axes.get(spec.quantity) ?? {
+      interval: { min: -Infinity, max: Infinity },
+      lower: [],
+      upper: []
+    };
+    const y = axis.interval;
+    const lo = compareFiniteValues(x.min, y.min) || Number(!!x.minOpen) - Number(!!y.minOpen);
+    const hi = compareFiniteValues(y.max, x.max) || Number(!!x.maxOpen) - Number(!!y.maxOpen);
+    if (lo > 0) {
+      y.min = x.min;
+      y.minOpen = x.minOpen;
+      axis.lower = [];
+    }
+    if (hi > 0) {
+      y.max = x.max;
+      y.maxOpen = x.maxOpen;
+      axis.upper = [];
+    }
+    if (lo >= 0 && Number.isFinite(x.min))
+      axis.lower.push(entry);
+    if (hi >= 0 && Number.isFinite(x.max))
+      axis.upper.push(entry);
+    axes.set(spec.quantity, axis);
+  }
+  return axes;
+}
+function dcWitness(v, i, p) {
+  const bounds = [v, i, p];
+  const incompatible = () => intervalsDisjoint(dcPowerInterval(v.interval, i.interval), p.interval);
+  if (bounds.some((a) => intervalsDisjoint(a.interval, a.interval)) || !incompatible())
+    return [];
+  const witness = [];
+  for (const axis of bounds) {
+    for (const lower of [true, false]) {
+      const before = axis.interval;
+      axis.interval = lower ? { ...before, min: -Infinity, minOpen: false } : { ...before, max: Infinity, maxOpen: false };
+      if (incompatible())
+        continue;
+      axis.interval = before;
+      witness.push(...lower ? axis.lower : axis.upper);
+    }
+  }
+  return witness;
+}
+function* simultaneousBounds(requirements2) {
+  const points = /* @__PURE__ */ new Map();
+  for (const req of requirements2)
+    for (const spec of getRequirementSpecs(req)) {
+      const c = spec.context;
+      if (!c || spec.enforcement === "preference" || !metrologyQuantity(spec.quantity)?.intervalComparable)
+        continue;
+      const key = JSON.stringify([
+        c.subject,
+        c.point,
+        c.reference,
+        c.direction,
+        c.role,
+        c.aggregation,
+        c.windowS
+      ]);
+      const entries = points.get(key) ?? [];
+      entries.push({ req, spec });
+      points.set(key, entries);
+    }
+  for (const entries of points.values())
+    yield* applicable(entries);
+}
+function* conflictsAtPoint(group) {
+  const axes = intersect(group);
+  for (const [name, axis] of axes)
+    if (intervalsDisjoint(axis.interval, axis.interval))
+      yield { entries: [...axis.lower, ...axis.upper], reason: "sin intersecci\xF3n en " + name };
+  const v = axes.get("voltage"), i = axes.get("current"), p = axes.get("power");
+  if (v && i && p && group[0].spec.context?.aggregation === "steady") {
+    const entries = dcWitness(v, i, p);
+    if (entries.length)
+      yield { entries, reason: "l\xEDmites incompatibles con P = VI" };
+  }
+}
+function* distributedConflicts(requirements2) {
+  for (const group of simultaneousBounds(requirements2))
+    yield* conflictsAtPoint(group);
+}
+
 // ../../packages/engineering/dist/requirements/quality-checks.js
 var ALL_REQUIREMENT_QUALITY_RULES = [
   "REQ-Q001",
@@ -14857,19 +15716,25 @@ function evaluateRequirementQuality(model, options) {
       }
     }
     const provisionalItems = [];
+    const describeCondition = (label2, section, item) => {
+      const staleDetails = diagnoseStaleSystemConditionTechnicalResolution(section, item, sysDefValidityContext);
+      if (staleDetails.length === 0)
+        return label2;
+      return `${label2} (${staleDetails.map((d) => d.detail).join("; ")})`;
+    };
     for (const c of sysDef.data.constraints ?? []) {
       if ((c.status ?? "provisional") !== "confirmed" && (!isSystemConditionTechnicallyResolved("constraint", c, sysDefValidityContext) || criticalReferencedConditions.has(`constraint:${c.id}`))) {
-        provisionalItems.push(`Restricci\xF3n ${c.id}`);
+        provisionalItems.push(describeCondition(`Restricci\xF3n ${c.id}`, "constraint", c));
       }
     }
     for (const a of sysDef.data.assumptions ?? []) {
       if ((a.status ?? "provisional") !== "confirmed" && (!isSystemConditionTechnicallyResolved("assumption", a, sysDefValidityContext) || criticalReferencedConditions.has(`assumption:${a.id}`))) {
-        provisionalItems.push(`Supuesto ${a.id}`);
+        provisionalItems.push(describeCondition(`Supuesto ${a.id}`, "assumption", a));
       }
     }
     for (const iface of sysDef.data.externalInterfaces ?? []) {
       if ((iface.status ?? "provisional") !== "confirmed" && (!isSystemConditionTechnicallyResolved("external_interface", iface, sysDefValidityContext) || criticalReferencedConditions.has(`externalInterface:${iface.id}`))) {
-        provisionalItems.push(`Interfaz ${iface.id}`);
+        provisionalItems.push(describeCondition(`Interfaz ${iface.id}`, "external_interface", iface));
       }
     }
     if (provisionalItems.length > 0) {
@@ -15116,14 +15981,36 @@ function evaluateRequirementQuality(model, options) {
     }, unconfirmedAssumptions);
   }
   if (staleTechnicalResolutions.length > 0) {
+    const staleReasons = /* @__PURE__ */ new Set();
+    const staleSummaries = [];
+    for (const req of staleTechnicalResolutions) {
+      const validityContext = {
+        requirements: model.requirements,
+        systemDefinitionId: sysDef?.id,
+        systemDefinitionFingerprint: sysDefFingerprint,
+        currentRequirement: req
+      };
+      const itemSummaries = [];
+      for (const item of req.data.assumptions ?? []) {
+        const details = diagnoseStaleAssumptionTechnicalResolution(item, validityContext);
+        if (details.length === 0)
+          continue;
+        for (const d of details)
+          staleReasons.add(d.reason);
+        itemSummaries.push(`${item.id}: ${details.map((d) => d.detail).join("; ")}`);
+      }
+      staleSummaries.push(itemSummaries.length > 0 ? `${reqLabel(req)} [${itemSummaries.join(" | ")}]` : reqLabel(req));
+    }
+    const onlyStatement = staleReasons.size === 1 && staleReasons.has("statement_changed");
+    const description = onlyStatement ? "El enunciado de un supuesto cambi\xF3 despu\xE9s de registrar su resoluci\xF3n t\xE9cnica; la huella ya no coincide y la incertidumbre vuelve a estar pendiente." : "Una resoluci\xF3n t\xE9cnica de supuesto perdi\xF3 vigencia porque cambi\xF3 o desapareci\xF3 una fuente referenciada o su condici\xF3n dependiente; revisa la dependencia sin reconfirmaci\xF3n autom\xE1tica.";
     pushEntityFinding(findings, {
       ruleId: "REQ-Q008",
       subRule: "REQ-Q008:stale_technical_resolution",
       name: "Resoluci\xF3n t\xE9cnica de supuesto obsoleta",
-      description: "El enunciado de un supuesto cambi\xF3 despu\xE9s de registrar su resoluci\xF3n t\xE9cnica; el hash ya no coincide y la incertidumbre vuelve a estar pendiente.",
+      description,
       severity: staleTechnicalResolutions.some((r) => r.data.state === "Aprobado") ? "error" : "warning",
-      evidence: `Requisitos afectados: ${staleTechnicalResolutions.map(reqLabel).join(", ")}.`,
-      recommendation: "Re-resuelve el supuesto con evidencia vigente o conf\xEDrmalo en la aprobaci\xF3n; no basta el registro anterior."
+      evidence: `Dependencias afectadas: ${staleSummaries.join("; ")}.`,
+      recommendation: "Contrasta la fuente indicada con la condici\xF3n dependiente y vuelve a resolver con evidencia vigente o solicita confirmaci\xF3n humana; no basta el registro anterior."
     }, staleTechnicalResolutions);
   }
   const missingNature = activeReqs.filter((req) => !req.data.nature);
@@ -15293,71 +16180,25 @@ function evaluateRequirementQuality(model, options) {
   const parents = derivationParents(activeReqs, model.relations);
   const envOpTemp = sysDef?.data.environment?.operatingTempC;
   const envStorTemp = sysDef?.data.environment?.storageTempC;
-  const points = /* @__PURE__ */ new Map();
-  for (const req of activeReqs)
-    for (const spec of getRequirementSpecs(req)) {
-      const c = spec.context;
-      if (!c || spec.enforcement === "preference" || ![
-        "power",
-        "voltage",
-        "current",
-        "temperature",
-        "frequency",
-        "time",
-        "data_rate",
-        "energy",
-        "duration"
-      ].includes(spec.quantity))
-        continue;
-      const key = JSON.stringify([
-        c.subject,
-        c.point,
-        c.reference,
-        c.direction,
-        c.role,
-        c.aggregation,
-        c.windowS,
-        c.modeId,
-        c.scenarioId,
-        c.ambientC?.min,
-        c.ambientC?.max,
-        spec.condition?.trim().toLowerCase() || null
-      ]);
-      const point = points.get(key) ?? {
-        label: c.subject + "/" + c.point,
-        steady: c.aggregation === "steady",
-        axes: /* @__PURE__ */ new Map()
-      };
-      points.set(key, point);
-      const x = physicalInterval(spec);
-      const axis = point.axes.get(spec.quantity) ?? {
-        owners: /* @__PURE__ */ new Set(),
-        interval: x
-      };
-      const y = axis.interval;
-      axis.owners.add(req);
-      axis.interval = {
-        min: Math.max(x.min, y.min),
-        max: Math.min(x.max, y.max),
-        minOpen: x.min >= y.min && x.minOpen || y.min >= x.min && y.minOpen,
-        maxOpen: x.max <= y.max && x.maxOpen || y.max <= x.max && y.maxOpen
-      };
-      point.axes.set(spec.quantity, axis);
-    }
-  for (const { label, steady, axes } of points.values()) {
-    const v = axes.get("voltage"), i = axes.get("current"), p = axes.get("power");
-    const conflict = (owners, reason) => {
-      if (owners.size < 2)
-        return;
-      specConflicts.push(...owners);
-      specConflictDetails.push([...owners].map(reqCode).join(", ") + " \xB7 " + label + " \xB7 " + reason);
-    };
-    for (const [name, axis] of axes)
-      if (intervalsDisjoint(axis.interval, axis.interval))
-        conflict(axis.owners, "sin intersecci\xF3n en " + name);
-    if (steady && v && i && p && intervalsDisjoint(dcPowerInterval(v.interval, i.interval), p.interval))
-      conflict(/* @__PURE__ */ new Set([...v.owners, ...i.owners, ...p.owners]), "l\xEDmites incompatibles con P = VI");
+  const distributedOwners = /* @__PURE__ */ new Set();
+  const distributedEvidence = /* @__PURE__ */ new Set();
+  for (const { entries, reason } of distributedConflicts(activeReqs)) {
+    const owners = new Set(entries.map((e) => e.req));
+    if (owners.size < 2)
+      continue;
+    for (const req of owners)
+      distributedOwners.add(req);
+    if (distributedEvidence.size >= 6)
+      continue;
+    const c = entries[0].spec.context;
+    const sources = [
+      ...new Set(entries.map(({ req, spec }) => reqCode(req) + " [" + spec.id + "]"))
+    ];
+    distributedEvidence.add(sources.join(", ") + " \xB7 " + c.subject + "/" + c.point + " \xB7 " + reason);
   }
+  for (const req of distributedOwners)
+    specConflicts.push(req);
+  specConflictDetails.push(...distributedEvidence);
   for (const req of activeReqs) {
     const specs = getRequirementSpecs(req);
     if (specs.length === 0)
@@ -15427,10 +16268,10 @@ function evaluateRequirementQuality(model, options) {
     pushEntityFinding(findings, {
       ruleId: "REQ-Q015",
       name: "Contradicci\xF3n cuantitativa detectada",
-      description: "Existen rangos o l\xEDmites num\xE9ricos obligatorios incompatibles con el entorno del sistema o con su requisito padre, o especificaciones sin l\xEDmite cuantitativo.",
+      description: "Hay l\xEDmites obligatorios incompatibles entre s\xED, con el entorno del sistema o con el requisito padre, o faltan cotas cuantitativas.",
       severity: "error",
       evidence: [...new Set(specConflictDetails)].slice(0, 6).join(" | "),
-      recommendation: "Alinea los l\xEDmites num\xE9ricos o separa condiciones operativas distintas mediante condition expl\xEDcita."
+      recommendation: "Revisa los l\xEDmites y las condiciones en que coinciden. Documenta por separado solo los casos de operaci\xF3n realmente excluyentes."
     }, uniqueConflicts);
   }
   const reviews = model.semanticReviews ?? [];
@@ -15648,17 +16489,19 @@ function evaluateRequirementQuality(model, options) {
       recommendation: "Ejecuta y registra la evidencia de verificaci\xF3n del producto sin confundir implementaci\xF3n con verificaci\xF3n."
     }, implNotVerified);
   }
-  const isOpenItemPending = (item, req) => {
-    if (!item.resolvedAt?.trim())
-      return true;
-    return Boolean(item.technicalResolution) && !isOpenItemTechnicallyResolved(item, {
+  const tbdBlockingReqs = [];
+  const tbrPendingReqs = [];
+  for (const req of activeReqs) {
+    const pending = pendingRequirementItems(req, {
       requirements: model.requirements,
       systemDefinitionId: sysDef?.id,
-      systemDefinitionFingerprint: sysDefFingerprint,
-      currentRequirement: req
+      systemDefinitionFingerprint: sysDefFingerprint
     });
-  };
-  const tbdBlockingReqs = activeReqs.filter((req) => (req.data.openItems ?? []).some((item) => isOpenItemPending(item, req) && item.marker === "TBD" && item.blocking !== false));
+    if (pending.some((item) => item.blocking))
+      tbdBlockingReqs.push(req);
+    if (pending.some((item) => !item.blocking))
+      tbrPendingReqs.push(req);
+  }
   if (tbdBlockingReqs.length > 0) {
     pushEntityFinding(findings, {
       ruleId: "REQ-Q020",
@@ -15670,7 +16513,6 @@ function evaluateRequirementQuality(model, options) {
       recommendation: "Define los valores pendientes y registra la resoluci\xF3n de cada TBD antes de aprobar."
     }, tbdBlockingReqs);
   }
-  const tbrPendingReqs = activeReqs.filter((req) => (req.data.openItems ?? []).some((item) => isOpenItemPending(item, req) && (item.marker === "TBR" || item.blocking === false)));
   if (tbrPendingReqs.length > 0) {
     pushEntityFinding(findings, {
       ruleId: "REQ-Q020",
@@ -15802,21 +16644,21 @@ function buildTokenRegex(term) {
   return new RegExp(`(?<![A-Za-z0-9_-])${escapeRegExp(term)}(?![A-Za-z0-9_-])`, "i");
 }
 function isCommercialPartToken(raw) {
-  const token = raw.trim();
-  if (token.length < 4 || token.length > 64)
+  const token2 = raw.trim();
+  if (token2.length < 4 || token2.length > 64)
     return false;
-  const upper = token.toUpperCase();
+  const upper = token2.toUpperCase();
   if (GENERIC_TECHNICAL_TOKENS.has(upper))
     return false;
-  if (/^\d+(?:\.\d+)?(?:[A-Za-z]{0,4})$/.test(token))
+  if (/^\d+(?:\.\d+)?(?:[A-Za-z]{0,4})$/.test(token2))
     return false;
-  if (/^\d+$/.test(token))
+  if (/^\d+$/.test(token2))
     return false;
-  return /[A-Za-z]/.test(token) && /\d/.test(token);
+  return /[A-Za-z]/.test(token2) && /\d/.test(token2);
 }
 function extractComponentTerms(mpn, title) {
   const terms = /* @__PURE__ */ new Map();
-  const add = (value) => {
+  const add2 = (value) => {
     const clean2 = value.trim();
     if (!isCommercialPartToken(clean2))
       return;
@@ -15825,13 +16667,13 @@ function extractComponentTerms(mpn, title) {
       terms.set(key, clean2);
   };
   if (mpn) {
-    add(mpn);
+    add2(mpn);
     for (const part of mpn.split(/[\s,/]+/)) {
-      add(part);
+      add2(part);
     }
   }
   for (const part of title.split(/[\s,;:()[\]{}/]+/)) {
-    add(part);
+    add2(part);
   }
   return [...terms.values()];
 }
@@ -16281,20 +17123,20 @@ function buildRequirementsReadinessProjection(model, findings, traceabilityCover
       if (impact.G1 === "block" && finding.entityIds.includes(req.id)) {
         hasG1Block = true;
       }
-      const label = finding.subRule ?? finding.ruleId;
+      const label2 = finding.subRule ?? finding.ruleId;
       if (impact.G2 === "block") {
         if (isSpecBlocker(finding)) {
           hasSpecG2Block = true;
-          blockingRuleIds.push(label);
+          blockingRuleIds.push(label2);
         } else {
           hasHumanG2Block = true;
-          humanDecisionRuleIds.push(label);
+          humanDecisionRuleIds.push(label2);
         }
       } else if (impact.G2 === "confirmable_on_signoff") {
         hasConfirmableG2 = true;
-        confirmableRuleIds.push(label);
+        confirmableRuleIds.push(label2);
       } else if (impact.G2 === "warn") {
-        warningRuleIds.push(label);
+        warningRuleIds.push(label2);
       }
       if (g4Effective === "block" || g4Effective === "warn") {
         if (g4Effective === "block" && (finding.ruleId === "REQ-Q014" || finding.ruleId === "REQ-Q015" || finding.ruleId === "REQ-Q007" || finding.subRule === "REQ-Q016:rejected" || finding.subRule === "REQ-Q017:rejected")) {
@@ -16584,19 +17426,19 @@ function evaluateBaselineGate(input, options = {}) {
   if (input.snapshotStatus !== "FRESH")
     return { status: "no_evaluable", blockers };
   for (const item of items) {
-    const add = (reasonCode, message) => blockers.push({ requirementId: item.requirementId, reasonCode, message });
+    const add2 = (reasonCode, message) => blockers.push({ requirementId: item.requirementId, reasonCode, message });
     if (item.state !== "Aprobado" && (!options.allowUnapprovedRequirements || item.effectiveProfile === "critical")) {
-      add("UNAPPROVED_REQUIREMENT", "El requisito requiere aprobaci\xF3n G2");
+      add2("UNAPPROVED_REQUIREMENT", "El requisito requiere aprobaci\xF3n G2");
     }
     if (item.approvalRecordState === "drifted_since_approval")
-      add("DRIFTED_SINCE_APPROVAL", "El requisito presenta deriva t\xE9cnica desde su aprobaci\xF3n");
+      add2("DRIFTED_SINCE_APPROVAL", "El requisito presenta deriva t\xE9cnica desde su aprobaci\xF3n");
     if (input.policyDriftRequirementIds.includes(item.requirementId))
-      add("POLICY_DRIFT", "El requisito requiere reaprobaci\xF3n bajo la pol\xEDtica vigente");
+      add2("POLICY_DRIFT", "El requisito requiere reaprobaci\xF3n bajo la pol\xEDtica vigente");
     if (item.effectiveProfile !== "agile") {
       if (!item.semanticReviewCurrent || !item.independentReviewSatisfied)
-        add("INDEPENDENT_REVIEW_REQUIRED", "Se requiere revisi\xF3n sem\xE1ntica humana independiente vigente");
+        add2("INDEPENDENT_REVIEW_REQUIRED", "Se requiere revisi\xF3n sem\xE1ntica humana independiente vigente");
       if (!item.stakeholderValidationCurrent && !input.findings.some((finding) => finding.subRule === "REQ-Q017:stale" && finding.entityIds.includes(item.requirementId) && finding.gateImpact?.G3 === "none" && finding.waived))
-        add("STAKEHOLDER_VALIDATION_REQUIRED", "Se requiere validaci\xF3n vigente de stakeholders");
+        add2("STAKEHOLDER_VALIDATION_REQUIRED", "Se requiere validaci\xF3n vigente de stakeholders");
     }
   }
   const findings = input.findings.filter((f) => !scope || !f.entityIds.length || f.entityIds.some((id) => ids.has(id)));
@@ -16614,7 +17456,7 @@ function evaluateBaselineGate(input, options = {}) {
 }
 
 // ../../packages/engineering/dist/pinout/types.js
-var PIN_RULES_VERSION = "pin-rules-2.4.0";
+var PIN_RULES_VERSION = "pin-rules-2.5.0";
 
 // ../../packages/engineering/dist/pinout/electrical.js
 function requiredPinDirection(signal, context, instance) {
@@ -16828,6 +17670,12 @@ function evaluateDigitalLevelCompatibility(params) {
           unit: "V"
         });
   }
+  if (receiverPin.absVoltageMaxV === void 0)
+    missingParameters.push({
+      key: "pin." + receiverPin.pinNumber + ".absVoltageMaxV",
+      label: "L\xEDmite absoluto superior del receptor",
+      unit: "V"
+    });
   if (receiverPin.absVoltageMinV !== void 0 && receiverPin.absVoltageMinV > 0 && driverOutMin === void 0)
     missingParameters.push({
       key: "pin." + driverPin.pinNumber + ".logicLevels.volMinV",
@@ -16885,10 +17733,16 @@ function evaluateCurrentDriveCompatibility(params) {
   const { drivers, receivers, signal } = params;
   const leakageSumMa = receivers.reduce((sum, rx) => sum + (typeof rx.inputLeakageUa === "number" ? rx.inputLeakageUa / 1e3 : 0), 0);
   const totalLoadMa = Math.max(signal?.loadCurrentMa ?? 0, leakageSumMa);
-  if (totalLoadMa <= 0 && !signal?.loadCurrentMa) {
-    return null;
-  }
   const missing2 = [];
+  if (signal?.loadCurrentMa === void 0 && signal?.electricalClass !== "open_drain" && receivers.some((rx) => rx.inputLeakageUa === void 0) && drivers.some((d) => d.electricalType !== "open_drain")) {
+    missing2.push({
+      key: "loadCurrentMa",
+      label: "Carga total simult\xE1nea, incluidas las fugas de los receptores",
+      unit: "mA"
+    });
+  }
+  if (totalLoadMa <= 0 && !missing2.length)
+    return null;
   for (const drv of drivers) {
     const limits = signal?.electricalClass === "open_drain" || drv.electricalType === "open_drain" ? ["maxSinkCurrentMa"] : ["maxSourceCurrentMa", "maxSinkCurrentMa"];
     const caps = [];
@@ -16920,9 +17774,9 @@ function evaluateCurrentDriveCompatibility(params) {
   if (missing2.length > 0) {
     return {
       status: "data_required",
-      message: `La se\xF1al demanda ${totalLoadMa} mA pero faltan los l\xEDmites de corriente IOH/IOL del pin driver.`,
-      evidence: `loadCurrentMa=${totalLoadMa}mA, driverCurrentLimit=missing`,
-      remediation: "Documenta maxSourceCurrentMa/maxSinkCurrentMa desde el datasheet.",
+      message: "Faltan datos de carga o l\xEDmites IOH/IOL para demostrar el margen de corriente.",
+      evidence: missing2.map((p) => p.key).join(", "),
+      remediation: "Documenta la carga simult\xE1nea y los l\xEDmites de corriente desde el datasheet.",
       missingParameters: missing2
     };
   }
@@ -16931,7 +17785,7 @@ function evaluateCurrentDriveCompatibility(params) {
 function evaluateOpenDrainPullUp(params) {
   const { drivers, pullUps, capacitancePf, riseLimitNs, lowThresholdV, highThresholdV } = params;
   const missing2 = [...params.missingParameters ?? []];
-  const pending = (key, label) => missing2.push({ key, label });
+  const pending = (key, label2) => missing2.push({ key, label: label2 });
   const blocked = (message, evidence) => ({
     status: "blocked",
     message,
@@ -17262,6 +18116,14 @@ function evaluateAnalogAdcCompatibility(params) {
       evidence: signal.requiredSampleRateHz + "Hz > " + adcProf.maxSampleRateHz + "Hz",
       missingParameters: []
     };
+  } else if (signal.requiredSampleRateHz !== void 0 && adcProf?.acquisitionTimeNs !== void 0 && adcProf.acquisitionTimeNs * signal.requiredSampleRateHz >= 1e9) {
+    bandwidthOutcome = {
+      status: "blocked",
+      message: "La adquisici\xF3n SAR ocupa todo el per\xEDodo de muestreo o lo supera. No queda tiempo para convertir en el canal secuencial.",
+      evidence: "t_acq=" + adcProf.acquisitionTimeNs + "ns, T=" + 1e9 / signal.requiredSampleRateHz + "ns",
+      remediation: "Ajusta muestreo e impedancia y verifica el tiempo de conversi\xF3n del modo elegido.",
+      missingParameters: []
+    };
   } else if (typeof fbw === "number" && typeof fs8 === "number") {
     if (fs8 <= 2 * fbw) {
       bandwidthOutcome = {
@@ -17298,6 +18160,14 @@ function evaluateAnalogAdcCompatibility(params) {
         missingParameters: pending
       };
   }
+  if (rangeOutcome.status === "validated" && adcProf?.vrefV !== void 0 && effectiveMaxV !== void 0 && effectiveMaxV > adcProf.vrefV) {
+    rangeOutcome = {
+      status: "conditional",
+      message: "La entrada supera Vref pero est\xE1 dentro del rango declarado. Verifica la transferencia interna del ADC.",
+      evidence: "Vin=" + effectiveMaxV + "V, Vref=" + adcProf.vrefV + "V",
+      missingParameters: []
+    };
+  }
   if (rangeOutcome.status === "validated" && (isNonGuaranteedLimitBasis(srcProf?.limitBasis) || isNonGuaranteedLimitBasis(adcProf?.limitBasis))) {
     rangeOutcome = {
       ...rangeOutcome,
@@ -17306,6 +18176,124 @@ function evaluateAnalogAdcCompatibility(params) {
     };
   }
   return { rangeOutcome, impedanceOutcome, bandwidthOutcome };
+}
+
+// ../../packages/engineering/dist/pinout/open-drain.js
+function railBounds({ data }) {
+  if (data.kind === "power_source" && data.voltageMinV !== void 0 && data.voltageMaxV !== void 0)
+    return { voltageMinV: data.voltageMinV, voltageMaxV: data.voltageMaxV };
+  if (data.kind === "power_rail" && data.voltageOutV !== void 0 && data.tolerancePct !== void 0)
+    return {
+      voltageMinV: data.voltageOutV * (1 - data.tolerancePct / 100),
+      voltageMaxV: data.voltageOutV * (1 + data.tolerancePct / 100)
+    };
+}
+function physicalPullUpCandidates(context, graph, netKey) {
+  const connected = new Set(graph.terminals.filter((t) => t.netKey === netKey).map((t) => t.instanceId));
+  const rails = new Set(graph.rails.map((rail) => rail.netKey).filter(Boolean));
+  const tiedToRail = new Set(graph.terminals.filter((t) => t.netKey !== netKey && t.netKey && rails.has(t.netKey)).map((t) => t.instanceId));
+  const candidates = [];
+  for (const instance of context.instances) {
+    if (!connected.has(instance.id) || !tiedToRail.has(instance.id))
+      continue;
+    const component = context.components.find((c) => c.id === instance.data.componentId)?.data;
+    if (component?.isIC || /capacitor|condensador/i.test(component?.category ?? ""))
+      continue;
+    if (component?.ratings?.resistanceOhm === void 0 && !/resistor|resistencia|resistive/i.test(component?.category ?? "") && !/^R(N)?[0-9]/i.test(instance.data.refDes))
+      continue;
+    candidates.push(instance.id);
+  }
+  return candidates;
+}
+function evaluateOpenDrainConductor(context, graph, netKey, signal, pins) {
+  const modes = graph.powerModes.length ? graph.powerModes : [null];
+  const missing2 = [];
+  const dependencies = /* @__PURE__ */ new Set();
+  const branches = [];
+  const seen = /* @__PURE__ */ new Set();
+  const items = [...signal?.data.conditioning ?? []];
+  for (const instanceId of physicalPullUpCandidates(context, graph, netKey)) {
+    if (!items.some((item) => item.kind === "pull_up" && item.instanceId === instanceId))
+      items.push({ kind: "pull_up", instanceId });
+  }
+  for (const [index, item] of items.entries()) {
+    if (item.kind !== "pull_up")
+      continue;
+    const key = "conditioning." + index;
+    const instance = context.instances.find(({ id }) => id === item.instanceId);
+    if (instance?.data.roleInProject?.trim().toUpperCase() === "DNP")
+      continue;
+    const terminals = graph.terminals.filter(({ instanceId, netKey: netKey2, resolution }) => instanceId === item.instanceId && netKey2 && resolution === "resolved");
+    if (terminals.length === 2 && !terminals.some((terminal) => terminal.netKey === netKey))
+      continue;
+    if (!item.instanceId || terminals.length !== 2 || terminals.filter((terminal) => terminal.netKey === netKey).length !== 1) {
+      missing2.push({ key, label: "Instancia del pull-up conectada entre conductor y ra\xEDl" });
+      continue;
+    }
+    if (seen.has(item.instanceId))
+      continue;
+    seen.add(item.instanceId);
+    const component = context.components.find(({ id }) => id === instance?.data.componentId);
+    const ratings = component?.data.ratings;
+    const railNet = terminals.find((terminal) => terminal.netKey !== netKey)?.netKey;
+    const rails = graph.rails.filter((rail2) => rail2.netKey === railNet);
+    const railId = rails.length === 1 ? rails[0]?.id : void 0;
+    const rail = context.powerEntities.find(({ id }) => id === railId);
+    const bounds = rail && railBounds(rail);
+    const resistanceOhm = item.resistanceOhm ?? ratings?.resistanceOhm;
+    dependencies.add(item.instanceId);
+    if (component)
+      dependencies.add(component.id);
+    if (railId)
+      dependencies.add(railId);
+    if (!railId || !bounds || resistanceOhm === void 0 || ratings?.tolerancePct === void 0 || item.resistanceOhm !== void 0 && ratings.resistanceOhm !== void 0 && item.resistanceOhm !== ratings.resistanceOhm) {
+      missing2.push({ key, label: "Valor, tolerancia y l\xEDmites de tensi\xF3n del ra\xEDl del pull-up" });
+      continue;
+    }
+    branches.push({ resistanceOhm, toleranceRatio: ratings.tolerancePct / 100, railId, ...bounds });
+  }
+  const signalNets = graph.nets.filter((net) => signal && net.signalIds.includes(signal.id));
+  const capacitancePf = signalNets.length === 1 ? signal?.data.busCapacitancePf : void 0;
+  const thresholds = pins.receivers.map(({ logicLevels }) => logicLevels?.limitBasis === "guaranteed" ? logicLevels : void 0);
+  const lowThresholdV = thresholds.length && thresholds.every((limits) => limits?.vilMaxV !== void 0) ? Math.min(...thresholds.map((limits) => limits.vilMaxV)) : void 0;
+  const highThresholdV = thresholds.length && thresholds.every((limits) => limits?.vihMinV !== void 0) ? Math.max(...thresholds.map((limits) => limits.vihMinV)) : void 0;
+  return modes.map((mode) => {
+    const missingParameters = [...missing2];
+    if (!mode)
+      missingParameters.push({ key: "powerModes", label: "Estado de conducci\xF3n y alimentaci\xF3n" });
+    for (const { railId } of branches) {
+      const state = mode?.railAvailability.filter((item) => item.railId === railId);
+      if (state?.length !== 1 || !["enabled", "always_on"].includes(state[0].state))
+        missingParameters.push({
+          key: "railAvailability." + railId,
+          label: "Ra\xEDl activo y estado de la rama"
+        });
+    }
+    const sinkLoadsMa = /* @__PURE__ */ new Map();
+    if (!missingParameters.length)
+      for (const pin of pins.drivers) {
+        const vol = pin.logicLevels?.volMaxV;
+        if (vol === void 0 || pin.logicLevels?.limitBasis !== "guaranteed")
+          continue;
+        const current = sinkCurrentFromPullUpsA({ pullUps: branches, outputLowLimitV: vol });
+        if (current)
+          sinkLoadsMa.set(pin, current.sinkCurrentA * 1e3);
+      }
+    return {
+      sinkLoadsMa,
+      outcome: evaluateOpenDrainPullUp({
+        ...pins,
+        pullUps: branches,
+        capacitancePf,
+        riseLimitNs: signal?.data.maxRiseTimeNs,
+        lowThresholdV,
+        highThresholdV,
+        missingParameters
+      }),
+      modeId: mode?.id,
+      dependencyIds: [...dependencies, ...mode ? [mode.id] : []].sort()
+    };
+  });
 }
 
 // ../../packages/engineering/dist/pinout/interfaces.js
@@ -17706,6 +18694,9 @@ function collectInstanceDependencyFingerprints(context, instance, matrix, profil
     const memberSignals = new Set(remoteNets.flatMap(({ signalIds }) => signalIds));
     const projectSignals = context.signals.filter(({ id }) => memberSignals.has(id));
     const passiveIds = new Set(projectSignals.flatMap(({ data }) => (data.conditioning ?? []).map(({ instanceId }) => instanceId)));
+    for (const key of nets)
+      for (const id of physicalPullUpCandidates(context, graph, key))
+        passiveIds.add(id);
     const passives = context.instances.filter(({ id }) => passiveIds.has(id));
     for (const rail of graph.rails)
       if (graph.terminals.some((terminal) => passiveIds.has(terminal.instanceId) && terminal.netKey && rail.netKey === terminal.netKey))
@@ -17734,6 +18725,7 @@ function collectInstanceDependencyFingerprints(context, instance, matrix, profil
       passiveComponents: passives.map(({ id, data }) => ({
         id,
         componentId: data.componentId,
+        dnp: data.roleInProject?.trim().toUpperCase() === "DNP",
         ratings: context.components.find((entry) => entry.id === data.componentId)?.data.ratings
       })).sort((a, b) => a.id.localeCompare(b.id)),
       projectSignals: projectSignals.map(({ id, data }) => ({ id, data })).sort((a, b) => a.id.localeCompare(b.id)),
@@ -17913,16 +18905,16 @@ function computeSelectiveInvalidation(context, instance, matrix, profile2, elect
     dependencyVersions: currentVersions
   };
 }
-function combineStatuses(statuses) {
-  if (statuses.includes("blocked"))
+function combineStatuses(statuses2) {
+  if (statuses2.includes("blocked"))
     return "blocked";
-  if (statuses.includes("data_required"))
+  if (statuses2.includes("data_required"))
     return "data_required";
-  if (statuses.includes("unverified"))
+  if (statuses2.includes("unverified"))
     return "unverified";
-  if (statuses.includes("conditional"))
+  if (statuses2.includes("conditional"))
     return "conditional";
-  if (statuses.length === 0)
+  if (statuses2.length === 0)
     return "unverified";
   return "validated";
 }
@@ -17948,87 +18940,13 @@ function indexAssignmentsByPin(assignments) {
   return map;
 }
 
-// ../../packages/engineering/dist/pinout/open-drain.js
-function railBounds({ data }) {
-  if (data.kind === "power_source" && data.voltageMinV !== void 0 && data.voltageMaxV !== void 0)
-    return { voltageMinV: data.voltageMinV, voltageMaxV: data.voltageMaxV };
-  if (data.kind === "power_rail" && data.voltageOutV !== void 0 && data.tolerancePct !== void 0)
-    return {
-      voltageMinV: data.voltageOutV * (1 - data.tolerancePct / 100),
-      voltageMaxV: data.voltageOutV * (1 + data.tolerancePct / 100)
-    };
+// ../../packages/engineering/dist/pinout/pads.js
+function compatiblePadOwners(owners) {
+  return owners.length < 2 || new Set(owners.map((o) => o.mapping.pinNumber.trim().toUpperCase())).size === owners.length && owners.every(({ mapping, conductor }) => mapping.cardinality === "N:1" && mapping.padNumbers.length === 1 && !!conductor && conductor === owners[0].conductor);
 }
-function evaluateOpenDrainConductor(context, graph, netKey, signal, pins) {
-  const modes = graph.powerModes.length ? graph.powerModes : [null];
-  const missing2 = [];
-  const dependencies = /* @__PURE__ */ new Set();
-  const branches = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const [index, item] of (signal?.data.conditioning ?? []).entries()) {
-    if (item.kind !== "pull_up")
-      continue;
-    const key = "conditioning." + index;
-    const terminals = graph.terminals.filter(({ instanceId, netKey: netKey2, resolution }) => instanceId === item.instanceId && netKey2 && resolution === "resolved");
-    if (terminals.length === 2 && !terminals.some((terminal) => terminal.netKey === netKey))
-      continue;
-    if (!item.instanceId || terminals.length !== 2 || terminals.filter((terminal) => terminal.netKey === netKey).length !== 1) {
-      missing2.push({ key, label: "Instancia del pull-up conectada entre conductor y ra\xEDl" });
-      continue;
-    }
-    if (seen.has(item.instanceId))
-      continue;
-    seen.add(item.instanceId);
-    const instance = context.instances.find(({ id }) => id === item.instanceId);
-    const component = context.components.find(({ id }) => id === instance?.data.componentId);
-    const ratings = component?.data.ratings;
-    const railNet = terminals.find((terminal) => terminal.netKey !== netKey)?.netKey;
-    const rails = graph.rails.filter((rail2) => rail2.netKey === railNet);
-    const railId = rails.length === 1 ? rails[0]?.id : void 0;
-    const rail = context.powerEntities.find(({ id }) => id === railId);
-    const bounds = rail && railBounds(rail);
-    const resistanceOhm = item.resistanceOhm ?? ratings?.resistanceOhm;
-    dependencies.add(item.instanceId);
-    if (component)
-      dependencies.add(component.id);
-    if (railId)
-      dependencies.add(railId);
-    if (!railId || !bounds || resistanceOhm === void 0 || ratings?.tolerancePct === void 0 || item.resistanceOhm !== void 0 && ratings.resistanceOhm !== void 0 && item.resistanceOhm !== ratings.resistanceOhm) {
-      missing2.push({ key, label: "Valor, tolerancia y l\xEDmites de tensi\xF3n del ra\xEDl del pull-up" });
-      continue;
-    }
-    branches.push({ resistanceOhm, toleranceRatio: ratings.tolerancePct / 100, railId, ...bounds });
-  }
-  const signalNets = graph.nets.filter((net) => signal && net.signalIds.includes(signal.id));
-  const capacitancePf = signalNets.length === 1 ? signal?.data.busCapacitancePf : void 0;
-  const thresholds = pins.receivers.map(({ logicLevels }) => logicLevels?.limitBasis === "guaranteed" ? logicLevels : void 0);
-  const lowThresholdV = thresholds.length && thresholds.every((limits) => limits?.vilMaxV !== void 0) ? Math.min(...thresholds.map((limits) => limits.vilMaxV)) : void 0;
-  const highThresholdV = thresholds.length && thresholds.every((limits) => limits?.vihMinV !== void 0) ? Math.max(...thresholds.map((limits) => limits.vihMinV)) : void 0;
-  return modes.map((mode) => {
-    const missingParameters = [...missing2];
-    if (!mode)
-      missingParameters.push({ key: "powerModes", label: "Estado de conducci\xF3n y alimentaci\xF3n" });
-    for (const { railId } of branches) {
-      const state = mode?.railAvailability.filter((item) => item.railId === railId);
-      if (state?.length !== 1 || !["enabled", "always_on"].includes(state[0].state))
-        missingParameters.push({
-          key: "railAvailability." + railId,
-          label: "Ra\xEDl activo y estado de la rama"
-        });
-    }
-    return {
-      outcome: evaluateOpenDrainPullUp({
-        ...pins,
-        pullUps: branches,
-        capacitancePf,
-        riseLimitNs: signal?.data.maxRiseTimeNs,
-        lowThresholdV,
-        highThresholdV,
-        missingParameters
-      }),
-      modeId: mode?.id,
-      dependencyIds: [...dependencies, ...mode ? [mode.id] : []].sort()
-    };
-  });
+function invalidPadMapping(mapping, pads) {
+  const numbers = mapping.padNumbers.map((p) => p.trim().toUpperCase());
+  return mapping.cardinality === "no_pad" || mapping.cardinality === "pad_only" || numbers.length === 0 || new Set(numbers).size !== numbers.length || mapping.cardinality !== "1:N" && numbers.length !== 1 || !!pads?.size && numbers.some((p) => !pads.has(p));
 }
 
 // ../../packages/engineering/dist/pinout/connectivity.js
@@ -18036,8 +18954,8 @@ var PINOUT_CONNECTIVITY_HASH_VERSION = 3;
 function isPinoutCadSynchronized(state, currentHash) {
   return /^[a-f0-9]{64}$/.test(currentHash) && state.lastSyncedHash === currentHash && (!state.lastCadHash || state.lastCadHash === currentHash) && !state.hasApplicableCadChanges && !state.hasConflicts;
 }
-function computeCanonicalPinoutCadHash(instance, connections) {
-  const normalized = [...connections].map(([pin, net]) => [pin.trim().toUpperCase(), net.trim()]).sort(([ap, an], [bp, bn]) => ap.localeCompare(bp) || an.localeCompare(bn));
+function computeCanonicalPinoutCadHash(instance, connections2) {
+  const normalized = [...connections2].map(([pin, net]) => [pin.trim().toUpperCase(), net.trim()]).sort(([ap, an], [bp, bn]) => ap.localeCompare(bp) || an.localeCompare(bn));
   return semanticFingerprint({
     version: PINOUT_CONNECTIVITY_HASH_VERSION,
     instanceId: instance.id,
@@ -18227,10 +19145,10 @@ var FIXED_CONTROL_PIN_NAMES = /* @__PURE__ */ new Set([
 ]);
 var CONTROL_OR_GPIO_PROTOCOLS = /* @__PURE__ */ new Set(["control", "ctrl", "gpio"]);
 function resolveFixedControlPinRole(rawName) {
-  const token = norm(rawName).replace(/^[/~]+/, "");
-  if (!token)
+  const token2 = norm(rawName).replace(/^[/~]+/, "");
+  if (!token2)
     return null;
-  return FIXED_CONTROL_PIN_NAMES.has(token) ? token : null;
+  return FIXED_CONTROL_PIN_NAMES.has(token2) ? token2 : null;
 }
 function isSignalRoleCompatible(afRoleRaw, signalRoleRaw, direction) {
   const aliases = {
@@ -18282,11 +19200,11 @@ var PROTOCOL_FAMILIES = {
   i2s: /^i2s\d*$/
 };
 function normalizeProtocolFamily(value) {
-  const token = normKey(value);
+  const token2 = normKey(value);
   for (const [family, matcher] of Object.entries(PROTOCOL_FAMILIES))
-    if (matcher.test(token))
+    if (matcher.test(token2))
       return family;
-  return token;
+  return token2;
 }
 function isPeripheralProtocolCompatible(afPeripheralRaw, signalProtocolRaw) {
   const afProto = normKey(afPeripheralRaw);
@@ -18853,29 +19771,25 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
           evidence: `Mapping ${padMapping.cardinality} (${padMapping.method})`
         });
       } else {
-        if (profilePadSet && profilePadSet.size > 0) {
-          const unknownPads = padMapping.padNumbers.filter((p) => !profilePadSet.has(norm(p)));
-          if (unknownPads.length > 0) {
-            findings.push({
-              ruleId: "PIN-013",
-              group: "footprint",
-              result: "blocked",
-              instanceId: instance.id,
-              refDes: instance.data.refDes,
-              pinNumber: assignment.pinNumber,
-              signalId: signal?.id,
-              signalName: signal?.data.name,
-              entityIds: [instance.id, profile2.id],
-              message: `El pin ${assignment.pinNumber} referencia pad(s) inexistente(s) en la huella: ${unknownPads.join(", ")}.`,
-              evidence: "padNumbers ausentes en profile.pads[]"
-            });
-          }
+        if (invalidPadMapping(padMapping, profilePadSet)) {
+          findings.push({
+            ruleId: "PIN-013",
+            group: "footprint",
+            result: "blocked",
+            instanceId: instance.id,
+            refDes: instance.data.refDes,
+            pinNumber: assignment.pinNumber,
+            signalId: signal?.id,
+            entityIds: [instance.id, ...profile2 ? [profile2.id] : []],
+            message: "El mapeo contiene pads inexistentes, duplicados o incompatibles con la cardinalidad.",
+            evidence: padMapping.cardinality + " \u2192 " + padMapping.padNumbers.join(", ")
+          });
         }
-        if (padMapping.cardinality !== "N:1") {
+        if (assignment.usage !== "reserved") {
           for (const padNum of padMapping.padNumbers) {
             const pKey = norm(padNum);
             const owners = seenPadOwners.get(pKey) ?? [];
-            owners.push(assignment.pinNumber);
+            owners.push({ mapping: padMapping, conductor: graphTerminal?.netKey ?? null });
             seenPadOwners.set(pKey, owners);
           }
         }
@@ -19472,8 +20386,9 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
     }
   }
   for (const [padNum, owners] of seenPadOwners.entries()) {
-    if (owners.length > 1) {
-      for (const pinNum of owners) {
+    if (!compatiblePadOwners(owners)) {
+      const pins = owners.map((o) => o.mapping.pinNumber);
+      for (const pinNum of pins) {
         findings.push({
           ruleId: "PIN-013",
           group: "footprint",
@@ -19482,7 +20397,7 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
           refDes: instance.data.refDes,
           pinNumber: pinNum,
           entityIds: [instance.id, ...profile2 ? [profile2.id] : []],
-          message: `Colisi\xF3n de pad f\xEDsico \xAB${padNum}\xBB asignado simult\xE1neamente a los pines ${owners.join(", ")}.`,
+          message: `Colisi\xF3n de pad f\xEDsico \xAB${padNum}\xBB asignado simult\xE1neamente a los pines ${pins.join(", ")}.`,
           evidence: `Pad ${padNum} duplicado en pinPadMappings`
         });
       }
@@ -19532,6 +20447,10 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
   }
   for (const [signalId, pinNumbers] of assignedSignalCount.entries()) {
     if (pinNumbers.length > 1) {
+      const pad = padMappingMap.get(norm(pinNumbers[0]))?.padNumbers[0];
+      const owners = pad ? seenPadOwners.get(norm(pad)) : void 0;
+      if (owners && compatiblePadOwners(owners) && pinNumbers.every((number2) => owners.some((o) => o.mapping.verified && o.mapping.cardinality === "N:1" && norm(o.mapping.pinNumber) === norm(number2))))
+        continue;
       const sig = signalMap.get(signalId);
       for (const pn of pinNumbers) {
         findings.push({
@@ -19670,7 +20589,8 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
       const leakageMa = receivers.reduce((sum, rx) => rx === drv ? sum : sum + (rx.pin.inputLeakageUa ?? 0) / 1e3, 0);
       const load = netSignal?.data.loadCurrentMa;
       ioLoads.set(norm(drv.pinNumber), {
-        ma: load === void 0 ? void 0 : Math.max(load, leakageMa),
+        ma: Math.max(load ?? 0, leakageMa),
+        declared: load !== void 0,
         sinkOnly: isOpenDrainNet || drv.electricalType === "open_drain",
         signalId: netSignal?.id
       });
@@ -19700,7 +20620,7 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
             if (levelOutcome.status === "data_required") {
               for (const [end, fields] of [
                 [drv, ["vohMinV", "volMinV", "volMaxV"]],
-                [rx, ["vilMaxV", "vihMinV"]]
+                [rx, ["vilMaxV", "vihMinV", "absVoltageMaxV"]]
               ]) {
                 const missing2 = levelOutcome.missingParameters.filter((param) => fields.some((field) => param.key.endsWith("." + field)));
                 if (missing2.length)
@@ -19763,24 +20683,29 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
               remediation: driveOutcome.remediation
             });
             if (driveOutcome.status === "data_required" && driveOutcome.missingParameters.length > 0) {
-              missingDataRequests.push(createMissingDataRequest({
-                projectId: context.projectId,
-                module: "pinout",
-                ruleId: "PIN-020",
-                priority: "high",
-                target: {
-                  entityId: profile2?.id ?? instance.id,
-                  entityType: "pinout",
-                  componentId: instance.data.componentId,
-                  instanceId: instance.id,
-                  refDes: instance.data.refDes,
-                  pinNumber: driver.pinNumber,
-                  signalId: netSignal?.id
-                },
-                validationBlocked: `Capacidad de corriente en ${instance.data.refDes}.${driver.pinNumber}`,
-                missingParameters: driveOutcome.missingParameters,
-                reason: driveOutcome.message
-              }));
+              for (const onSignal of [true, false]) {
+                const params = driveOutcome.missingParameters.filter((p) => p.key === "loadCurrentMa" === onSignal);
+                if (!params.length)
+                  continue;
+                missingDataRequests.push(createMissingDataRequest({
+                  projectId: context.projectId,
+                  module: "pinout",
+                  ruleId: "PIN-020",
+                  priority: "high",
+                  target: {
+                    entityId: onSignal && netSignal ? netSignal.id : profile2?.id ?? instance.id,
+                    entityType: "pinout",
+                    componentId: instance.data.componentId,
+                    instanceId: instance.id,
+                    refDes: instance.data.refDes,
+                    pinNumber: driver.pinNumber,
+                    signalId: netSignal?.id
+                  },
+                  validationBlocked: `Capacidad de corriente en ${instance.data.refDes}.${driver.pinNumber}`,
+                  missingParameters: params,
+                  reason: driveOutcome.message
+                }));
+              }
             }
           }
         }
@@ -19790,7 +20715,13 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
           drivers: drivers.map((driver) => driver.pin),
           receivers: receivers.map((receiver) => receiver.pin)
         });
-        for (const { outcome: odOutcome, modeId, dependencyIds } of odOutcomes) {
+        for (const { outcome: odOutcome, modeId, dependencyIds, sinkLoadsMa } of odOutcomes) {
+          for (const drv of ownTerminals) {
+            const load = ioLoads.get(norm(drv.pinNumber));
+            const ma = sinkLoadsMa.get(drv.pin);
+            if (load && ma !== void 0)
+              load.ma = Math.max(load.ma, ma);
+          }
           if (odOutcome && odOutcome.status !== "validated") {
             if (odOutcome.status === "data_required" && netSignal)
               missingDataRequests.push(createMissingDataRequest({
@@ -20190,7 +21121,10 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
   }
   for (const assignment of assignments) {
     const pin = pinMap.get(norm(assignment.pinNumber));
-    if (pin?.provenance && (effectivePinVerificationState(pin.provenance) !== "human_verified" || isNonGuaranteedLimitBasis(pin.provenance.limitBasis)))
+    if (!pin || !profile2 || assignment.usage === "unused" || assignment.usage === "reserved")
+      continue;
+    const evidence = pin.provenance ?? padMappingMap.get(norm(assignment.pinNumber))?.evidence;
+    if (!evidence || effectivePinVerificationState(evidence) !== "human_verified" || evidence.confirmed === false || isNonGuaranteedLimitBasis(evidence.limitBasis) || !["manufacturer_datasheet", "vendor_xml", "standard"].includes(evidence.sourceKind) || !(evidence.documentTitle?.trim() || evidence.referenceUrl?.trim()) || !evidence.revision?.trim() || !evidence.sectionOrTable?.trim() || !evidence.manufacturer?.trim() || !evidence.mpn?.trim() || !evidence.package?.trim() || norm(evidence.mpn) !== norm(profile2.data.mpn) || norm(evidence.package) !== norm(profile2.data.package) || norm(evidence.manufacturer) !== norm(profile2.data.manufacturer))
       findings.push({
         ruleId: "PIN-017",
         group: "provenance",
@@ -20199,8 +21133,8 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
         refDes: instance.data.refDes,
         pinNumber: assignment.pinNumber,
         entityIds: [instance.id, profile2.id],
-        message: "Los datos tecnicos de este pin requieren verificacion documental.",
-        evidence: pin.provenance.documentTitle ?? pin.provenance.sourceKind
+        message: "Se requiere evidencia humana del pin o de su mapeo con documento, fabricante, MPN, encapsulado, revisi\xF3n y tabla aplicables.",
+        evidence: evidence?.documentTitle ?? evidence?.referenceUrl ?? "Falta cita por pin"
       });
   }
   const docState = effectivePinVerificationState(profile2?.data.provenance);
@@ -20267,14 +21201,14 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
     }
   }
   for (const group of profile2?.data.currentGroups ?? []) {
-    const members = group.pinNumbers.filter((number) => {
-      const load = ioLoads.get(norm(number));
+    const members = group.pinNumbers.filter((number2) => {
+      const load = ioLoads.get(norm(number2));
       return load && !(load.sinkOnly && group.direction === "source");
     });
     if (!members.length)
       continue;
     const total = members.reduce((sum, n) => sum + (ioLoads.get(norm(n))?.ma ?? 0), 0);
-    const missing2 = members.filter((n) => ioLoads.get(norm(n))?.ma === void 0);
+    const missing2 = members.filter((n) => !ioLoads.get(norm(n))?.declared);
     const exceeded = total > group.maxTotalMa + Number.EPSILON * Math.max(total, group.maxTotalMa) * members.length;
     if (!exceeded && !missing2.length)
       continue;
@@ -20698,6 +21632,27 @@ function proposePinAssignments(context, instanceId, options = {}) {
   }
   const alreadyAssignedSignalIds = /* @__PURE__ */ new Set();
   const occupiedPins = /* @__PURE__ */ new Set();
+  const footprint = new Set(profile2.data.pads?.map((p) => norm2(p.padNumber)));
+  const padOwners = /* @__PURE__ */ new Map();
+  const sharedPads = /* @__PURE__ */ new Map();
+  for (const [pinKey, mapping] of indexPinPadMappings(profile2)) {
+    if (invalidPadMapping(mapping, footprint))
+      occupiedPins.add(pinKey);
+    for (const pad of mapping.padNumbers) {
+      const key = norm2(pad);
+      const owners = padOwners.get(key) ?? [];
+      owners.push(pinKey);
+      padOwners.set(key, owners);
+    }
+  }
+  for (const [pad, owners] of padOwners)
+    if (owners.length > 1)
+      for (const owner of owners) {
+        const overlaps = sharedPads.get(owner) ?? [];
+        overlaps.push(pad);
+        sharedPads.set(owner, overlaps);
+      }
+  const usedPads = /* @__PURE__ */ new Set();
   const occupiedResources = /* @__PURE__ */ new Set();
   const fixedInterfacePeripheral = /* @__PURE__ */ new Map();
   const fixedBankVoltage = /* @__PURE__ */ new Map();
@@ -20709,6 +21664,8 @@ function proposePinAssignments(context, instanceId, options = {}) {
       continue;
     const pinKey = norm2(assignment.pinNumber);
     occupiedPins.add(pinKey);
+    for (const pad of sharedPads.get(pinKey) ?? [])
+      usedPads.add(pad);
     if (assignment.signalId)
       alreadyAssignedSignalIds.add(assignment.signalId);
     if (assignment.resourceKey)
@@ -20781,6 +21738,7 @@ function proposePinAssignments(context, instanceId, options = {}) {
       set.add(norm2(endpoint.pinNumber));
     }
   }
+  const unknownFunctions = /* @__PURE__ */ new Set();
   for (const signal of pendingSignals) {
     const candidates = [];
     const group = signalIfaceGroupById.get(signal.id) ?? null;
@@ -20791,7 +21749,7 @@ function proposePinAssignments(context, instanceId, options = {}) {
     const sigVoltageV = typeof signal.data.voltageV === "number" && Number.isFinite(signal.data.voltageV) ? signal.data.voltageV : void 0;
     for (const pin of profile2.data.pins) {
       const pinKey = norm2(pin.pinNumber);
-      if (occupiedPins.has(pinKey) || wiredPins?.size && !wiredPins.has(pinKey))
+      if (occupiedPins.has(pinKey) || sharedPads.get(pinKey)?.some((p) => usedPads.has(p)) || wiredPins?.size && !wiredPins.has(pinKey))
         continue;
       const reqPinConstraint = requiredPinsByPin.get(pinKey);
       if (reqPinConstraint?.signalName && norm2(reqPinConstraint.signalName) !== norm2(signal.data.name)) {
@@ -20821,7 +21779,10 @@ function proposePinAssignments(context, instanceId, options = {}) {
         if (overflowsFixed)
           continue;
       }
-      for (const { af, viaMatrix } of matchFunctionsForSignal(pin, signal, profile2)) {
+      const matches = matchFunctionsForSignal(pin, signal, profile2);
+      if (!matches.length && !signal.data.protocol && !signal.data.signalRole && !isHardForbidden(pin) && !forbiddenPins.has(pinKey) && !profile2.data.firmwareReservations?.some((fw) => norm2(fw.pinNumber) === pinKey) && isElectricalClassCompatible(signal.data.electricalClass, pin))
+        unknownFunctions.add(signal.id);
+      for (const { af, viaMatrix } of matches) {
         if (!isSignalCompatibleWithPin({
           pin,
           af,
@@ -20920,6 +21881,8 @@ function proposePinAssignments(context, instanceId, options = {}) {
     const sigCurrent = signalCurrentById.get(sig.id) ?? 0;
     for (const cand of candidatesBySignalId.get(sig.id) ?? []) {
       addToBucket(`pin:${cand.pinKey}`, sig.id);
+      for (const pad of sharedPads.get(cand.pinKey) ?? [])
+        addToBucket("pad:" + pad, sig.id);
       if (cand.resourceKey)
         addToBucket(`res:${cand.resourceKey}`, sig.id);
       if (cand.bankKey)
@@ -21063,7 +22026,7 @@ function proposePinAssignments(context, instanceId, options = {}) {
     return true;
   }
   function feasible(signalId, candidate) {
-    if (usedPins.has(candidate.pinKey))
+    if (usedPins.has(candidate.pinKey) || sharedPads.get(candidate.pinKey)?.some((p) => usedPads.has(p)))
       return false;
     if (candidate.resourceKey && usedResources.has(candidate.resourceKey))
       return false;
@@ -21190,7 +22153,7 @@ function proposePinAssignments(context, instanceId, options = {}) {
       }
       const equivalentBranches = /* @__PURE__ */ new Set();
       for (const cand of domain) {
-        const signature = connectedSignals.has(sig.id) || connectedPins.has(cand.pinKey) ? JSON.stringify([
+        const signature = connectedSignals.has(sig.id) || connectedPins.has(cand.pinKey) || sharedPads.has(cand.pinKey) ? JSON.stringify([
           cand.pinKey,
           cand.option.selectedFunction,
           cand.resourceKey,
@@ -21215,6 +22178,8 @@ function proposePinAssignments(context, instanceId, options = {}) {
         if (!feasible(sig.id, cand))
           continue;
         usedPins.add(cand.pinKey);
+        for (const pad of sharedPads.get(cand.pinKey) ?? [])
+          usedPads.add(pad);
         if (cand.resourceKey)
           usedResources.add(cand.resourceKey);
         let addedIface = false;
@@ -21394,6 +22359,8 @@ function proposePinAssignments(context, instanceId, options = {}) {
         if (cand.resourceKey)
           usedResources.delete(cand.resourceKey);
         usedPins.delete(cand.pinKey);
+        for (const pad of sharedPads.get(cand.pinKey) ?? [])
+          usedPads.delete(pad);
         if (foundComplete || nodesVisited >= stateLimit) {
           if (!foundComplete)
             budgetExhausted = true;
@@ -21440,7 +22407,7 @@ function proposePinAssignments(context, instanceId, options = {}) {
     const allCandidates = candidatesBySignalId.get(signal.id) ?? [];
     const recommended = chosen ? chosen.option : null;
     const alternatives = allCandidates.filter((c) => !chosen || c.pinKey !== chosen.pinKey || c.option.selectedFunction !== chosen.option.selectedFunction).slice(0, 4).map((c) => {
-      const displaced = [...bestAssignment].filter(([id, other]) => id !== signal.id && (other.pinKey === c.pinKey || c.resourceKey && c.resourceKey === other.resourceKey || c.peripheralKey && other.peripheralKey && c.peripheralKey !== other.peripheralKey && signalIfaceGroupById.get(signal.id) && signalIfaceGroupById.get(signal.id) === signalIfaceGroupById.get(id))).map(([id]) => signalMap.get(id).data.name);
+      const displaced = [...bestAssignment].filter(([id, other]) => id !== signal.id && (other.pinKey === c.pinKey || sharedPads.get(other.pinKey)?.some((p) => sharedPads.get(c.pinKey)?.includes(p)) || c.resourceKey && c.resourceKey === other.resourceKey || c.peripheralKey && other.peripheralKey && c.peripheralKey !== other.peripheralKey && signalIfaceGroupById.get(signal.id) && signalIfaceGroupById.get(signal.id) === signalIfaceGroupById.get(id))).map(([id]) => signalMap.get(id).data.name);
       const note = displaced.length ? "Requiere reasignar: " + displaced.join(", ") : "Reevaluar la matriz completa antes de sustituir el pin.";
       return { ...c.option, penalties: [...c.option.penalties, note] };
     });
@@ -21452,11 +22419,11 @@ function proposePinAssignments(context, instanceId, options = {}) {
         const otherChosen = bestAssignment.get(other.id);
         if (!otherChosen)
           return false;
-        return allCandidates.some((c) => c.pinKey === otherChosen.pinKey || c.resourceKey && c.resourceKey === otherChosen.resourceKey);
+        return allCandidates.some((c) => c.pinKey === otherChosen.pinKey || sharedPads.get(c.pinKey)?.some((p) => sharedPads.get(otherChosen.pinKey)?.includes(p)) || c.resourceKey && c.resourceKey === otherChosen.resourceKey);
       }).map((other) => other.id);
       conflicts.push({
         signalIds: [signal.id, ...competingSignals],
-        reason: allCandidates.length === 0 ? `La se\xF1al \xAB${signal.data.name}\xBB no tiene ning\xFAn pin compatible en ${profile2.data.mpn} (${profile2.data.package}).` : competingSignals.length > 0 ? `Conflicto de recursos/pines compartidos impide asignar \xAB${signal.data.name}\xBB junto con ${competingSignals.map((id) => signalMap.get(id)?.data.name ?? id).join(", ")}.` : `No se pudo asignar \xAB${signal.data.name}\xBB respetando la coherencia de perif\xE9ricos, bancos VDDIO, grupos de corriente y recursos disponibles${budgetExhausted ? " antes de agotar el presupuesto de b\xFAsqueda" : ""}.`,
+        reason: unknownFunctions.has(signal.id) ? "Falta identificar el rol o la funci\xF3n de la se\xF1al." : allCandidates.length === 0 ? `La se\xF1al \xAB${signal.data.name}\xBB no tiene ning\xFAn pin compatible en ${profile2.data.mpn} (${profile2.data.package}).` : competingSignals.length > 0 ? `Conflicto de recursos/pines compartidos impide asignar \xAB${signal.data.name}\xBB junto con ${competingSignals.map((id) => signalMap.get(id)?.data.name ?? id).join(", ")}.` : `No se pudo asignar \xAB${signal.data.name}\xBB respetando la coherencia de perif\xE9ricos, bancos VDDIO, grupos de corriente y recursos disponibles${budgetExhausted ? " antes de agotar el presupuesto de b\xFAsqueda" : ""}.`,
         suggestions: alternatives.length > 0 ? alternatives.map((a) => `Liberar ${a.pinNumber} (${a.selectedFunction}) reubicando la se\xF1al competidora`) : void 0
       });
     }
@@ -21467,11 +22434,12 @@ function proposePinAssignments(context, instanceId, options = {}) {
       recommended,
       alternatives,
       ...recommended ? {} : {
-        blockedReason: allCandidates.length === 0 ? `No hay pines compatibles en ${profile2.data.mpn} (${profile2.data.package}) para \xAB${signal.data.name}\xBB.` : budgetExhausted ? `No se encontr\xF3 asignaci\xF3n para \xAB${signal.data.name}\xBB dentro del presupuesto de b\xFAsqueda; no demuestra inviabilidad.` : `No fue posible asignar \xAB${signal.data.name}\xBB respetando las restricciones actuales.`
+        blockedReason: unknownFunctions.has(signal.id) ? "Falta identificar el rol o la funci\xF3n de la se\xF1al." : allCandidates.length === 0 ? `No hay pines compatibles en ${profile2.data.mpn} (${profile2.data.package}) para \xAB${signal.data.name}\xBB.` : budgetExhausted ? `No se encontr\xF3 asignaci\xF3n para \xAB${signal.data.name}\xBB dentro del presupuesto de b\xFAsqueda; no demuestra inviabilidad.` : `No fue posible asignar \xAB${signal.data.name}\xBB respetando las restricciones actuales.`
       }
     });
   }
-  const hasInsufficientProfileData = profile2.data.pins.length === 0 || unassignedRequiredSignals.length > 0 && profile2.data.completeness !== "complete";
+  const missingRole = unassignedRequiredSignals.some((id) => unknownFunctions.has(id));
+  const hasInsufficientProfileData = missingRole || profile2.data.pins.length === 0 || unassignedRequiredSignals.length > 0 && profile2.data.completeness !== "complete";
   const solverStatus = hasInsufficientProfileData ? "INSUFFICIENT_DATA" : unassignedRequiredSignals.length === 0 && (fullCoverage || !budgetExhausted) ? "SOLVED" : budgetExhausted ? "SEARCH_BUDGET_EXCEEDED" : "PROVEN_UNSAT";
   return {
     status: solverStatus,
@@ -21493,7 +22461,7 @@ function proposePinAssignments(context, instanceId, options = {}) {
         "Presupuesto agotado. No se garantiza la puntuaci\xF3n \xF3ptima ni se demuestra inviabilidad."
       ] : [],
       ...solverStatus === "INSUFFICIENT_DATA" ? [
-        `Perfil ${profile2.data.mpn} con completitud \xAB${profile2.data.completeness}\xBB: no se puede demostrar inviabilidad sin datos completos del fabricante.`
+        missingRole ? "Especifica el rol o protocolo. El nombre de red no demuestra incompatibilidad." : `Perfil ${profile2.data.mpn} con completitud \xAB${profile2.data.completeness}\xBB: no se puede demostrar inviabilidad sin datos completos del fabricante.`
       ] : [],
       ...provisional ? [
         "Las asignaciones el\xE9ctricas propuestas requieren confirmaci\xF3n sobre la matriz candidata.",
@@ -21584,8 +22552,8 @@ function auditCadNetlistPassives(netlist, context, targetRefDes) {
     const profile2 = instance ? profiles.get(instance.id) : void 0;
     if (!profile2)
       return void 0;
-    const number = netlist.sourceFormat === "autoeda_exchange" ? node.pinNumber : profile2.data.pinPadMappings?.find((mapping) => mapping.padNumbers.some((pad) => refKey(pad) === refKey(node.pinNumber)))?.pinNumber ?? node.pinNumber;
-    return profile2.data.pins.find((candidate) => refKey(candidate.pinNumber) === refKey(number));
+    const number2 = netlist.sourceFormat === "autoeda_exchange" ? node.pinNumber : profile2.data.pinPadMappings?.find((mapping) => mapping.padNumbers.some((pad) => refKey(pad) === refKey(node.pinNumber)))?.pinNumber ?? node.pinNumber;
+    return profile2.data.pins.find((candidate) => refKey(candidate.pinNumber) === refKey(number2));
   };
   const merged = /* @__PURE__ */ new Map();
   for (const net of netlist.nets) {
@@ -21795,11 +22763,11 @@ function parseSexpr(input) {
   const tokens = tokenizeSexpr(input);
   let pos = 0;
   const read = (depth) => {
-    const token = tokens[pos++];
-    if (!token || token.kind === "close")
+    const token2 = tokens[pos++];
+    if (!token2 || token2.kind === "close")
       throw new Error("Parentesis S-expression inesperado");
-    if (token.kind === "atom")
-      return token.value;
+    if (token2.kind === "atom")
+      return token2.value;
     if (depth > 256)
       throw new Error("Anidamiento S-expression no valido");
     const list = [];
@@ -22144,8 +23112,8 @@ function normalizePackageSpec(raw) {
   const compactPassive = upper.replace(/\([^)]*\)/g, "").replace(/[-_\s]*\d{4}METRIC/gi, "").replace(/\s+/g, "");
   const purePassiveToken = /^(?:R|C|L|CAP|RES|IND|FB)?[-_]*(0201|0402|0603|0805|1206|1210|2010|2512|0603M|1005|1608|2012|3216|3225|5025|6332)$/.exec(compactPassive);
   if (purePassiveToken) {
-    const token = purePassiveToken[1];
-    const imperial = IMPERIAL_PASSIVE_CODES.has(token) ? token : METRIC_TO_IMPERIAL_PASSIVE[token] ?? null;
+    const token2 = purePassiveToken[1];
+    const imperial = IMPERIAL_PASSIVE_CODES.has(token2) ? token2 : METRIC_TO_IMPERIAL_PASSIVE[token2] ?? null;
     if (imperial) {
       return {
         raw: trimmed3,
@@ -22800,7 +23768,7 @@ function evaluateDeclaredPcbConstraints(pcb, context) {
   const data = pcb.data;
   const classes = data.netClasses ?? [];
   const rules = (data.layoutRules ?? []).filter((rule6) => rule6.status !== "waived");
-  const add = (message, severity = "error", ids = []) => findings.push({ ruleId: "CAD-006", severity, message, entityIds: [pcb.id, ...ids] });
+  const add2 = (message, severity = "error", ids = []) => findings.push({ ruleId: "CAD-006", severity, message, entityIds: [pcb.id, ...ids] });
   if (!classes.length)
     notEvaluableChecks.push(`[${pcb.id}] CAD-006: sin clases de redes para comparar dimensiones declaradas`);
   if (!rules.some((rule6) => rule6.numericConstraint))
@@ -22814,14 +23782,14 @@ function evaluateDeclaredPcbConstraints(pcb, context) {
     ]) {
       const actual = nc[field];
       if (actual !== void 0 && (!Number.isFinite(actual) || actual <= 0))
-        add(`Clase \xAB${nc.name}\xBB: ${field} debe ser positivo y finito.`);
+        add2(`Clase \xAB${nc.name}\xBB: ${field} debe ser positivo y finito.`);
       else if (actual !== void 0 && minimum !== void 0 && actual < minimum)
-        add(`Clase \xAB${nc.name}\xBB: ${field}=${actual} mm contradice el m\xEDnimo declarado de placa (${minimum} mm).`);
+        add2(`Clase \xAB${nc.name}\xBB: ${field}=${actual} mm contradice el m\xEDnimo declarado de placa (${minimum} mm).`);
     }
     if (nc.viaDiameterMm !== void 0 && nc.viaDrillMm !== void 0 && nc.viaDiameterMm <= nc.viaDrillMm)
-      add(`Clase \xAB${nc.name}\xBB: di\xE1metro de v\xEDa ${nc.viaDiameterMm} mm no supera el taladro ${nc.viaDrillMm} mm.`);
-    const applicable = rules.filter((rule6) => !rule6.targetNetOrRef || rule6.targetNetOrRef === nc.name || nc.netNames?.includes(rule6.targetNetOrRef));
-    for (const rule6 of applicable) {
+      add2(`Clase \xAB${nc.name}\xBB: di\xE1metro de v\xEDa ${nc.viaDiameterMm} mm no supera el taladro ${nc.viaDrillMm} mm.`);
+    const applicable2 = rules.filter((rule6) => !rule6.targetNetOrRef || rule6.targetNetOrRef === nc.name || nc.netNames?.includes(rule6.targetNetOrRef));
+    for (const rule6 of applicable2) {
       const constraint = rule6.numericConstraint;
       if (!constraint || constraint.unit !== "mm")
         continue;
@@ -22831,7 +23799,7 @@ function evaluateDeclaredPcbConstraints(pcb, context) {
         continue;
       }
       if (constraint.operator === "min" && actual < constraint.value || constraint.operator === "max" && actual > constraint.value)
-        add(`Clase \xAB${nc.name}\xBB: ${actual} mm incumple \xAB${rule6.title}\xBB (${constraint.operator} ${constraint.value} mm).`);
+        add2(`Clase \xAB${nc.name}\xBB: ${actual} mm incumple \xAB${rule6.title}\xBB (${constraint.operator} ${constraint.value} mm).`);
     }
   }
   for (let i = 0; i < rules.length; i++)
@@ -22842,7 +23810,7 @@ function evaluateDeclaredPcbConstraints(pcb, context) {
       const min = a.numericConstraint.operator === "min" ? a : b.numericConstraint.operator === "min" ? b : void 0;
       const max = a.numericConstraint.operator === "max" ? a : b.numericConstraint.operator === "max" ? b : void 0;
       if (min && max && min.numericConstraint.value > max.numericConstraint.value)
-        add(`Reglas \xAB${min.title}\xBB y \xAB${max.title}\xBB contradictorias: m\xEDnimo mayor que m\xE1ximo.`);
+        add2(`Reglas \xAB${min.title}\xBB y \xAB${max.title}\xBB contradictorias: m\xEDnimo mayor que m\xE1ximo.`);
     }
   for (const rail of context.powerEntities) {
     if (rail.data.kind !== "power_rail" || !rail.data.netName || !((rail.data.rating?.currentOutMaxA ?? 0) > 0))
@@ -22857,7 +23825,7 @@ function evaluateDeclaredPcbConstraints(pcb, context) {
       const copperOz = data.copperWeightOz ?? 1;
       const estimate = estimateExternalTraceWidthMm(rail.data.rating.currentOutMaxA, copperOz);
       if (nc.trackWidthMm < estimate)
-        add(`Clase \xAB${nc.name}\xBB: ${nc.trackWidthMm} mm por debajo de la estimaci\xF3n orientativa IPC-2221 (${Number(estimate.toPrecision(3))} mm) para ${rail.data.rating.currentOutMaxA} A, cobre externo ${copperOz} oz y \u0394T=10\xB0C${data.copperWeightOz === void 0 ? " (cobre supuesto; confirmar stackup)" : ""}.`, "warning", [rail.id]);
+        add2(`Clase \xAB${nc.name}\xBB: ${nc.trackWidthMm} mm por debajo de la estimaci\xF3n orientativa IPC-2221 (${Number(estimate.toPrecision(3))} mm) para ${rail.data.rating.currentOutMaxA} A, cobre externo ${copperOz} oz y \u0394T=10\xB0C${data.copperWeightOz === void 0 ? " (cobre supuesto; confirmar stackup)" : ""}.`, "warning", [rail.id]);
     }
   }
   return { findings, notEvaluableChecks };
@@ -25103,6 +26071,11 @@ function extractPassiveSizeFromMpn(component) {
   const declaredPkgSize = extractPassiveSizeFromPackage(component.data.package || component.data.supplier?.package);
   if (!isPassiveRef && !declaredPkgSize)
     return null;
+  const manufacturer = (component.data.manufacturer || component.data.supplier?.manufacturer || "").trim();
+  const metric = /^C(\d{4})/.exec(mpn)?.[1];
+  if (metric && /^TDK\b/i.test(manufacturer)) {
+    return METRIC_TO_IMPERIAL_PASSIVE[metric === "0603" ? "0603M" : metric] ?? null;
+  }
   const prefixMatch = /^(?:RC|CC|CL|CRCW|ERJ|GRM|CGA|MC|RN|RT|RL|RM|R|C|L)[A-Z_-]{0,4}(0201|0402|0603|0805|1206|1210|2010|2512)/.exec(mpn);
   if (prefixMatch)
     return prefixMatch[1];
@@ -25413,7 +26386,7 @@ function evaluateProjectComponents(entities) {
     const ratings = comp.data.ratings;
     const hasNonFiniteConditionalRating = ratings?.conditionalRatings?.some((entry) => entry.value !== void 0 && !Number.isFinite(entry.value) || entry.min !== void 0 && !Number.isFinite(entry.min) || entry.max !== void 0 && !Number.isFinite(entry.max) || entry.context.ambientC !== void 0 && (!Number.isFinite(entry.context.ambientC.min) || !Number.isFinite(entry.context.ambientC.max)) || entry.context.windowS !== void 0 && !Number.isFinite(entry.context.windowS)) ?? false;
     const hasNonFiniteRating = hasNonFiniteConditionalRating || ratings !== void 0 && Object.values(ratings).some((value) => typeof value === "number" && !Number.isFinite(value));
-    const hasOutOfDomainRating = ratings !== void 0 && (ratings.currentMaxA !== void 0 && ratings.currentMaxA <= 0 || ratings.powerMaxW !== void 0 && ratings.powerMaxW <= 0 || ratings.resistanceOhm !== void 0 && ratings.resistanceOhm <= 0 || ratings.capacitanceF !== void 0 && ratings.capacitanceF <= 0 || ratings.rdsOnOhm !== void 0 && ratings.rdsOnOhm < 0 || ratings.rthJaCPerW !== void 0 && ratings.rthJaCPerW <= 0 || ratings.maxFreqHz !== void 0 && ratings.maxFreqHz <= 0 || ratings.maxBusSpeedHz !== void 0 && ratings.maxBusSpeedHz <= 0 || ratings.resolutionBits !== void 0 && ratings.resolutionBits <= 0 || ratings.tolerancePct !== void 0 && ratings.tolerancePct < 0 || ratings.deratingPct !== void 0 && (ratings.deratingPct < 0 || ratings.deratingPct > 100) || ratings.currentTypA !== void 0 && ratings.currentTypA < 0 || ratings.currentTypA !== void 0 && ratings.currentMaxA !== void 0 && ratings.currentTypA > ratings.currentMaxA);
+    const hasOutOfDomainRating = ratings !== void 0 && (ratings.currentMaxA !== void 0 && ratings.currentMaxA <= 0 || ratings.powerMaxW !== void 0 && ratings.powerMaxW <= 0 || ratings.resistanceOhm !== void 0 && ratings.resistanceOhm < 0 || ratings.capacitanceF !== void 0 && ratings.capacitanceF <= 0 || ratings.rdsOnOhm !== void 0 && ratings.rdsOnOhm < 0 || ratings.rthJaCPerW !== void 0 && ratings.rthJaCPerW <= 0 || ratings.maxFreqHz !== void 0 && ratings.maxFreqHz <= 0 || ratings.maxBusSpeedHz !== void 0 && ratings.maxBusSpeedHz <= 0 || ratings.resolutionBits !== void 0 && ratings.resolutionBits <= 0 || ratings.tolerancePct !== void 0 && ratings.tolerancePct < 0 || ratings.deratingPct !== void 0 && (ratings.deratingPct < 0 || ratings.deratingPct > 100) || ratings.currentTypA !== void 0 && ratings.currentTypA < 0 || ratings.currentTypA !== void 0 && ratings.currentMaxA !== void 0 && ratings.currentTypA > ratings.currentMaxA);
     const invalidRatings = ratings !== void 0 && (hasNonFiniteRating || hasOutOfDomainRating || [
       ["voltageMinV", "voltageMaxV"],
       ["voltageMinV", "voltageNomV"],
@@ -25555,6 +26528,23 @@ function evaluateProjectComponents(entities) {
       coverageRatio: activeCount > 0 ? Number((selectedCount / activeCount).toFixed(3)) : 0
     }
   };
+}
+
+// ../../packages/engineering/dist/components/identity.js
+function knownPartField(...options) {
+  return options.find((value) => token(value))?.trim() ?? "";
+}
+function token(raw) {
+  const value = raw?.trim().toUpperCase();
+  return value === "DESCONOCIDO" ? void 0 : value;
+}
+function conflictingPartIdentity(a, b) {
+  for (const key of ["lcscCode", "mpn", "manufacturer"]) {
+    const left = token(a[key]), right = token(b[key]);
+    if (left && right && left !== right)
+      return true;
+  }
+  return !!(token(a.package) && token(b.package) && comparePackages(a.package, b.package) === "incompatible");
 }
 
 // ../../packages/engineering/dist/components/selection.js
@@ -25769,10 +26759,22 @@ function formatLimitFailureMessage(compTitle, val, unit, reqLabel2, spec) {
   }
   return `\xAB${compTitle}\xBB (${val} ${unit}) queda por debajo de \xAB${reqLabel2}\xBB (${opSymbol} ${limit} ${unit}).`;
 }
-function requiresConditionalEvidence(spec) {
+function requiresConditionalEvidence(spec, comp) {
+  if (spec.quantity === "resistance" && comp?.data.ratings?.resistanceOhm === 0)
+    return true;
   if (spec.context?.inhibitionRef?.trim())
     return true;
-  if (spec.condition?.trim() && ["current", "power", "voltage"].includes(spec.quantity)) {
+  if ((spec.condition?.trim() || spec.context?.modeId || spec.context?.scenarioId || spec.context?.windowS !== void 0 || spec.context?.aggregation && spec.context.aggregation !== "steady") && [
+    "current",
+    "power",
+    "voltage",
+    "resistance",
+    "capacitance",
+    "frequency",
+    "data_rate",
+    "resolution",
+    "temperature"
+  ].includes(spec.quantity)) {
     return true;
   }
   if (spec.quantity === "current" && (spec.context?.role === "charge" || spec.context?.role === "discharge") && (spec.operator === "lt" || spec.operator === "lte")) {
@@ -25780,36 +26782,28 @@ function requiresConditionalEvidence(spec) {
   }
   return false;
 }
-function findMatchingConditionalRating(comp, spec) {
-  const entries = comp.data.ratings?.conditionalRatings;
-  if (!entries || entries.length === 0)
-    return void 0;
+function matchingConditionalRatings(comp, spec) {
+  const entries = comp.data.ratings?.conditionalRatings ?? [];
   const specCtx = spec.context;
+  if (!specCtx)
+    return [];
   const specCondition = normalizeTextToken(spec.condition);
-  return entries.find((entry) => {
+  return entries.filter((entry) => {
     if (entry.quantity !== spec.quantity || entry.unit !== spec.unit)
       return false;
-    if (specCtx?.subject && normalizeTextToken(entry.context.subject) !== normalizeTextToken(specCtx.subject)) {
+    if (normalizeTextToken(entry.context.subject) !== normalizeTextToken(specCtx.subject) || normalizeTextToken(entry.context.point) !== normalizeTextToken(specCtx.point))
       return false;
-    }
-    if (specCtx?.point && normalizeTextToken(entry.context.point) !== normalizeTextToken(specCtx.point)) {
+    const c = entry.context;
+    if (c.role !== specCtx.role || c.direction !== specCtx.direction || c.reference !== specCtx.reference || c.aggregation !== specCtx.aggregation || c.windowS !== specCtx.windowS || c.modeId !== specCtx.modeId || c.scenarioId !== specCtx.scenarioId || normalizeTextToken(c.inhibitionRef) !== normalizeTextToken(specCtx.inhibitionRef) || normalizeTextToken(entry.condition) !== specCondition)
       return false;
-    }
-    if (specCtx?.role && entry.context.role !== specCtx.role)
-      return false;
-    if (specCtx?.direction && entry.context.direction !== specCtx.direction)
-      return false;
-    if (specCtx?.inhibitionRef && normalizeTextToken(entry.context.inhibitionRef) !== normalizeTextToken(specCtx.inhibitionRef)) {
-      return false;
-    }
-    if (specCtx?.modeId && entry.context.modeId !== specCtx.modeId)
-      return false;
-    if (specCtx?.scenarioId && entry.context.scenarioId !== specCtx.scenarioId)
-      return false;
-    if (specCondition && normalizeTextToken(entry.condition) !== specCondition)
+    const ambient = specCtx.ambientC;
+    if (ambient ? !c.ambientC || c.ambientC.min > ambient.min || c.ambientC.max < ambient.max : !!c.ambientC)
       return false;
     return true;
   });
+}
+function effectiveRating(comp, spec, value) {
+  return spec.context?.role === "capacity" && (spec.quantity === "current" || spec.quantity === "power") ? usableCapacity(value, comp.data.ratings) : value;
 }
 function checkSpecMatch(comp, req, spec) {
   const specId = "id" in spec && typeof spec.id === "string" ? spec.id : void 0;
@@ -25827,7 +26821,7 @@ function checkSpecMatch(comp, req, spec) {
       ...missingParameters !== void 0 ? { missingParameters } : {}
     };
   }
-  if (requiresConditionalEvidence(spec)) {
+  if (requiresConditionalEvidence(spec, comp)) {
     const pointLabel = spec.context?.point ?? spec.quantity;
     const stateLabel = spec.condition?.trim() ?? spec.context?.inhibitionRef?.trim() ?? spec.context?.role ?? "condici\xF3n espec\xEDfica";
     const condParam = {
@@ -25836,43 +26830,43 @@ function checkSpecMatch(comp, req, spec) {
       unit: spec.unit,
       limitType: spec.operator === "range" ? "range" : spec.operator === "lt" || spec.operator === "lte" ? "max" : "min"
     };
-    const match = findMatchingConditionalRating(comp, spec);
-    if (!match) {
+    const candidates = matchingConditionalRatings(comp, spec);
+    const guaranteed = candidates.filter((e) => e.limitBasis === "guaranteed");
+    const evidence = guaranteed.length ? guaranteed : candidates.filter((e) => e.limitBasis === "calculated");
+    const first = evidence[0];
+    if (first && evidence.some((e) => e.value !== first.value || e.min !== first.min || e.max !== first.max)) {
+      return insufficient("Hay cotas contradictorias para la misma condici\xF3n. Revisa las fuentes y el intervalo garantizado.", [condParam]);
+    }
+    if (!first) {
       return insufficient(`Falta evidencia garantizada para ${spec.quantity} en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
     }
-    if (spec.context?.ambientC && (!match.context.ambientC || match.context.ambientC.min > spec.context.ambientC.min || match.context.ambientC.max < spec.context.ambientC.max)) {
-      return insufficient(`Falta cobertura t\xE9rmica garantizada en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
-    }
-    if (match.limitBasis === "absolute_max" || match.limitBasis === "typical" || match.limitBasis === "inferred") {
-      return insufficient(`La base ${match.limitBasis} no garantiza operaci\xF3n para ${spec.quantity} en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
-    }
+    const match = {
+      ...first,
+      value: effectiveRating(comp, spec, first.value),
+      min: effectiveRating(comp, spec, first.min),
+      max: effectiveRating(comp, spec, first.max)
+    };
     const nonGuaranteed2 = match.limitBasis === "calculated";
     if (spec.operator === "range" && spec.min !== void 0 && spec.max !== void 0) {
-      if (match.min !== void 0 && match.max !== void 0) {
-        if (compareFiniteValues(match.min, spec.min) > 0 || compareFiniteValues(match.max, spec.max) < 0) {
-          return {
-            requirementId: req.id,
-            requirementCode: req.data.code,
-            ...specId ? { specId } : {},
-            quantity: spec.quantity,
-            status: isPreference ? "warning" : "fail",
-            message: `\xAB${comp.title}\xBB (${match.min}..${match.max} ${spec.unit}) no cubre el rango exigido por \xAB${reqLabel2}\xBB (${spec.min}..${spec.max} ${spec.unit}).`
-          };
-        }
-      } else if (match.value !== void 0 && !specSatisfied(spec, match.value)) {
+      if (match.min === void 0 || match.max === void 0) {
+        return insufficient("Se requieren ambos extremos del intervalo garantizado.", [condParam]);
+      }
+      const actual = specInterval({ operator: "range", min: match.min, max: match.max });
+      const required = specInterval(spec);
+      const role = spec.context?.role;
+      const needsCoverage = role === "capacity" || role === "operating" || !role && (spec.quantity === "temperature" || spec.quantity === "voltage" && spec.context?.direction !== "output");
+      if (!(needsCoverage ? coversInterval(actual, required) : coversInterval(required, actual))) {
         return {
           requirementId: req.id,
           requirementCode: req.data.code,
           ...specId ? { specId } : {},
           quantity: spec.quantity,
           status: isPreference ? "warning" : "fail",
-          message: `\xAB${comp.title}\xBB (${match.value} ${spec.unit}) queda fuera del rango de \xAB${reqLabel2}\xBB (${spec.min}..${spec.max} ${spec.unit}).`
+          message: `\xAB${comp.title}\xBB (${match.min}..${match.max} ${spec.unit}) ${needsCoverage ? "no cubre" : "excede"} el rango exigido por \xAB${reqLabel2}\xBB (${spec.min}..${spec.max} ${spec.unit}).`
         };
-      } else if (match.value === void 0) {
-        return insufficient(`Falta evidencia garantizada para ${spec.quantity} en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
       }
     } else if ((spec.operator === "lte" || spec.operator === "lt") && spec.limit !== void 0) {
-      const val = match.value ?? match.max;
+      const val = match.max ?? match.value;
       if (val === void 0 || !Number.isFinite(val)) {
         return insufficient(`Falta cota superior garantizada para ${spec.quantity} en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
       }
@@ -25898,7 +26892,7 @@ function checkSpecMatch(comp, req, spec) {
         };
       }
     } else if ((spec.operator === "gte" || spec.operator === "gt") && spec.limit !== void 0) {
-      const val = match.value ?? match.min;
+      const val = match.min ?? match.value;
       if (val === void 0 || !Number.isFinite(val)) {
         return insufficient(`Falta cota inferior garantizada para ${spec.quantity} en \xAB${pointLabel}\xBB bajo \xAB${stateLabel}\xBB.`, [condParam]);
       }
@@ -26039,9 +27033,7 @@ function checkSpecMatch(comp, req, spec) {
         limitType: spec.operator === "lt" || spec.operator === "lte" ? "max" : "min"
       }
     ]);
-  if (spec.quantity === "current" && spec.context?.role === "capacity" || spec.quantity === "power" && spec.context?.role === "capacity") {
-    resolved.point = usableCapacity(resolved.point, r);
-  }
+  resolved.point = effectiveRating(comp, spec, resolved.point);
   if ((spec.quantity === "resistance" || spec.quantity === "capacitance") && resolved.point !== void 0) {
     if (r?.tolerancePct === void 0)
       return insufficient("Falta tolerancia garantizada de la pieza", [
@@ -26411,7 +27403,7 @@ function evaluateComponentAgainstRequirements(params) {
         const evalRes = checkSpecMatch(comp, req, specItem);
         checks.push(evalRes);
         if (evalRes.status === "not_evaluable" && specItem.enforcement !== "preference" && resolveComponentValueForSpec(comp, specItem.quantity).unit) {
-          const isConditional = requiresConditionalEvidence(specItem);
+          const isConditional = requiresConditionalEvidence(specItem, comp);
           const missingParams = evalRes.missingParameters ?? [];
           let missingDataRequestIds = [];
           if (missingParams.length > 0) {
@@ -26612,10 +27604,43 @@ function priceForQty(breaks, base, qty) {
   }
   return price;
 }
+var PurchaseCost = class {
+  digits = 0n;
+  exponent = 0;
+  add(unitPrice, quantity = 1) {
+    const [mantissa, power = "0"] = String(unitPrice).split("e");
+    const [whole, fraction = ""] = mantissa.split(".");
+    const exponent = Number(power) - fraction.length;
+    const line = BigInt(whole + fraction) * BigInt(quantity);
+    if (exponent < this.exponent) {
+      this.digits *= 10n ** BigInt(this.exponent - exponent);
+      this.exponent = exponent;
+    }
+    this.digits += line * 10n ** BigInt(exponent - this.exponent);
+    return Number(`${line}e${exponent}`);
+  }
+  value() {
+    return Number(`${this.digits}e${this.exponent}`);
+  }
+};
 function computeBomModel(input) {
   const { adjustments, scenario, blockTitlesById } = input;
-  const variants = input.components.filter((e) => e.data.kind !== "group");
-  const groups = input.components.filter((e) => e.data.kind === "group");
+  const nowMs3 = input.now ? Date.parse(input.now) : Number.NaN;
+  const ttlMs = typeof input.offerTtlSeconds === "number" && Number.isFinite(input.offerTtlSeconds) && input.offerTtlSeconds > 0 ? input.offerTtlSeconds * 1e3 : null;
+  const checkQuoteExpiry = Number.isFinite(nowMs3) && ttlMs !== null;
+  const isSupplierQuoteExpired = (fetchedAt) => {
+    if (!checkQuoteExpiry)
+      return false;
+    if (!fetchedAt)
+      return true;
+    const fetchedMs = Date.parse(fetchedAt);
+    if (!Number.isFinite(fetchedMs))
+      return true;
+    return fetchedMs + ttlMs <= nowMs3;
+  };
+  const components = canonicalizeCollection(input.components);
+  const variants = components.filter((e) => e.data.kind !== "group");
+  const groups = components.filter((e) => e.data.kind === "group");
   const blocksByComponent = /* @__PURE__ */ new Map();
   for (const group of groups) {
     const blockTitle = group.data.blockId ? blockTitlesById[group.data.blockId] : null;
@@ -26644,15 +27669,25 @@ function computeBomModel(input) {
     const supplier = entry.data.supplier ?? null;
     const rawLibraryType = supplier?.libraryType ?? null;
     const libraryType = ["Basic", "Extended", "Preferred"].find((value) => value.toLowerCase() === rawLibraryType?.trim().toLowerCase()) ?? rawLibraryType;
-    const mpn = (entry.data.mpn || supplier?.mpn || "").trim();
+    const mpn = knownPartField(entry.data.mpn, supplier?.mpn);
     const lcsc = (supplier?.lcscCode ?? "").trim();
     const key = commercialKey(mpn, lcsc, entry.id);
+    const manufacturer = knownPartField(entry.data.manufacturer, supplier?.manufacturer);
+    const pkg = knownPartField(entry.data.package, supplier?.package);
+    const identity = { mpn, manufacturer, package: pkg };
+    const mismatch = !!supplier && conflictingPartIdentity(identity, supplier);
+    const quoteExpired = !!supplier && isSupplierQuoteExpired(supplier.fetchedAt);
     const refs = Array.isArray(entry.data.refs) ? [...entry.data.refs] : [];
     const existing = consolidated.get(key);
     if (existing) {
       existing.mpns = [.../* @__PURE__ */ new Set([...existing.mpns ?? [existing.mpn], mpn])].sort();
-      if (existing.unitPriceUsd !== (supplier?.unitPrice ?? null) || JSON.stringify(existing._breaks ?? []) !== JSON.stringify(supplier?.priceBreaks ?? []) || existing.libraryType !== libraryType)
+      existing._identityConflict ||= mismatch || conflictingPartIdentity(existing, identity);
+      existing._expiredQuote ||= quoteExpired;
+      if (existing._identityConflict || existing.unitPriceUsd !== (supplier?.unitPrice ?? null) || JSON.stringify(existing._breaks ?? []) !== JSON.stringify(supplier?.priceBreaks ?? []) || existing.libraryType !== libraryType)
         existing._commercialConflict = true;
+      existing.mpn ||= mpn;
+      existing.manufacturer ||= manufacturer;
+      existing.package ||= pkg;
       existing.stock = existing.stock === null || supplier?.stock == null ? null : Math.min(existing.stock, supplier.stock);
       existing._moq = Math.max(existing._moq, supplier?.moq ?? 1);
       existing.refs.push(...refs);
@@ -26676,9 +27711,9 @@ function computeBomModel(input) {
       key,
       mpn,
       lcsc,
-      manufacturer: (entry.data.manufacturer || supplier?.manufacturer || "").trim(),
+      manufacturer,
       description: (entry.description ?? supplier?.description ?? "").trim(),
-      package: (entry.data.package || supplier?.package || "").trim(),
+      package: pkg,
       refs,
       blocks: [...blocksByComponent.get(entry.id) ?? []],
       quantityDesign: refs.length,
@@ -26690,7 +27725,9 @@ function computeBomModel(input) {
       componentCount: 1,
       subtotalUsd: null,
       mpns: [mpn],
-      _commercialConflict: false,
+      _commercialConflict: mismatch,
+      _identityConflict: mismatch,
+      _expiredQuote: quoteExpired,
       _moq: Number.isInteger(supplier?.moq) && (supplier?.moq ?? 0) > 0 ? supplier.moq : 1,
       _breaks: supplier?.priceBreaks,
       _componentIds: [entry.id],
@@ -26699,7 +27736,7 @@ function computeBomModel(input) {
   }
   const rowsOut = [];
   const findings = [];
-  let componentsTotal = 0;
+  const cost = new PurchaseCost();
   let missingPrice = 0;
   let hasBlockingStockOrLifecycle = false;
   for (const row of consolidated.values()) {
@@ -26712,17 +27749,25 @@ function computeBomModel(input) {
     }
     row.moq = moq;
     row.totalPurchaseQty = totalPurchaseQty;
-    const unit = row._commercialConflict ? null : priceForQty(row._breaks, row.unitPriceUsd, totalPurchaseQty);
+    if (row._identityConflict) {
+      row.manufacturer = "";
+      row.package = "";
+      row.description = "";
+      row.stock = null;
+      if ((row.mpns?.length ?? 0) > 1)
+        row.mpn = "";
+    }
+    const unit = row._commercialConflict || row._expiredQuote ? null : priceForQty(row._breaks, row.unitPriceUsd, totalPurchaseQty);
     if (row._commercialConflict)
       findings.push({
         ruleId: "BOM-001",
         severity: "error",
         key: row.key,
         componentIds: row._componentIds,
-        message: "Datos comerciales contradictorios para la misma identidad de compra; se requiere reconciliaci\xF3n."
+        message: "Comprueba fabricante, MPN, encapsulado y condiciones comerciales antes de consolidar esta l\xEDnea."
       });
     row.unitPriceUsd = unit;
-    row.subtotalUsd = unit === null ? null : Number((unit * totalPurchaseQty).toFixed(4));
+    row.subtotalUsd = unit === null ? null : cost.add(unit, totalPurchaseQty);
     if (unit === null) {
       missingPrice += 1;
       findings.push({
@@ -26730,10 +27775,8 @@ function computeBomModel(input) {
         severity: "warning",
         key: row.key,
         componentIds: row._componentIds,
-        message: `La l\xEDnea BOM \xAB${row.mpn || row.lcsc || row.key}\xBB no tiene precio unitario disponible.`
+        message: row._expiredQuote ? `La oferta comercial de \xAB${row.mpn || row.lcsc || row.key}\xBB venci\xF3; su precio queda excluido del subtotal vigente hasta recotizar.` : `La l\xEDnea BOM \xAB${row.mpn || row.lcsc || row.key}\xBB no tiene precio unitario disponible.`
       });
-    } else {
-      componentsTotal += unit * totalPurchaseQty;
     }
     if (row.stock === null) {
       findings.push({
@@ -26824,8 +27867,10 @@ function computeBomModel(input) {
         message: `La l\xEDnea \xAB${row.mpn || row.key}\xBB incluye un componente NRND.`
       });
     }
-    const { _commercialConflict, _moq, _breaks, _componentIds, _lifecycles, ...clean2 } = row;
+    const { _identityConflict, _commercialConflict, _expiredQuote, _moq, _breaks, _componentIds, _lifecycles, ...clean2 } = row;
+    void _identityConflict;
     void _commercialConflict;
+    void _expiredQuote;
     void _moq;
     void _breaks;
     void _componentIds;
@@ -26839,7 +27884,11 @@ function computeBomModel(input) {
   const stencil = hasRows ? modeAssumptions.stencilUsd : 0;
   const feeder = extendedCount * modeAssumptions.feederUsd;
   const componentsStatus = rowsOut.length === 0 ? "unavailable" : missingPrice > 0 ? "partial" : "calculated";
-  const totalUsd = Number((componentsTotal + setup + stencil + feeder).toFixed(4));
+  const componentsTotal = cost.value();
+  cost.add(setup);
+  cost.add(stencil);
+  cost.add(feeder);
+  const totalUsd = cost.value();
   const hasModeledPcbSpec = (input.pcbSpecs ?? []).some((spec) => {
     const layers = Number(spec.layerCount ?? 0);
     const width = Number(spec.boardWidthMm ?? spec.dimensionsMm?.width ?? 0);
@@ -26871,7 +27920,7 @@ function computeBomModel(input) {
     componentsComplete: componentsStatus === "calculated" && !hasBlockingStockOrLifecycle,
     estimate: {
       components: {
-        usd: Number(componentsTotal.toFixed(4)),
+        usd: componentsTotal,
         status: componentsStatus
       },
       setup: { usd: setup, status: "estimated" },
@@ -27231,9 +28280,9 @@ function evaluateProjectRisks(risks) {
 // ../../packages/engineering/dist/validation/catalog.js
 var ENGINEERING_MODULE_CATALOG = [
   { id: "requirements", tier: "core", label: "Requisitos", ruleRange: "REQ-Q001..REQ-Q020" },
-  { id: "architecture", tier: "core", label: "Arquitectura", ruleRange: "ARC-001..ARC-023" },
+  { id: "architecture", tier: "core", label: "Arquitectura", ruleRange: "ARC-001..ARC-026" },
   { id: "components", tier: "core", label: "Componentes", ruleRange: "COMP-001..COMP-007" },
-  { id: "bom", tier: "core", label: "BOM", ruleRange: "BOM-001..BOM-004" },
+  { id: "bom", tier: "core", label: "BOM", ruleRange: "BOM-001..BOM-005" },
   { id: "power", tier: "core", label: "Alimentaci\xF3n", ruleRange: "PWR-001..PWR-036" },
   { id: "pinout", tier: "core", label: "Pinout", ruleRange: "PIN-001..PIN-026" },
   { id: "risks", tier: "platform", label: "Riesgos", ruleRange: "RSK-001..RSK-004" },
@@ -27739,6 +28788,20 @@ function topologicalModuleOrder(nodes = ENGINEERING_MODULE_DAG) {
 }
 var ENGINEERING_TOPOLOGICAL_ORDER = topologicalModuleOrder();
 var TOPO_RANK = new Map(ENGINEERING_TOPOLOGICAL_ORDER.map((id, idx) => [id, idx]));
+function getModuleTransitiveDependents(moduleId) {
+  const visited = /* @__PURE__ */ new Set();
+  const queue = [moduleId];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    for (const node of ENGINEERING_MODULE_DAG) {
+      if (!visited.has(node.id) && node.moduleDependencies.includes(current)) {
+        visited.add(node.id);
+        queue.push(node.id);
+      }
+    }
+  }
+  return [...visited].sort((a, b) => (TOPO_RANK.get(a) ?? 0) - (TOPO_RANK.get(b) ?? 0));
+}
 function computeInvalidatedEngineeringModules(dirtyDomains) {
   const domainSet = new Set(dirtyDomains);
   if (domainSet.size === 0)
@@ -27906,7 +28969,8 @@ function hashLocalModule(input, module, h) {
       return semanticFingerprint({
         module,
         evaluatorVersion,
-        fsdModel: h.fsdModel()
+        fsdModel: h.fsdModel(),
+        precomputedFsdReadiness: input.precomputedFsdReadiness ?? null
       });
     case "components":
       return semanticFingerprint({
@@ -28639,11 +29703,11 @@ function evaluateCrossModuleConsistency(params) {
       activeReqIdsByTargetId.set(targetId, list);
     }
   }
-  const diagnostics = params.architectureDiagnostics ?? computeArchitectureDiagnostics({
+  const diagnostics2 = params.architectureDiagnostics ?? computeArchitectureDiagnostics({
     ...params.architectureModel,
     sharedElectricalGraph: params.sharedElectricalGraph
   });
-  for (const f of diagnostics.findings) {
+  for (const f of diagnostics2.findings) {
     if (f.severity !== "error" && f.severity !== "data_required")
       continue;
     const entities = new Set(f.entityIds);
@@ -28655,6 +29719,21 @@ function evaluateCrossModuleConsistency(params) {
         for (const reqId of activeReqIdsByTargetId.get(targetId) ?? []) {
           entities.add(reqId);
         }
+      }
+    }
+    const receiver = f.receiverOvervoltage;
+    if (receiver) {
+      for (const id of activeReqIdsByTargetId.get(receiver.blockId) ?? []) {
+        const req = reqById.get(id);
+        if (!req || req.data.state === "Obsoleto" || req.data.state === "Rechazado")
+          continue;
+        if (req.data.specs?.some((s) => {
+          const c = s.context;
+          if (s.enforcement === "preference" || s.quantity !== "voltage" || s.unit !== "V" || c?.subject !== receiver.blockId || c.point !== receiver.portId || c.direction !== "input" && c.direction !== "bidirectional" || c.modeId || c.scenarioId || c.ambientC || s.condition?.trim() || c.aggregation && !["steady", "instant", "peak"].includes(c.aggregation))
+            return false;
+          return intervalsDisjoint(specInterval(s), { min: receiver.highV, max: Infinity });
+        }))
+          entities.add(id);
       }
     }
     findings.push({
@@ -29131,6 +30210,8 @@ function createProjectEvaluators(input, scope = {}, cacheOptions) {
   const indices = memo(() => buildProjectEntityIndices(input));
   const electricalGraph = memo(() => buildProjectElectricalGraph(input));
   const requirements2 = cachedMemo("requirements", () => input.precomputedFsdReadiness ?? evaluateFsdReadiness(input.fsdModel.now !== void 0 ? input.fsdModel : { ...input.fsdModel, now: input.now }), (cached) => {
+    if (input.precomputedFsdReadiness)
+      return cached;
     const targetNow = input.fsdModel.now ?? input.now;
     return !cached.readiness || cached.readiness.evaluatedAt === targetNow ? cached : { ...cached, readiness: { ...cached.readiness, evaluatedAt: targetNow } };
   });
@@ -29292,12 +30373,12 @@ function isModuleEvaluable(m) {
   return m.status !== "unverified" && m.status !== "data_required" && m.dataRequiredCount === 0 && m.notEvaluableChecks.length === 0;
 }
 function computeOrthogonalMetrics(modules) {
-  const applicable = modules.length;
+  const applicable2 = modules.length;
   const evaluable = modules.filter(isModuleEvaluable).length;
   const passed = modules.filter((m) => isModuleEvaluable(m) && m.verdict === "PASS").length;
-  const evaluabilityRatio = applicable > 0 ? Number((evaluable / applicable).toFixed(3)) : 0;
+  const evaluabilityRatio = applicable2 > 0 ? Number((evaluable / applicable2).toFixed(3)) : 0;
   const passRate = evaluable > 0 ? Number((passed / evaluable).toFixed(3)) : 0;
-  return { applicable, evaluable, passed, evaluabilityRatio, passRate };
+  return { applicable: applicable2, evaluable, passed, evaluabilityRatio, passRate };
 }
 function validateProjectEngineering(input, evaluators = createProjectEvaluators(input, { includePower: true })) {
   const fsdReadiness = evaluators.requirements();
@@ -29550,8 +30631,17 @@ function evaluateProjectIncremental(input, previousCache, options) {
   let fingerprints;
   if (previousCache && options?.dirtyDomains) {
     const invalidated = new Set(computeInvalidatedEngineeringModules(options.dirtyDomains));
+    const requirements2 = computeModuleInputFingerprint(input, "requirements");
+    if (previousCache.requirements?.inputFingerprint !== requirements2) {
+      for (const dependent of getModuleTransitiveDependents("requirements"))
+        invalidated.add(dependent);
+    }
     fingerprints = {};
     for (const module of ENGINEERING_TOPOLOGICAL_ORDER) {
+      if (module === "requirements") {
+        fingerprints[module] = requirements2;
+        continue;
+      }
       const existing = previousCache[module];
       if (!invalidated.has(module) && existing && existing.evaluatorVersion === MODULE_EVALUATOR_VERSIONS[module]) {
         fingerprints[module] = existing.inputFingerprint;
@@ -29675,15 +30765,33 @@ function buildDesignPackagePayload(input, options = {}) {
   const firmwareDiagnostics = wants("firmware") ? "firmwareDiagnostics" in input && input.firmwareDiagnostics ? input.firmwareDiagnostics : getValidation().details.firmware : void 0;
   const sysDef = input.fsdModel.systemDefinition;
   const openQuestionsCount = sysDef?.data.openQuestions?.filter((q) => !q.resolved).length ?? 0;
-  const requirementsItems = wants("requirements") ? sortByKey(input.fsdModel.requirements.map((req) => ({
+  const requirements2 = wants("requirements") ? input.fsdModel.requirements : [];
+  const requirementContext = {
+    requirements: requirements2,
+    systemDefinitionId: sysDef?.id,
+    systemDefinitionFingerprint: sysDef && requirements2.length ? systemDefinitionFingerprint(sysDef.data) : void 0
+  };
+  const verificationRecords = /* @__PURE__ */ new Map();
+  for (const record of requirements2.length ? input.fsdModel.formalVerifications ?? [] : []) {
+    const group = verificationRecords.get(record.requirementId) ?? [];
+    group.push(record);
+    verificationRecords.set(record.requirementId, group);
+  }
+  const requirementsItems = sortByKey(requirements2.map((req) => ({
     id: req.id,
     code: req.data.code ?? req.id,
     title: req.title,
     category: req.data.category,
     priority: req.data.priority,
     state: req.data.state,
-    verificationMethod: req.data.verificationMethod ?? null
-  })), (r) => `${r.code}::${r.id}`) : [];
+    verificationMethod: req.data.verificationMethod ?? null,
+    version: req.version,
+    acceptance: req.data.acceptance?.trim() || null,
+    verificationPlan: req.data.verification?.plan?.trim() || null,
+    verificationStatus: effectiveRequirementVerification(req, verificationRecords.get(req.id) ?? []),
+    specs: sortByKey(getRequirementSpecs(req), (s) => s.id),
+    openItems: sortByKey(pendingRequirementItems(req, requirementContext), (item) => item.id)
+  })), (r) => `${r.code}::${r.id}`);
   const blocks = wants("architecture") ? sortByKey(input.architectureModel.entities.filter((e) => e.data.kind === "block").map((b) => ({
     id: b.id,
     code: "code" in b.data && typeof b.data.code === "string" ? b.data.code : null,
@@ -29692,7 +30800,26 @@ function buildDesignPackagePayload(input, options = {}) {
   })), (b) => `${b.code ?? ""}::${b.title}::${b.id}`) : [];
   const connectionCount = wants("architecture") ? input.architectureModel.entities.filter((e) => e.data.kind === "connection").length : 0;
   const busCount = wants("architecture") ? input.architectureModel.entities.filter((e) => e.data.kind === "bus").length : 0;
+  const supplies = /* @__PURE__ */ new Map();
+  if (wants("architecture")) {
+    const ports = /* @__PURE__ */ new Map();
+    for (const { id, data } of input.architectureModel.entities)
+      if (data.kind === "block" && data.ports)
+        ports.set(id, new Map(data.ports.map((port) => [port.id, port.name])));
+    for (const { id, data } of input.architectureModel.entities)
+      if (data.kind === "connection" && data.connectionType === "Power")
+        supplies.set(id, {
+          from: data.from,
+          to: data.to,
+          railId: data.railId ?? null,
+          direction: data.direction,
+          fromPort: data.fromPortId ? ports.get(data.from)?.get(data.fromPortId) ?? "Puerto sin identificar" : void 0,
+          toPort: data.toPortId ? ports.get(data.to)?.get(data.toPortId) ?? "Puerto sin identificar" : void 0
+        });
+  }
   const icdRows = wants("architecture") ? sortByKey(input.icdRows.map((row) => ({
+    id: row.id,
+    ...supplies.has(row.id) ? { supply: supplies.get(row.id) } : {},
     code: row.code,
     title: row.title,
     kind: row.kind,
@@ -29712,14 +30839,29 @@ function buildDesignPackagePayload(input, options = {}) {
     mpn: c.data.mpn ?? "",
     manufacturer: c.data.manufacturer ?? "",
     package: c.data.package ?? "",
+    supplierPackage: c.data.supplier?.package ?? null,
+    blockId: c.data.blockId ?? null,
+    category: c.data.category?.trim() || c.description?.trim() || null,
+    offer: c.data.supplier ? {
+      provider: c.data.supplier.provider ?? null,
+      fetchedAt: c.data.supplier.fetchedAt ?? null,
+      libraryType: c.data.supplier.libraryType ?? null,
+      stock: c.data.supplier.stock ?? null,
+      moq: c.data.supplier.moq ?? null,
+      currency: c.data.supplier.parameters?.currency ?? null,
+      unitPrice: c.data.supplier.unitPrice ?? null,
+      priceBreaks: [...c.data.supplier.priceBreaks ?? []].sort((a, b) => a.qty - b.qty || a.price - b.price)
+    } : null,
     status: c.data.status ?? "evaluacion",
     lifecycleStatus: c.data.lifecycleStatus ?? null,
     refs: [...c.data.refs ?? []].sort(),
     lcscCode: c.data.supplier?.lcscCode ?? null
   })), (c) => `${c.status === "seleccionado" ? "0" : "1"}::${c.title}::${c.id}`) : [];
   const railBudgetById = wants("power") ? new Map(input.powerBudget.rails.map((r) => [r.id, r])) : /* @__PURE__ */ new Map();
+  const supplyById = new Map(wants("power") ? input.powerEntities.map((e) => [e.id, e]) : []);
   const powerRails = wants("power") ? sortByKey(input.powerEntities.filter((e) => e.data.kind === "power_rail").map((rail) => {
     const calc = railBudgetById.get(rail.id);
+    const parent = rail.data.kind === "power_rail" ? supplyById.get(rail.data.parentId) : void 0;
     let worstCaseOutA = null;
     if (calc) {
       for (const metrics of Object.values(calc.perMode)) {
@@ -29733,6 +30875,8 @@ function buildDesignPackagePayload(input, options = {}) {
     return {
       id: rail.id,
       title: rail.title,
+      inputName: parent?.title ?? null,
+      inputNominalV: parent?.data.kind === "power_source" ? parent.data.voltageNomV ?? null : null,
       topology: "topology" in rail.data ? String(rail.data.topology) : null,
       voltageOutV: "voltageOutV" in rail.data && typeof rail.data.voltageOutV === "number" ? rail.data.voltageOutV : null,
       maxCurrentA: ratingMaxA,
@@ -29742,6 +30886,8 @@ function buildDesignPackagePayload(input, options = {}) {
   let worstCaseInputW = 0;
   let worstCasePeakInputW = 0;
   let minBatteryLifeH = null;
+  let nominalAvailable = false;
+  let peakAvailable = false;
   if (wants("power")) {
     const allModeKeys = /* @__PURE__ */ new Set();
     for (const src of input.powerBudget.sources) {
@@ -29749,11 +30895,19 @@ function buildDesignPackagePayload(input, options = {}) {
         allModeKeys.add(modeKey);
       }
     }
+    const hasModel = input.powerBudget.sources.length > 0 && input.powerEntities.some((entity) => entity.data.kind === "power_load");
+    nominalAvailable = hasModel && allModeKeys.size > 0;
+    peakAvailable = nominalAvailable;
     if (allModeKeys.size > 0) {
       for (const modeKey of allModeKeys) {
         let modeTotalW = 0;
         for (const src of input.powerBudget.sources) {
-          modeTotalW += src.perMode[modeKey]?.powerW ?? 0;
+          const mode = src.perMode[modeKey];
+          if (mode?.powerW == null)
+            nominalAvailable = false;
+          if (mode?.currentPeakA == null)
+            peakAvailable = false;
+          modeTotalW += mode?.powerW ?? 0;
         }
         if (modeTotalW > worstCaseInputW) {
           worstCaseInputW = modeTotalW;
@@ -29764,11 +30918,12 @@ function buildDesignPackagePayload(input, options = {}) {
         worstCaseInputW += src.avgPowerW ?? 0;
       }
     }
-    worstCaseInputW = Number(worstCaseInputW.toFixed(4));
     const sourceVoltages = new Map(input.powerEntities.filter((entity) => entity.data.kind === "power_source").map((entity) => [
       entity.id,
       entity.data.kind === "power_source" ? entity.data.voltageMaxV ?? entity.data.voltageNomV : 0
     ]));
+    if (input.powerBudget.sources.some((src) => sourceVoltages.get(src.id) == null))
+      peakAvailable = false;
     worstCasePeakInputW = Math.max(0, ...[...allModeKeys].map((mode) => input.powerBudget.sources.reduce((sum, source) => sum + (source.perMode[mode]?.currentPeakA ?? 0) * (sourceVoltages.get(source.id) ?? 0), 0)));
     for (const src of input.powerBudget.sources) {
       if (src.batteryLifeH !== null && (minBatteryLifeH === null || src.batteryLifeH < minBatteryLifeH)) {
@@ -29776,21 +30931,38 @@ function buildDesignPackagePayload(input, options = {}) {
       }
     }
   }
-  const pinoutInstances = wants("pinout") ? sortByKey(input.pinoutResults.map((res) => ({
-    instanceId: res.instanceId,
-    refDes: res.refDes,
-    overallStatus: res.overallStatus,
-    assignedPins: res.summary.assignedPins,
-    blockedCount: res.summary.blockedCount,
-    staleCount: res.summary.staleCount,
-    assignments: res.rows.filter((r) => r.usage !== "unused" || r.signalName).map((r) => ({
-      pinNumber: r.pinNumber,
-      signalName: r.signalName ?? null,
-      netName: r.netName ?? null,
-      selectedFunction: r.selectedFunction ?? null,
-      status: r.status
-    }))
-  })), (i) => `${i.refDes}::${i.instanceId}`) : [];
+  const interfaces = new Map(wants("pinout") && wants("architecture") ? input.pinSignals?.map((s) => [s.id, s.data.interfaceId]) : []);
+  const pinoutInstances = wants("pinout") ? sortByKey(input.pinoutResults.map((res) => {
+    const byPin = /* @__PURE__ */ new Map();
+    for (const finding of res.findings) {
+      if (!finding.pinNumber || finding.result === "validated")
+        continue;
+      const checks = byPin.get(finding.pinNumber) ?? /* @__PURE__ */ new Set();
+      checks.add(finding.remediation || finding.message);
+      byPin.set(finding.pinNumber, checks);
+    }
+    return {
+      instanceId: res.instanceId,
+      componentId: res.componentId,
+      refDes: res.refDes,
+      overallStatus: res.overallStatus,
+      assignedPins: res.summary.assignedPins,
+      blockedCount: res.summary.blockedCount,
+      staleCount: res.summary.staleCount,
+      assignments: res.rows.filter((r) => r.usage !== "unused" || r.signalName).map((r) => ({
+        pinNumber: r.pinNumber,
+        originalName: r.originalName,
+        signalId: r.signalId,
+        interfaceId: r.signalId ? interfaces.get(r.signalId) ?? null : null,
+        stale: r.stale,
+        checks: [...byPin.get(r.pinNumber) ?? []].sort(),
+        signalName: r.signalName ?? null,
+        netName: r.netName ?? null,
+        selectedFunction: r.selectedFunction ?? null,
+        status: r.status
+      }))
+    };
+  }), (i) => `${i.refDes}::${i.instanceId}`) : [];
   const bomRows = wants("bom") ? sortByKey(input.bom.rows.map((row) => ({
     refs: [...row.refs].sort(),
     title: row.description,
@@ -29878,6 +31050,8 @@ function buildDesignPackagePayload(input, options = {}) {
     ...wants("power") ? {
       power: {
         completeness: input.powerBudget.completeness,
+        nominalAvailable,
+        peakAvailable,
         worstCaseInputW,
         worstCaseNominalInputW: worstCaseInputW,
         worstCasePeakInputW,
@@ -29900,6 +31074,16 @@ function buildDesignPackagePayload(input, options = {}) {
         rowCount: bomRows.length,
         boardsCount: input.bom.scenario.boards,
         totalCostUsd: input.bom.estimate.totalUsd,
+        mode: input.bom.scenario.mode,
+        componentsComplete: input.bom.componentsComplete,
+        purchaseBlockers: input.bom.findings.filter((f) => f.severity === "error").map((f) => f.message).sort(),
+        estimate: {
+          components: input.bom.estimate.components,
+          setup: input.bom.estimate.setup,
+          stencil: input.bom.estimate.stencil,
+          feeder: input.bom.estimate.feeder,
+          incomplete: input.bom.estimate.incomplete
+        },
         rows: bomRows
       }
     } : {},
@@ -29976,14 +31160,748 @@ function buildDesignPackagePayload(input, options = {}) {
   };
 }
 
+// ../../packages/engineering/dist/documentation/requirement-details.js
+var statuses = {
+  unverified: "Sin verificar",
+  planned: "Planificada",
+  in_progress: "En curso",
+  passed: "Superada",
+  failed: "Fallida",
+  waived: "Exenta"
+};
+function specification(s) {
+  const quantity = new Map(Object.entries({
+    time: "Tiempo",
+    temperature: "Temperatura",
+    duration: "Duraci\xF3n",
+    voltage: "Tensi\xF3n",
+    current: "Corriente",
+    cost: "Coste",
+    power: "Potencia"
+  }));
+  const name = s.label && s.label !== "Condici\xF3n principal" ? s.label : quantity.get(s.quantity) ?? s.quantity;
+  const span = (min, max) => min === max ? String(min ?? "\u2014") : (min ?? "\u2014") + " a " + (max ?? "\u2014");
+  const value = s.operator === "range" ? span(s.min, s.max) : { lt: "<", lte: "\u2264", gt: ">", gte: "\u2265" }[s.operator] + " " + (s.limit ?? "\u2014");
+  const unit = s.quantity === "temperature" && s.unit === "C" ? "\xB0C" : s.unit;
+  const c = s.context;
+  return [
+    name,
+    value + " " + unit,
+    s.condition,
+    c?.subject,
+    c?.point,
+    c?.reference,
+    c?.direction,
+    c?.modeId,
+    c?.scenarioId,
+    c?.inhibitionRef,
+    c?.aggregation,
+    c?.role,
+    c?.ambientC ? "Ambiente " + span(c.ambientC.min, c.ambientC.max) + " \xB0C" : null,
+    c?.windowS != null ? "Ventana " + c.windowS + " s" : null,
+    s.target != null ? "Objetivo " + s.target + " " + unit : null,
+    s.enforcement === "preference" ? "Preferencia" : null,
+    s.tolerancePct != null ? "\xB1" + s.tolerancePct + " %" : null,
+    s.safetyMarginPct != null ? "Margen " + s.safetyMarginPct + " %" : null
+  ].filter(Boolean).join(" \xB7 ");
+}
+function requirementDetails(req, index) {
+  const rows = [];
+  const ref = req.version === void 0 ? req.code : `${req.code} \xB7 v${req.version}`;
+  for (const item of req.openItems ?? [])
+    rows.push([item.blocking ? "Bloqueo de dise\xF1o" : "Por revisar", item.note]);
+  for (const spec of req.specs ?? [])
+    rows.push(["Especificaci\xF3n", specification(spec)]);
+  if (req.acceptance)
+    rows.push(["Criterio de aceptaci\xF3n", req.acceptance]);
+  if (req.verificationStatus) {
+    const method = req.verificationMethod === "test" ? "Ensayo" : "Verificaci\xF3n";
+    rows.push([method, statuses[req.verificationStatus]]);
+  }
+  if (req.verificationPlan && (!req.verificationStatus || ["passed", "waived"].includes(req.verificationStatus)))
+    rows.push(["Plan de verificaci\xF3n", req.verificationPlan]);
+  return { ref, title: req.title, anchor: "requirement-" + (index + 1), rows };
+}
+
+// ../../packages/engineering/dist/documentation/design-review.js
+var labels = {
+  data_required: "Datos insuficientes",
+  conditional: "Verificaci\xF3n condicionada",
+  unverified: "Verificaci\xF3n pendiente",
+  blocked: "Bloqueado",
+  validated: "Validado",
+  warning: "Advertencia",
+  error: "Error",
+  info: "Informaci\xF3n",
+  complete: "Completo",
+  partial: "Parcial",
+  in_definition: "En definici\xF3n",
+  in_review: "En revisi\xF3n",
+  ready_for_approval: "Listo para aprobaci\xF3n",
+  demonstration: "Demostraci\xF3n",
+  inspection: "Inspecci\xF3n",
+  analysis: "An\xE1lisis",
+  test: "Ensayo",
+  seleccionado: "Seleccionado",
+  evaluacion: "En evaluaci\xF3n",
+  descartado: "Descartado",
+  alternativa: "Alternativa",
+  buck_boost: "Buck-boost",
+  Power: "Alimentaci\xF3n",
+  I2C: "I\xB2C"
+};
+function label(value) {
+  return value ? Object.hasOwn(labels, value) ? labels[value] : value : "\u2014";
+}
+var roleNames = new Map(Object.entries({
+  SCL: "Serial Clock",
+  SDA: "Serial Data",
+  SCK: "Serial Clock",
+  SCLK: "Serial Clock",
+  MOSI: "Serial Data Out",
+  MISO: "Serial Data In",
+  CS: "Chip Select",
+  DC: "Data/Command",
+  RST: "Reset"
+}));
+function number(n) {
+  return String(n).replace(".", ",");
+}
+function freq(hz) {
+  if (hz === null)
+    return "\u2014";
+  return hz >= 1e6 ? number(hz / 1e6) + " MHz" : hz >= 1e3 ? number(hz / 1e3) + " kHz" : number(hz) + " Hz";
+}
+function money(n) {
+  return (Number(n.toFixed(2)) === n ? n.toFixed(2) : String(n)).replace(".", ",") + " USD";
+}
+function magnitude(n, unit) {
+  return n == null ? "Indeterminada" : number(n) + " " + unit;
+}
+function describePower(p) {
+  const rows = [];
+  const model = p.loadCount > 0 && p.sourceCount > 0;
+  const nominal = p.worstCaseNominalInputW ?? p.worstCaseInputW;
+  const partial = p.completeness !== "complete";
+  const nominalKnown = model && (p.nominalAvailable ?? !partial) && (!partial || nominal > 0);
+  const peakKnown = model && (p.peakAvailable ?? !partial) && (!partial || (p.worstCasePeakInputW ?? 0) > 0);
+  if (!model)
+    rows.push({
+      text: "Potencia indeterminada. " + (p.loadCount === 0 ? "Faltan las cargas de consumo. Registrar las corrientes medias y de pico por modo." : "Falta una fuente de alimentaci\xF3n. Definir sus l\xEDmites de tensi\xF3n.")
+    });
+  else {
+    rows.push({
+      text: "Modelo " + label(p.completeness).toLowerCase() + " \xB7 Potencia nominal m\xE1xima \xB7 " + magnitude(nominalKnown ? nominal : null, "W") + " \xB7 Potencia de pico \xB7 " + magnitude(peakKnown ? p.worstCasePeakInputW : null, "W")
+    });
+    rows.push({
+      text: "Cota con fuentes simult\xE1neas. Verificar la simultaneidad antes de interpretar el resultado como consumo del equipo."
+    });
+  }
+  rows.push({
+    text: model && p.minBatteryLifeH != null ? "Autonom\xEDa m\xEDnima estimada \xB7 " + magnitude(p.minBatteryLifeH, "h") + (partial ? " (modelo parcial)" : "") : "Autonom\xEDa sin determinar. Para equipos con bater\xEDa se requieren el perfil de uso, las p\xE9rdidas y la capacidad \xFAtil en las condiciones indicadas."
+  });
+  if (p.rails.length)
+    rows.push({
+      headers: ["Entrada", "Ra\xEDl", "Topolog\xEDa", "Salida (V)", "L\xEDmite (A)", "Pico o peor caso (A)"],
+      rows: p.rails.map((r) => [
+        [r.inputName, r.inputNominalV == null ? null : magnitude(r.inputNominalV, "V")].filter(Boolean).join(" \xB7 ") || "Sin determinar",
+        r.title,
+        label(r.topology),
+        r.voltageOutV == null ? "\u2014" : number(r.voltageOutV),
+        r.maxCurrentA == null ? "\u2014" : number(r.maxCurrentA),
+        !model || r.worstCaseOutA == null || partial && !r.worstCaseOutA ? "\u2014" : number(r.worstCaseOutA)
+      ])
+    });
+  else
+    rows.push({ text: "Sin ra\xEDles regulados configurados." });
+  return rows;
+}
+function describeBom(b, requirements2) {
+  const rows = [
+    {
+      text: "Lote de c\xE1lculo \xB7 " + b.boardsCount + " placas" + (b.mode ? " \xB7 Montaje " + (b.mode === "standard" ? "Standard" : "Economic") : "") + " \xB7 " + b.rowCount + " l\xEDneas de materiales."
+    }
+  ];
+  for (const req of requirements2?.items ?? [])
+    for (const spec of req.specs ?? []) {
+      if (spec.quantity !== "cost" || !spec.condition?.trim())
+        continue;
+      const lot = /^lote de (\d+) (?:placas|equipos)$/i.exec(spec.condition.trim());
+      const mismatch = lot && Number(lot[1]) !== b.boardsCount;
+      rows.push({
+        text: "Condici\xF3n de " + req.code + " \xB7 " + spec.condition + (mismatch ? ". Las cantidades de referencia difieren." : ".") + " Verificar la correspondencia entre placas y equipos antes de evaluar el presupuesto."
+      });
+    }
+  const needed = b.rows.filter((r) => r.totalQty > 0);
+  const missing2 = needed.filter((r) => r.lineTotalUsd == null);
+  const estimate = b.estimate;
+  const quoted = needed.filter((r) => r.lineTotalUsd != null);
+  if (!needed.length || missing2.length || !estimate || estimate.components.status !== "calculated" || estimate.components.usd == null) {
+    rows.push({
+      text: "Coste de materiales indeterminado. " + (!needed.length ? "No hay l\xEDneas de compra activas." : missing2.length ? "Falta el precio de " + missing2.length + " de " + needed.length + " l\xEDneas de compra." : "No se dispone de un desglose completo de materiales.")
+    });
+    if (quoted.length && estimate?.components.usd != null)
+      rows.push({
+        text: "Subtotal de l\xEDneas con precio \xB7 " + money(estimate.components.usd) + ". Se excluyen las l\xEDneas sin precio."
+      });
+  } else {
+    rows.push({
+      text: "Materiales presupuestados para el lote \xB7 " + money(estimate.components.usd) + "." + (b.componentsComplete === false ? " Hay restricciones de compra pendientes." : "")
+    });
+  }
+  for (const issue of b.purchaseBlockers ?? [])
+    rows.push({ text: "Restricci\xF3n de compra \xB7 " + issue });
+  if (estimate && b.rows.length)
+    rows.push({
+      text: "Montaje estimado, separado de los materiales \xB7 Preparaci\xF3n " + money(estimate.setup.usd) + " \xB7 Plantilla " + money(estimate.stencil.usd) + " \xB7 Alimentadores " + money(estimate.feeder.usd) + "."
+    });
+  if (estimate?.incomplete)
+    rows.push({
+      text: "Presupuesto incompleto. El importe conjunto no acredita el coste final del equipo."
+    });
+  if (b.rows.length)
+    rows.push({
+      headers: ["Refs.", "Descripci\xF3n", "MPN", "LCSC", "Por placa", "Compra", "Importe"],
+      rows: b.rows.map((r) => [
+        r.refs.join(", ") || "\u2014",
+        r.title || "\u2014",
+        r.mpn || "\u2014",
+        r.lcscCode || "\u2014",
+        String(r.qtyPerBoard),
+        String(r.totalQty),
+        r.lineTotalUsd == null ? r.totalQty > 0 ? "Sin precio" : "\u2014" : money(r.lineTotalUsd)
+      ])
+    });
+  return rows;
+}
+function pinAction(reason) {
+  if (/^El pin \S+ \(.+\) no tiene mapping pin-pad documentado\.$/.test(reason))
+    return "Documentar la correspondencia entre cada pin y el pad de la huella del componente.";
+  if (/^El pin \S+ requiere revalidacion de dependencias\.$/.test(reason))
+    return "Repetir la verificaci\xF3n de las asignaciones tras los cambios del dise\xF1o.";
+  if (/^El pin \S+ tiene una asignación \(manual\) pendiente de confirmación humana\.$/.test(reason))
+    return "Solicitar al responsable la confirmaci\xF3n de las asignaciones manuales.";
+  if (reason.startsWith("Se requiere evidencia humana del pin o de su mapeo con documento,"))
+    return "Verificar cada terminal con la hoja de datos. Registrar fabricante, MPN, encapsulado, revisi\xF3n, tabla y responsable de la revisi\xF3n.";
+  if (reason === "Documenta la carga simult\xE1nea y los l\xEDmites de corriente desde el datasheet.")
+    return "Documentar la carga simult\xE1nea y los l\xEDmites de corriente de salida (IOH e IOL) de la hoja de datos.";
+  return reason;
+}
+function commercialEvidence(parts) {
+  if (!parts.length)
+    return [];
+  return [
+    { heading: "Disponibilidad y precios de referencia" },
+    {
+      text: "Capturas hist\xF3ricas del proveedor. Confirmar existencias y precios antes de comprar. La clase Basic, Extended o Preferred corresponde a la biblioteca de montaje. Un dato ausente no implica falta de stock. Solo los importes admitidos en la lista de materiales cuentan para el presupuesto."
+    },
+    {
+      headers: [
+        "Componente",
+        "Proveedor y fecha",
+        "Stock en la captura",
+        "Compra m\xEDnima",
+        "Clase de montaje",
+        "Precio unitario por tramo"
+      ],
+      rows: parts.map((p) => {
+        const q = p.offer;
+        const price = (value) => q?.currency === "USD" ? money(value) : number(value) + " " + (q?.currency || "(moneda sin registrar)");
+        const units = (n) => n + (n === 1 ? " ud." : " uds.");
+        const breaks = q?.priceBreaks.map((t) => units(t.qty) + " \xB7 " + price(t.price));
+        return [
+          [p.refs.join(", "), p.mpn || p.title].filter(Boolean).join(" \xB7 "),
+          q ? [q.provider, p.lcscCode, q.fetchedAt || "Fecha sin registrar"].filter(Boolean).join(" \xB7 ") : "Sin captura",
+          q?.stock == null ? "Desconocido" : units(q.stock),
+          q?.moq == null ? "Sin determinar" : units(q.moq),
+          q?.libraryType || "Sin clasificar en el proyecto",
+          breaks?.length ? breaks.join(" / ") : q?.unitPrice == null ? "Sin precio" : price(q.unitPrice)
+        ];
+      })
+    }
+  ];
+}
+function pinLabel(i, pin, part) {
+  const terminal = "pin " + pin.pinNumber + (pin.originalName ? " (" + pin.originalName + ")" : "");
+  return [i.refDes, part?.mpn || part?.title, terminal].filter(Boolean).join(" \xB7 ");
+}
+function signalLabel(pin) {
+  const name = pin.signalName || pin.netName || "\u2014";
+  const role = roleNames.get(name.toUpperCase());
+  return name + (role ? " \xB7 " + role : "");
+}
+function connections(pinout, parts) {
+  const nets = /* @__PURE__ */ new Map();
+  pinout?.instances.forEach((i, n) => {
+    const part = i.componentId ? parts.get(i.componentId) : void 0;
+    i.assignments.forEach((pin, k) => {
+      if (!pin.signalId)
+        return;
+      const net = nets.get(pin.signalId) ?? {
+        target: "signal-" + (nets.size + 1),
+        name: signalLabel(pin),
+        interfaceId: pin.interfaceId,
+        terminals: []
+      };
+      net.terminals.push({ text: pinLabel(i, pin, part), target: pinAnchor(n, k) });
+      nets.set(pin.signalId, net);
+    });
+  });
+  const grids = /* @__PURE__ */ new Map();
+  for (const net of nets.values()) {
+    const id = net.interfaceId ?? "";
+    const grid = grids.get(id) ?? {
+      headers: ["Se\xF1al", "Pines conectados en el dise\xF1o"],
+      rows: [],
+      rowIds: []
+    };
+    grid.rows.push([
+      net.name,
+      net.terminals.length === 1 ? net.terminals[0].text + " \xB7 Falta identificar el otro extremo" : net.terminals
+    ]);
+    grid.rowIds.push(net.target);
+    grids.set(id, grid);
+  }
+  return { nets, grids };
+}
+function pinAnchor(componentIndex, pinIndex) {
+  return "pin-" + (componentIndex + 1) + "-" + (pinIndex + 1);
+}
+function describePins(pinout, parts, connectionsIndex, hasInterfaceTables) {
+  if (!pinout.instances.length)
+    return [{ text: "Sin instancias f\xEDsicas registradas." }];
+  const { nets, grids } = connectionsIndex;
+  const blocks = [
+    {
+      text: "Los n\xFAmeros indican pines f\xEDsicos. Entre par\xE9ntesis figura el nombre del terminal en el perfil del componente. Confirmar la correspondencia con los GPIO antes de configurar el firmware."
+    }
+  ];
+  if (hasInterfaceTables)
+    blocks.push({
+      text: "La secci\xF3n 3 re\xFAne los terminales de cada se\xF1al y la configuraci\xF3n del bus. Verificar la correspondencia pin\u2013pad, las restricciones f\xEDsicas y los m\xE1rgenes el\xE9ctricos antes de aceptar las conexiones."
+    });
+  const summary = {
+    headers: ["Componente", "Estado", "Asignados", "Bloqueados", "Revisi\xF3n pendiente"],
+    rows: []
+  };
+  blocks.push(summary);
+  if (grids.size)
+    blocks.push({ heading: "Conexiones propuestas por se\xF1al" }, ...grids.values());
+  blocks.push({
+    text: "Datos insuficientes indica que falta informaci\xF3n para verificar la conexi\xF3n. Una asignaci\xF3n condicionada requiere comprobar sus condiciones de uso. Una revisi\xF3n pendiente indica que la evaluaci\xF3n anterior ha perdido vigencia."
+  });
+  const checks = /* @__PURE__ */ new Map();
+  const endpoints = /* @__PURE__ */ new Set();
+  pinout.instances.forEach((inst, n) => {
+    const part = inst.componentId ? parts.get(inst.componentId) : void 0;
+    const name = [inst.refDes, part?.mpn || part?.title, part?.category].filter(Boolean).join(" \xB7 ");
+    const id = "component-" + (n + 1);
+    summary.rows.push([
+      [{ text: name, target: id }],
+      label(inst.overallStatus),
+      String(inst.assignedPins),
+      String(inst.blockedCount),
+      String(inst.staleCount)
+    ]);
+    blocks.push({ heading: name, anchor: id });
+    if (!inst.assignments.length) {
+      blocks.push({ text: "Sin asignaciones registradas." });
+      return;
+    }
+    const showFunction = inst.assignments.some((p) => p.selectedFunction !== p.signalName);
+    const showNet = inst.assignments.some((p) => p.netName !== p.signalName);
+    const grid = {
+      headers: [
+        "Componente y pin f\xEDsico",
+        "Se\xF1al",
+        "Conectado a",
+        ...showFunction ? ["Funci\xF3n"] : [],
+        ...showNet ? ["Red"] : [],
+        "Estado del pin"
+      ],
+      rows: [],
+      rowIds: []
+    };
+    const rows = inst.assignments.map((pin, k) => ({ pin, target: pinAnchor(n, k) }));
+    rows.sort((a, b) => a.pin.pinNumber.localeCompare(b.pin.pinNumber, "es", { numeric: true }));
+    for (const { pin, target } of rows) {
+      const net = pin.signalId ? nets.get(pin.signalId) : void 0;
+      const local = pinLabel(inst, pin, part);
+      const status = pin.status === "conditional" ? "Asignaci\xF3n condicionada" : label(pin.status);
+      let peers = "Conexi\xF3n sin identificar";
+      if (net)
+        peers = net.terminals.length === 1 ? "Falta identificar el otro extremo" : net.terminals.length > 8 ? [
+          {
+            text: "Ver los " + net.terminals.length + " pines de la red",
+            target: net.target
+          }
+        ] : net.terminals.filter((p) => p.target !== target);
+      grid.rowIds.push(target);
+      grid.rows.push([
+        local,
+        net ? [{ text: signalLabel(pin), target: net.target }] : signalLabel(pin),
+        peers,
+        ...showFunction ? [pin.selectedFunction || "\u2014"] : [],
+        ...showNet ? [pin.netName || "\u2014"] : [],
+        status + (pin.stale ? " \xB7 Revisi\xF3n pendiente" : "")
+      ]);
+      const endpoint = inst.refDes + " \xB7 pin " + pin.pinNumber;
+      endpoints.add(endpoint);
+      for (const reason of pin.checks ?? []) {
+        const action = pinAction(reason);
+        const list = checks.get(action) ?? /* @__PURE__ */ new Set();
+        list.add(endpoint);
+        checks.set(action, list);
+      }
+    }
+    blocks.push(grid);
+  });
+  if (checks.size)
+    blocks.push({ heading: "Comprobaciones pendientes por terminal" }, {
+      headers: ["Terminales", "Acci\xF3n o diagn\xF3stico"],
+      rows: [...checks].map(([reason, refs]) => [
+        refs.size === endpoints.size ? "Todos los pines registrados en esta secci\xF3n (" + refs.size + ")" : [...refs].join(", "),
+        reason
+      ])
+    });
+  return blocks;
+}
+function diagnostics(doc, limit, includeArchitecture) {
+  const validation = doc.validation;
+  const summary = summarizeDocumentXmod(validation.crossModuleFindings, limit);
+  const blocks = [
+    {
+      headers: ["M\xF3dulo", "Estado", "Errores", "Advertencias"],
+      rows: validation.moduleSummaries.map((m) => [
+        ENGINEERING_MODULE_CATALOG.find((item) => item.id === m.module)?.label ?? m.module,
+        label(m.status),
+        String(m.errorCount),
+        String(m.warningCount)
+      ])
+    }
+  ];
+  const review = {
+    validation: true,
+    anchor: "validation",
+    title: "9. Resultados y limitaciones de la verificaci\xF3n del dise\xF1o",
+    blocks
+  };
+  if (!summary.total)
+    return [review];
+  const names = new Map((includeArchitecture ? doc.architecture?.blocks : [])?.map((b) => [b.id, b.title]));
+  const describe = (message) => {
+    if (message === "IC-CONTRACT \xB7 El protocolo requiere Interface Contract v2 con sus puertos y segmentos f\xEDsicos.")
+      return "Definir los puertos y los segmentos f\xEDsicos de la interfaz para verificar el protocolo.";
+    return message.replace(/^(?:ARC-\d+|IC-CONTRACT) · /, "").replace("Vincule cada extremo", "Vincular cada extremo").replace("Falta tensi\xF3n del puerto miembro", "Falta especificar la tensi\xF3n del puerto").replace(/\(([0-9a-f-]{36})\)/gi, (_, id) => "(" + (names.get(id) ?? "extremo sin identificar") + ")");
+  };
+  const messages = /* @__PURE__ */ new Map();
+  for (const f of summary.samples) {
+    const message = label(f.severity) + " \xB7 " + describe(f.message);
+    messages.set(message, (messages.get(message) ?? 0) + 1);
+  }
+  blocks.push({ heading: "Coherencia de los datos del dise\xF1o" }, {
+    text: "AutoEDA compara la informaci\xF3n de las distintas \xE1reas del proyecto para detectar inconsistencias y datos ausentes. Los resultados siguientes corresponden a la revisi\xF3n documental del dise\xF1o. La compatibilidad f\xEDsica y el\xE9ctrica requiere adem\xE1s verificar los l\xEDmites de los componentes y las condiciones de conexi\xF3n."
+  }, {
+    text: "Hallazgos: " + summary.total + ". Muestra: " + summary.samples.length + (summary.truncated ? " (truncada)" : "") + "."
+  });
+  for (const [message, n] of messages)
+    blocks.push({ text: message + (n > 1 ? " (" + n + " registros)" : "") });
+  return [
+    review,
+    {
+      title: "Anexo \xB7 Trazabilidad de los diagn\xF3sticos",
+      appendix: true,
+      blocks: [
+        {
+          text: "Cada c\xF3digo identifica una regla de comprobaci\xF3n. La cantidad indica cu\xE1ntos avisos gener\xF3."
+        },
+        {
+          headers: ["Referencia", "Comprobaci\xF3n", "Nivel", "Cantidad"],
+          rows: summary.groups.map((g) => [
+            g.ruleId,
+            CROSS_MODULE_RULE_CATALOG.find((r) => r.id === g.ruleId)?.title ?? "Comprobaci\xF3n del dise\xF1o",
+            label(g.severity),
+            String(g.count)
+          ])
+        },
+        ...summary.samples.map((f) => ({
+          text: f.ruleId + " \xB7 " + label(f.severity) + " \xB7 " + f.message
+        }))
+      ]
+    }
+  ];
+}
+function architectureLabels(a) {
+  const labels2 = /* @__PURE__ */ new Map();
+  const references = [];
+  const names = /* @__PURE__ */ new Map();
+  const blocks = a.blocks.map((block) => {
+    const short = block.code && block.title.startsWith(block.code + " ") ? block.title.slice(block.code.length + 1).trim() : block.title;
+    names.set(short, (names.get(short) ?? 0) + 1);
+    return { block, short };
+  });
+  for (const { block, short } of blocks) {
+    if (!block.code)
+      continue;
+    const full = formatBlockLabel(block.code, block.title);
+    const name = short && names.get(short) === 1 ? short : full;
+    labels2.set(block.code, { full, name });
+    references.push([block.code, "Bloque funcional", short || full]);
+  }
+  for (const row of a.icdRows)
+    if (row.code && row.code !== "\u2014")
+      references.push([row.code, row.kind === "bus" ? "Bus" : "Conexi\xF3n", row.title]);
+  const display = (endpoints) => endpoints.replace(/(?<=^| → | · )(\S+) /g, (prefix4, code, start) => {
+    const label2 = labels2.get(code);
+    if (!label2 || label2.name === label2.full)
+      return prefix4;
+    if (!endpoints.startsWith(label2.full, start))
+      return prefix4;
+    const suffix = endpoints.slice(start + label2.full.length);
+    return /^(?:$|:| \[| → | · )/.test(suffix) ? "" : prefix4;
+  });
+  return { references, display };
+}
+function supplyTable(a, parts, power, grids) {
+  const rows = [];
+  const extra = [];
+  const labels2 = new Map(a.blocks.map((b) => [b.id, b.title]));
+  const rails = new Map(power?.rails.map((r) => [r.id, r]));
+  const unique = /* @__PURE__ */ new Map();
+  for (const part of parts.values()) {
+    if (!part.blockId || part.status !== "seleccionado")
+      continue;
+    unique.set(part.blockId, unique.has(part.blockId) ? null : part);
+  }
+  function endpoint(id, port) {
+    const part = unique.get(id);
+    const name = part?.refs.length === 1 ? [part.refs[0], part.mpn || part.title].join(" \xB7 ") : null;
+    return [name, labels2.get(id) || "Bloque sin identificar", port].filter(Boolean).join(" \xB7 ");
+  }
+  for (const row of a.icdRows) {
+    const link = row.supply;
+    if (!link || link.direction !== "unidirectional")
+      continue;
+    const rail = link.railId ? rails.get(link.railId) : void 0;
+    rows.push([
+      [endpoint(link.from, link.fromPort), rail?.topology && label(rail.topology)].filter(Boolean).join(" \xB7 "),
+      endpoint(link.to, link.toPort),
+      row.railName && row.railName !== "\u2014" ? row.railName : "Sin especificar",
+      row.voltageText && row.voltageText !== "\u2014" ? row.voltageText.replace(/(\d)\.(\d)/g, "$1,$2") : "Sin especificar",
+      [row.technical || row.title, row.connectorRef, row.medium].filter((v) => v && v !== "\u2014").join(" \xB7 ") || "\u2014"
+    ]);
+    const grid = row.id && grids.get(row.id);
+    if (row.id && grid) {
+      extra.push({ heading: row.title || row.code }, grid);
+      grids.delete(row.id);
+    }
+  }
+  if (!rows.length)
+    return [];
+  return [
+    { heading: "Distribuci\xF3n de alimentaci\xF3n" },
+    {
+      text: "La red identifica la conexi\xF3n el\xE9ctrica. La tensi\xF3n nominal es el valor de dise\xF1o. Verificar los pines de alimentaci\xF3n y los l\xEDmites el\xE9ctricos de cada componente."
+    },
+    {
+      headers: [
+        "Origen",
+        "Destino",
+        "Red de alimentaci\xF3n",
+        "Tensi\xF3n nominal",
+        "Condiciones de dise\xF1o"
+      ],
+      rows
+    },
+    ...extra
+  ];
+}
+function designReview(doc, active, limit = Infinity, packageHash) {
+  const sections = [];
+  const parts = new Map((active.has("components") ? doc.components?.items : [])?.map((p) => [p.id, p]));
+  const index = connections(active.has("pinout") ? doc.pinout : void 0, parts);
+  const { grids } = index;
+  const gridCount = grids.size;
+  if (active.has("requirements") && doc.requirements) {
+    const r = doc.requirements;
+    const blocks = [
+      {
+        text: "Total \xB7 " + r.total + " \xB7 Aprobados \xB7 " + r.approved + " \xB7 Verificados \xB7 " + r.verified + " \xB7 Definici\xF3n del sistema \xB7 " + label(r.fsdStatus)
+      }
+    ];
+    const details = r.items.map(requirementDetails);
+    if (r.items.length)
+      blocks.push({
+        headers: ["C\xF3digo", "T\xEDtulo", "Categor\xEDa", "Prioridad", "Estado", "M\xE9todo"],
+        rows: r.items.map((req, i) => [
+          details[i].rows.length ? [{ text: req.code, target: details[i].anchor }] : req.code,
+          req.title,
+          req.category?.trim() || "Sin especificar",
+          req.priority,
+          req.state,
+          label(req.verificationMethod)
+        ])
+      });
+    else
+      blocks.push({ text: "Sin requisitos registrados." });
+    blocks.push(...details.filter((d) => d.rows.length));
+    const tests = r.items.filter((i) => i.verificationStatus && i.verificationStatus !== "passed" && i.verificationStatus !== "waived");
+    if (tests.length)
+      blocks.push({ heading: "Verificaciones y ensayos pendientes" }, {
+        headers: ["Requisito", "M\xE9todo", "Procedimiento pendiente"],
+        rows: tests.map((t) => [
+          t.code,
+          label(t.verificationMethod),
+          t.verificationPlan || "Sin procedimiento documentado"
+        ])
+      });
+    sections.push({
+      title: "2. Requisitos de ingenier\xEDa y verificaci\xF3n",
+      anchor: "requirements",
+      blocks
+    });
+  }
+  const architecture = active.has("architecture") && doc.architecture ? architectureLabels(doc.architecture) : void 0;
+  if (architecture && doc.architecture) {
+    const a = doc.architecture;
+    const blocks = [
+      {
+        text: "Bloques \xB7 " + a.blockCount + " \xB7 Conexiones \xB7 " + a.connectionCount + " \xB7 Buses \xB7 " + a.busCount
+      }
+    ];
+    if (grids.size)
+      blocks.push({
+        text: "Las tablas de conexi\xF3n identifican cada componente por su designador y referencia del fabricante (MPN). Entre par\xE9ntesis figura el nombre del terminal. Los n\xFAmeros son pines f\xEDsicos. La asignaci\xF3n propuesta requiere verificaci\xF3n el\xE9ctrica y de huella."
+      });
+    for (const row of a.icdRows) {
+      if (row.supply?.direction === "unidirectional")
+        continue;
+      const endpoints = architecture.display(row.endpoints).replaceAll("[controller]", "(controlador)").replaceAll("[target]", "(dispositivo)");
+      const params = [
+        label(row.protocol),
+        row.supply?.direction === "bidirectional" ? "Bidireccional" : "",
+        (row.protocol === "Power" ? "Tensi\xF3n nominal \xB7 " : "") + row.voltageText.replace(/(\d)\.(\d)/g, "$1,$2"),
+        row.maxSpeedHz != null ? (row.protocol === "SPI" || row.protocol === "I2C" ? "Clock m\xE1ximo \xB7 " : "Frecuencia m\xE1xima \xB7 ") + freq(row.maxSpeedHz) : "",
+        row.medium,
+        row.connectorRef,
+        row.protocol === "Power" && row.railName !== "\u2014" ? "Red de alimentaci\xF3n \xB7 " + row.railName : row.railName
+      ].filter((s) => s && s !== "\u2014");
+      blocks.push({ heading: row.title || row.code }, {
+        text: row.supply?.direction === "bidirectional" ? endpoints.replace(" \u2192 ", " \u2194 ") : endpoints
+      }, { text: params.join(" \xB7 ") });
+      const technical = row.technical.split(" \xB7 ").filter((s) => s !== row.maxSpeedHz + " Hz").join(" \xB7 ");
+      if (technical)
+        blocks.push({ text: technical });
+      const grid = row.id && grids.get(row.id);
+      if (row.id && grid) {
+        blocks.push(grid);
+        grids.delete(row.id);
+      }
+    }
+    blocks.push(...supplyTable(a, parts, active.has("power") ? doc.power : void 0, grids));
+    if (!a.icdRows.length)
+      blocks.push({ text: "Sin conexiones registradas." });
+    sections.push({
+      title: "3. Arquitectura e interfaces el\xE9ctricas",
+      anchor: "interfaces",
+      blocks
+    });
+  }
+  if (active.has("components") && doc.components) {
+    const c = doc.components;
+    const blocks = [
+      { text: "Variantes \xB7 " + c.totalVariants + " \xB7 Seleccionadas \xB7 " + c.selectedCount }
+    ];
+    if (c.items.length)
+      blocks.push({
+        headers: [
+          "Designador",
+          "Tipo o funci\xF3n",
+          "MPN",
+          "Fabricante",
+          "Encapsulado",
+          "Estado",
+          "Ciclo de vida",
+          "LCSC"
+        ],
+        rows: c.items.map((i) => [
+          i.refs.join(", ") || "\u2014",
+          [...new Set([i.category, i.title !== i.mpn ? i.title : null].filter(Boolean))].join(" \xB7 ") || "Sin especificar",
+          i.mpn || "\u2014",
+          i.manufacturer || "\u2014",
+          i.package || "\u2014",
+          label(i.status),
+          i.lifecycleStatus ?? "\u2014",
+          i.lcscCode ?? "\u2014"
+        ])
+      });
+    else
+      blocks.push({ text: "Sin componentes registrados." });
+    for (const item of c.items)
+      if (item.supplierPackage && item.package && item.supplierPackage !== item.package)
+        blocks.push({
+          text: (item.mpn || item.title) + " \xB7 Encapsulado del proveedor " + item.supplierPackage + ". Comprobar la correspondencia con " + item.package + " antes de la compra."
+        });
+    blocks.push(...commercialEvidence(c.items));
+    sections.push({ title: "4. Selecci\xF3n de componentes", anchor: "components", blocks });
+  }
+  if (active.has("power") && doc.power)
+    sections.push({
+      title: "5. Presupuesto de potencia y autonom\xEDa",
+      anchor: "power",
+      blocks: describePower(doc.power)
+    });
+  if (active.has("pinout") && doc.pinout)
+    sections.push({
+      title: "6. Asignaci\xF3n de pines e identificaci\xF3n de terminales",
+      anchor: "pinout",
+      blocks: describePins(doc.pinout, parts, index, grids.size < gridCount)
+    });
+  if (active.has("bom") && doc.bom)
+    sections.push({
+      title: "7. Lista de materiales y coste del lote",
+      anchor: "bom",
+      blocks: describeBom(doc.bom, active.has("requirements") ? doc.requirements : void 0)
+    });
+  if (active.has("validation") && doc.validation)
+    sections.push(...diagnostics(doc, limit, active.has("architecture")));
+  if (architecture?.references.length || packageHash && active.has("validation") && doc.validation) {
+    let appendix = sections.find((s) => s.appendix);
+    if (!appendix) {
+      appendix = { title: "Anexo \xB7 Trazabilidad documental", appendix: true, blocks: [] };
+      sections.push(appendix);
+    }
+    if (architecture?.references.length) {
+      appendix.title = "Anexo \xB7 Trazabilidad del dise\xF1o";
+      appendix.blocks.push({ heading: "Referencias de arquitectura" }, {
+        text: "AutoEDA asigna c\xF3digos a los bloques funcionales (BLK), los buses (BUS) y las conexiones (IF) para localizar cada elemento en el proyecto."
+      }, {
+        headers: ["C\xF3digo", "Tipo de elemento", "Nombre en el dise\xF1o"],
+        rows: architecture.references
+      });
+    }
+    if (packageHash && active.has("validation") && doc.validation)
+      appendix.blocks.unshift({
+        text: "Huella del paquete de origen \xB7 " + packageHash + ". Permite cotejar la revisi\xF3n con la web y MCP. Excluye la fecha de generaci\xF3n y no acredita una aprobaci\xF3n."
+      });
+  }
+  return sections;
+}
+
 // ../../packages/engineering/dist/documentation/render-html.js
 function esc(value) {
   const raw = value === null || value === void 0 ? "\u2014" : String(value);
   return raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-function table(headers, rows) {
-  const thead = `<thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>`;
-  const tbody = `<tbody>${rows.map((cols) => `<tr>${cols.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+function anchor(id) {
+  return id ? ' id="' + esc(id) + '" tabindex="-1"' : "";
+}
+function table(headers, rows, rowIds) {
+  const thead = `<thead><tr>${headers.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`;
+  const tbody = `<tbody>${rows.map((cols, row) => `<tr${anchor(rowIds?.[row])}>${cols.map((c, i) => {
+    const body = typeof c === "string" ? esc(c) : c.map((link) => `<a href="#${esc(link.target)}">${esc(link.text)}</a>`).join("<br>");
+    return `<td data-label="${esc(headers[i])}">${body}</td>`;
+  }).join("")}</tr>`).join("")}</tbody>`;
   return `<table>${thead}${tbody}</table>`;
 }
 function renderDesignPackageHtml(pkg, sectionsOverride, options = {}) {
@@ -29993,7 +31911,7 @@ function renderDesignPackageHtml(pkg, sectionsOverride, options = {}) {
     blocks.push(`<section class="doc-section">
       <h2>1. Resumen ejecutivo del sistema</h2>
       <div class="kpi-row">
-        <div class="kpi"><span class="kpi-lbl">Estado</span><strong>${esc(pkg.projection?.validation === "not_evaluated" ? "NO EVALUADO" : pkg.overview.overallValidationStatus.toUpperCase())}</strong></div>
+        <div class="kpi"><span class="kpi-lbl">Estado</span><strong>${esc(pkg.projection?.validation === "not_evaluated" ? "NO EVALUADO" : label(pkg.overview.overallValidationStatus))}</strong></div>
         <div class="kpi"><span class="kpi-lbl">Cobertura</span><strong>${pkg.overview.moduleCoverageRatio === null ? "\u2014" : Math.round(pkg.overview.moduleCoverageRatio * 100)} %</strong></div>
         <div class="kpi"><span class="kpi-lbl">Errores</span><strong>${esc(pkg.overview.errorCount)}</strong></div>
         <div class="kpi"><span class="kpi-lbl">Advertencias</span><strong>${esc(pkg.overview.warningCount)}</strong></div>
@@ -30001,108 +31919,26 @@ function renderDesignPackageHtml(pkg, sectionsOverride, options = {}) {
       ${pkg.overview.purpose ? `<p>${esc(pkg.overview.purpose)}</p>` : ""}
     </section>`);
   }
-  if (active.has("requirements") && pkg.requirements) {
-    blocks.push(`<section class="doc-section">
-      <h2>2. Requisitos de ingenier\xEDa (FSD)</h2>
-      <p class="meta">Total: ${pkg.requirements.total} \xB7 Aprobados: ${pkg.requirements.approved} \xB7 Verificados: ${pkg.requirements.verified} \xB7 FSD: ${esc(pkg.requirements.fsdStatus)}</p>
-      ${pkg.requirements.items.length === 0 ? '<p class="empty">Sin requisitos registrados.</p>' : table(["C\xF3digo", "T\xEDtulo", "Categor\xEDa", "Prioridad", "Estado", "Verificaci\xF3n"], pkg.requirements.items.map((r) => [
-      r.code,
-      r.title,
-      r.category,
-      r.priority,
-      r.state,
-      r.verificationMethod ?? "\u2014"
-    ]))}
-    </section>`);
-  }
-  if (active.has("architecture") && pkg.architecture) {
-    blocks.push(`<section class="doc-section">
-      <h2>3. Arquitectura e Interfaces (ICD)</h2>
-      <p class="meta">Bloques: ${pkg.architecture.blockCount} \xB7 Conexiones: ${pkg.architecture.connectionCount} \xB7 Buses: ${pkg.architecture.busCount}</p>
-      ${pkg.architecture.icdRows.length === 0 ? '<p class="empty">Sin conexiones ICD registradas.</p>' : table([
-      "C\xF3digo",
-      "Interfaz",
-      "Tipo",
-      "Extremos",
-      "Protocolo",
-      "Tensi\xF3n",
-      "Medio",
-      "Conector",
-      "Velocidad",
-      "Ra\xEDl",
-      "Detalles"
-    ], pkg.architecture.icdRows.map((row) => [
-      row.code,
-      row.title,
-      row.kind,
-      row.endpoints,
-      row.protocol,
-      row.voltageText,
-      row.medium,
-      row.connectorRef,
-      String(row.maxSpeedHz ?? "\u2014"),
-      row.railName,
-      row.technical
-    ]))}
-    </section>`);
-  }
-  if (active.has("components") && pkg.components) {
-    blocks.push(`<section class="doc-section">
-      <h2>4. Selecci\xF3n de componentes</h2>
-      <p class="meta">Variantes: ${pkg.components.totalVariants} \xB7 Seleccionados: ${pkg.components.selectedCount}</p>
-      ${pkg.components.items.length === 0 ? '<p class="empty">Sin componentes registrados.</p>' : table(["Nombre", "MPN", "Fabricante", "Paquete", "Refs", "Estado", "Lifecycle", "LCSC"], pkg.components.items.map((c) => [
-      c.title,
-      c.mpn || "\u2014",
-      c.manufacturer || "\u2014",
-      c.package || "\u2014",
-      c.refs.join(", ") || "\u2014",
-      c.status,
-      c.lifecycleStatus ?? "\u2014",
-      c.lcscCode ?? "\u2014"
-    ]))}
-    </section>`);
-  }
-  if (active.has("power") && pkg.power) {
-    blocks.push(`<section class="doc-section">
-      <h2>5. \xC1rbol y Presupuesto de Alimentaci\xF3n</h2>
-      <p class="meta">Completitud: ${esc(pkg.power.completeness)} \xB7 Nominal m\xE1ximo: ${(pkg.power.worstCaseNominalInputW ?? pkg.power.worstCaseInputW).toFixed(2)} W \xB7 Pico: ${pkg.power.worstCasePeakInputW?.toFixed(2) ?? "\u2014"} W (cota con fuentes simult\xE1neas; no representa consumo real de fuentes alternativas)${pkg.power.minBatteryLifeH !== null ? ` \xB7 Autonom\xEDa m\xEDnima: ${pkg.power.minBatteryLifeH.toFixed(1)} h` : ""}</p>
-      ${pkg.power.rails.length === 0 ? '<p class="empty">Sin ra\xEDles regulados configurados.</p>' : table(["Ra\xEDl", "Topolog\xEDa", "Vout (V)", "I m\xE1x (A)", "I peor caso (A)"], pkg.power.rails.map((r) => [
-      r.title,
-      r.topology ?? "\u2014",
-      r.voltageOutV !== null ? String(r.voltageOutV) : "\u2014",
-      r.maxCurrentA !== null ? String(r.maxCurrentA) : "\u2014",
-      r.worstCaseOutA !== null ? r.worstCaseOutA.toFixed(3) : "\u2014"
-    ]))}
-    </section>`);
-  }
-  if (active.has("pinout") && pkg.pinout) {
-    const instHtml = pkg.pinout.instances.length === 0 ? '<p class="empty">Sin instancias f\xEDsicas registradas.</p>' : pkg.pinout.instances.map((inst) => `<div class="sub-block">
-                <h3>${esc(inst.refDes)} \u2014 ${esc(inst.overallStatus)} (${inst.assignedPins} pines asignados, ${inst.blockedCount} bloqueados, ${inst.staleCount} obsoletos)</h3>
-                ${inst.assignments.length === 0 ? '<p class="empty">Sin pines asignados.</p>' : table(["Pin", "Se\xF1al", "Net", "Funci\xF3n", "Estado"], inst.assignments.map((p) => [
-      p.pinNumber,
-      p.signalName ?? "\u2014",
-      p.netName ?? "\u2014",
-      p.selectedFunction ?? "\u2014",
-      p.status
-    ]))}
-              </div>`).join("");
-    blocks.push(`<section class="doc-section"><h2>6. Matriz de Pinout</h2>${instHtml}</section>`);
-  }
-  if (active.has("bom") && pkg.bom) {
-    blocks.push(`<section class="doc-section">
-      <h2>7. Lista de Materiales (BOM)</h2>
-      <p class="meta">L\xEDneas: ${pkg.bom.rowCount} \xB7 Placas: ${pkg.bom.boardsCount} \xB7 Total: $${pkg.bom.totalCostUsd.toFixed(2)} USD</p>
-      ${pkg.bom.rows.length === 0 ? '<p class="empty">Sin l\xEDneas en el BOM.</p>' : table(["Refs", "Componente", "MPN", "LCSC", "Cant/placa", "Total", "Coste l\xEDnea"], pkg.bom.rows.map((r) => [
-      r.refs.join(", ") || "\u2014",
-      r.title,
-      r.mpn || "\u2014",
-      r.lcscCode ?? "\u2014",
-      String(r.qtyPerBoard),
-      String(r.totalQty),
-      r.lineTotalUsd !== null ? `$${r.lineTotalUsd.toFixed(2)}` : "\u2014"
-    ]))}
-    </section>`);
-  }
+  const review = designReview(pkg, active, options.maxXmodFindings, options.packageHash);
+  const sectionNames = {
+    requirements: "Requisitos",
+    interfaces: "Interfaces el\xE9ctricas",
+    components: "Componentes",
+    power: "Potencia",
+    pinout: "Asignaci\xF3n de pines",
+    bom: "Lista de materiales",
+    validation: "Verificaci\xF3n"
+  };
+  const links = review.flatMap((s) => s.anchor && sectionNames[s.anchor] ? ['<a href="#' + esc(s.anchor) + '">' + esc(sectionNames[s.anchor]) + "</a>"] : []);
+  const navigation = links.length > 1 ? '<nav id="index" aria-label="\xCDndice del informe">' + links.join("") + "</nav>" : "";
+  const renderSection = (section) => {
+    const body = section.blocks.map((b) => "text" in b ? "<p>" + esc(b.text) + "</p>" : "heading" in b ? "<h3" + anchor(b.anchor) + ">" + esc(b.heading) + "</h3>" + (b.anchor ? '<a class="return" href="#pinout">Volver al \xEDndice de componentes</a>' : "") : "ref" in b ? `<section class="requirement"${anchor(b.anchor)}>
+                  <h3><span>${esc(b.ref)}</span> ${esc(b.title)}</h3>
+                  <dl>${b.rows.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
+                </section>` : table(b.headers, b.rows, b.rowIds)).join("\n");
+    blocks.push(section.appendix ? "<details><summary>" + esc(section.title) + "</summary>" + body + "</details>" : '<section class="doc-section"' + anchor(section.anchor) + "><h2>" + esc(section.title) + "</h2>" + (section.anchor === "pinout" && pkg.pinout?.instances.length ? '<p class="guide">Seleccione un componente en el \xEDndice. En cada fila, la se\xF1al abre la lista de pines de la red y el enlace de \xABConectado a\xBB lleva al pin correspondiente. Use la b\xFAsqueda del navegador para localizar un designador, modelo o se\xF1al.</p>' : "") + body + (navigation && section.anchor ? '<a class="return" href="#index">Volver al \xEDndice del informe</a>' : "") + "</section>");
+  };
+  review.filter((s) => !s.validation && !s.appendix).forEach(renderSection);
   if (active.has("risks") && pkg.risks) {
     blocks.push(`<section class="doc-section">
       <h2>8. Registro FMEA de Riesgos</h2>
@@ -30132,6 +31968,7 @@ function renderDesignPackageHtml(pkg, sectionsOverride, options = {}) {
     ]))}
     </section>`);
   }
+  review.filter((s) => s.validation).forEach(renderSection);
   if (active.has("cad") && pkg.cad) {
     blocks.push(`<section class="doc-section">
       <h2>10. Dise\xF1o CAD y PCB (KiCad / EasyEDA)</h2>
@@ -30151,26 +31988,12 @@ function renderDesignPackageHtml(pkg, sectionsOverride, options = {}) {
     ]))}
     </section>`);
   }
-  if (active.has("validation") && pkg.validation) {
-    const summary = summarizeDocumentXmod(pkg.validation.crossModuleFindings, options.maxXmodFindings ?? Infinity);
-    blocks.push(`<section class="doc-section">
-      <h2>9. Validaci\xF3n Integral del Dise\xF1o</h2>
-      ${table(["M\xF3dulo", "Estado", "Errores", "Advertencias"], pkg.validation.moduleSummaries.map((m) => [
-      m.module,
-      m.status,
-      String(m.errorCount),
-      String(m.warningCount)
-    ]))}
-      <h3>Hallazgos inter-m\xF3dulo (XMOD)</h3>
-      ${table(["Regla", "Severidad", "Total"], summary.groups.map((group) => [group.ruleId, group.severity, String(group.count)]))}
-      <p>Hallazgos: ${summary.total}. Muestra: ${summary.samples.length}${summary.truncated ? " (truncada)" : ""}.</p>
-      <ul>${summary.samples.map((finding) => `<li><strong>${esc(finding.ruleId)} (${esc(finding.severity)})</strong> ${esc(finding.message)}</li>`).join("")}</ul>
-    </section>`);
-  }
+  review.filter((s) => s.appendix).forEach(renderSection);
   return `<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Paquete de Dise\xF1o \u2014 ${esc(pkg.overview.productName)}</title>
   <style>
     :root { color-scheme: light; }
@@ -30187,9 +32010,73 @@ function renderDesignPackageHtml(pkg, sectionsOverride, options = {}) {
     table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 12px; }
     th, td { border: 1px solid #d4d8e0; padding: 6px 8px; text-align: left; vertical-align: top; }
     th { background: #f4f6fa; font-weight: 600; }
-    .doc-section { page-break-inside: avoid; }
+    body { overflow-wrap:anywhere; line-height:1.55; color:#152e3c; font-size:15px; }
+    header { border-top:5px solid #096a68; border-bottom:1px solid #bacdd1; padding-top:16px; }
+    h2,summary { color:#075855; font-weight:650; font-size:19px; }
+    h3 { font-size:16px; }
+    h2,h3 { break-after:avoid; }
+    tr { break-inside:avoid; }
+    th { background:#e8f3f2; }
+    td,th { font-size:13px; }
+    details { margin:24px 0; border-top:1px solid #bacdd1; padding-top:12px; }
+    summary { cursor:pointer; }
+    a {color:#075855;text-underline-offset:3px}
+    nav {display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 2px}
+    nav a {border:1px solid #87aaa6; border-radius:5px; padding:8px 12px; font-weight:600}
+    .guide {background:#edf6f4; border-left:3px solid #096a68; padding:10px 14px}
+    .return {font-size:14px}
+    .requirement {border:1px solid #bacdd1; margin:14px 0; border-radius:6px; break-inside:avoid; font-size:14px}
+    .requirement h3 {margin:0; padding:9px 14px; background:#e8f3f2; border-radius:5px 5px 0 0; font-size:15px}
+    .requirement h3 span {display:inline-block; color:#075855; margin-right:14px; font-variant-numeric:tabular-nums}
+    .requirement dl,.requirement dd {margin:0}
+    .requirement dl div {display:grid;grid-template-columns:12rem minmax(0,1fr);padding:8px 14px;gap:14px;border-top:1px solid #e2ebeb}
+    .requirement dt {color:#435c69; font-weight:600}
+    #requirements th {overflow-wrap:normal}
+    #requirements tr > :first-child {min-width:7rem}
+    #requirements tr > :nth-child(2) {min-width:9rem}
+    h3[id],tr[id],section[id] {scroll-margin-top:55px}
+    @media screen {
+      .requirement:target {outline:2px solid #096a68;outline-offset:2px}
+      tr:target td,h3:target {background:#fff0bd}
+      tr:target,h3:target {outline:2px solid #98670d;outline-offset:-2px}
+      a:focus-visible {outline:3px solid #096a68;outline-offset:3px}
+      td a {display:inline-block;padding:4px 0;max-width:100%}
+    }
+    @media screen and (min-width:801px) {
+      tr[id^="signal-"] td:first-child {width:28%;font-weight:600}
+      #pinout th {position:sticky;top:0;overflow-wrap:normal}
+    }
+    @media print, screen and (min-width:801px) {
+      #interfaces th,#components th,#bom th,#validation th {overflow-wrap:normal}
+      td[data-label="Se\xF1al"] {min-width:8ch}
+      td[data-label="Red"] {min-width:11ch}
+      td[data-label="Red de alimentaci\xF3n"] {min-width:14ch}
+      td[data-label="Tensi\xF3n nominal"] {min-width:9ch}
+      td[data-label="Origen"] {min-width:14ch}
+      #components td[data-label="Estado"] {min-width:12ch}
+    }
+    @media screen and (max-width:800px) {
+      .requirement h3 span {display:block;margin:0 0 2px}
+      .requirement dl div {grid-template-columns:minmax(0,1fr);gap:2px}
+      body {padding:0 14px}
+      .kpi-row {grid-template-columns:repeat(2,minmax(0,1fr))}
+      table,tbody,tr {display:block}
+      thead {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+      tr {border:1px solid #bacdd1; margin-bottom:10px; border-radius:6px}
+      td {display:grid; grid-template-columns:minmax(0,38%) minmax(0,1fr); gap:8px; border:0; border-bottom:1px solid #e8f3f2}
+      td::before {content:attr(data-label); color:#435c69; font-weight:600}
+      td:first-child {background:#e8f3f2; font-weight:650}
+    }
     @media print {
-      @page { size: A4; margin: 14mm; }
+      .requirement,.requirement h3 {font-size:11px}
+      .requirement dl div {grid-template-columns:38mm minmax(0,1fr);padding:4px 8px}
+      nav,.guide,.return {display:none}
+      a {color:inherit;text-decoration:none}
+      td,th {padding:3px; font-size:8.5pt}
+      @page {
+        size: A4; margin: 14mm;
+        @bottom-center {content: "P\xE1gina " counter(page) " de " counter(pages); font: 9pt sans-serif; color: #435c69}
+      }
       body { margin: 0; max-width: none; font-size: 11px; }
     }
   </style>
@@ -30198,6 +32085,7 @@ function renderDesignPackageHtml(pkg, sectionsOverride, options = {}) {
   <header>
     <h1>Paquete T\xE9cnico de Dise\xF1o \u2014 ${esc(pkg.overview.productName)}</h1>
     <p class="meta">Proyecto: ${esc(pkg.projectName)} \xB7 Versi\xF3n: ${esc(pkg.versionLabel)} \xB7 Generado: ${esc(pkg.generatedAt)}</p>
+    ${navigation}
   </header>
   ${blocks.join("\n")}
 </body>
@@ -30214,10 +32102,10 @@ function renderDesignPackageMarkdown(pkg, sectionsOverride, options = {}) {
   const out = [];
   out.push(`# Paquete T\xE9cnico de Dise\xF1o \u2014 ${cell(pkg.overview.productName)}`);
   out.push("");
-  out.push(`- **Proyecto:** ${cell(pkg.projectName)} (${pkg.projectId})`);
+  out.push(`- **Proyecto:** ${cell(pkg.projectName)}`);
   out.push(`- **Versi\xF3n:** ${cell(pkg.versionLabel)}`);
-  out.push(`- **Generado:** ${pkg.generatedAt}`);
-  out.push(`- **Estado global de validaci\xF3n:** ${pkg.projection?.validation === "not_evaluated" ? "NO EVALUADO" : pkg.overview.overallValidationStatus.toUpperCase()}`);
+  out.push(`- **Generado:** ${cell(pkg.generatedAt)}`);
+  out.push(`- **Estado global de validaci\xF3n:** ${pkg.projection?.validation === "not_evaluated" ? "NO EVALUADO" : label(pkg.overview.overallValidationStatus)}`);
   out.push("");
   if (active.has("overview")) {
     out.push("## 1. Resumen ejecutivo del sistema");
@@ -30228,111 +32116,31 @@ function renderDesignPackageMarkdown(pkg, sectionsOverride, options = {}) {
       out.push(`- **Prop\xF3sito:** ${cell(pkg.overview.purpose)}`);
     out.push(`- **Cobertura de m\xF3dulos:** ${pkg.overview.moduleCoverageRatio === null ? "\u2014" : Math.round(pkg.overview.moduleCoverageRatio * 100)} %`);
     out.push(`- **Errores abiertos:** ${cell(pkg.overview.errorCount)} \xB7 **Advertencias:** ${cell(pkg.overview.warningCount)}`);
-    out.push(`- **Cuestiones abiertas en FSD:** ${pkg.overview.openQuestionsCount}`);
+    out.push(`- **Cuestiones abiertas de la definici\xF3n del sistema:** ${pkg.overview.openQuestionsCount}`);
     out.push("");
   }
-  if (active.has("requirements") && pkg.requirements) {
-    out.push("## 2. Requisitos de ingenier\xEDa (FSD)");
-    out.push("");
-    out.push(`Total: **${pkg.requirements.total}** \xB7 Aprobados: **${pkg.requirements.approved}** \xB7 Verificados: **${pkg.requirements.verified}** \xB7 FSD: **${pkg.requirements.fsdStatus}**`);
-    out.push("");
-    if (pkg.requirements.items.length === 0) {
-      out.push("_Sin requisitos registrados._");
-    } else {
-      out.push("| C\xF3digo | T\xEDtulo | Categor\xEDa | Prioridad | Estado | Verificaci\xF3n |");
-      out.push("|---|---|---|---|---|---|");
-      for (const req of pkg.requirements.items) {
-        out.push(`| ${cell(req.code)} | ${cell(req.title)} | ${cell(req.category)} | ${cell(req.priority)} | ${cell(req.state)} | ${cell(req.verificationMethod)} |`);
-      }
-    }
-    out.push("");
-  }
-  if (active.has("architecture") && pkg.architecture) {
-    out.push("## 3. Arquitectura e Interfaces (ICD)");
-    out.push("");
-    out.push(`Bloques: **${pkg.architecture.blockCount}** \xB7 Conexiones: **${pkg.architecture.connectionCount}** \xB7 Buses: **${pkg.architecture.busCount}**`);
-    out.push("");
-    if (pkg.architecture.icdRows.length === 0) {
-      out.push("_Sin conexiones registradas en la matriz ICD._");
-    } else {
-      out.push("| C\xF3digo | Interfaz | Tipo | Extremos | Protocolo | Tensi\xF3n | Medio | Conector | Velocidad | Ra\xEDl | Detalles |");
-      out.push("|---|---|---|---|---|---|---|---|---|---|---|");
-      for (const row of pkg.architecture.icdRows) {
-        out.push(`| ${cell(row.code)} | ${cell(row.title)} | ${cell(row.kind)} | ${cell(row.endpoints)} | ${cell(row.protocol)} | ${cell(row.voltageText)} | ${cell(row.medium)} | ${cell(row.connectorRef)} | ${cell(row.maxSpeedHz ?? "\u2014")} | ${cell(row.railName)} | ${cell(row.technical)} |`);
-      }
-    }
-    out.push("");
-  }
-  if (active.has("components") && pkg.components) {
-    out.push("## 4. Selecci\xF3n de componentes");
-    out.push("");
-    out.push(`Variantes totales: **${pkg.components.totalVariants}** \xB7 Seleccionados: **${pkg.components.selectedCount}**`);
-    out.push("");
-    if (pkg.components.items.length === 0) {
-      out.push("_Sin componentes registrados._");
-    } else {
-      out.push("| Nombre | MPN | Fabricante | Paquete | Refs | Estado | Lifecycle | LCSC |");
-      out.push("|---|---|---|---|---|---|---|---|");
-      for (const comp of pkg.components.items) {
-        out.push(`| ${cell(comp.title)} | ${cell(comp.mpn)} | ${cell(comp.manufacturer)} | ${cell(comp.package)} | ${cell(comp.refs.join(", "))} | ${cell(comp.status)} | ${cell(comp.lifecycleStatus)} | ${cell(comp.lcscCode)} |`);
-      }
-    }
-    out.push("");
-  }
-  if (active.has("power") && pkg.power) {
-    out.push("## 5. \xC1rbol y Presupuesto de Alimentaci\xF3n");
-    out.push("");
-    out.push(`Completitud: **${pkg.power.completeness}** \xB7 Potencia nominal m\xE1xima: **${(pkg.power.worstCaseNominalInputW ?? pkg.power.worstCaseInputW).toFixed(2)} W** \xB7 Pico: **${pkg.power.worstCasePeakInputW?.toFixed(2) ?? "\u2014"} W** (cota con fuentes simult\xE1neas; fuentes alternativas no se suman como consumo real)${pkg.power.minBatteryLifeH !== null ? ` \xB7 Autonom\xEDa m\xEDnima: **${pkg.power.minBatteryLifeH.toFixed(1)} h**` : ""}`);
-    out.push("");
-    if (pkg.power.rails.length === 0) {
-      out.push("_Sin ra\xEDles regulados configurados._");
-    } else {
-      out.push("| Ra\xEDl | Topolog\xEDa | Vout (V) | I m\xE1x (A) | I peor caso (A) |");
-      out.push("|---|---|---|---|---|");
-      for (const rail of pkg.power.rails) {
-        out.push(`| ${cell(rail.title)} | ${cell(rail.topology)} | ${rail.voltageOutV ?? "\u2014"} | ${rail.maxCurrentA ?? "\u2014"} | ${rail.worstCaseOutA !== null ? rail.worstCaseOutA.toFixed(3) : "\u2014"} |`);
-      }
-    }
-    out.push("");
-  }
-  if (active.has("pinout") && pkg.pinout) {
-    out.push("## 6. Matriz de Pinout por Instancia F\xEDsica");
-    out.push("");
-    if (pkg.pinout.instances.length === 0) {
-      out.push("_Sin instancias f\xEDsicas de CI registradas._");
-    } else {
-      for (const inst of pkg.pinout.instances) {
-        out.push(`### ${cell(inst.refDes)} \u2014 Estado: ${inst.overallStatus} (${inst.assignedPins} asignados, ${inst.blockedCount} bloqueados, ${inst.staleCount} obsoletos)`);
+  const review = designReview(pkg, active, options.maxXmodFindings, options.packageHash);
+  const renderSection = (section) => {
+    out.push("## " + section.title, "");
+    for (const b of section.blocks) {
+      if ("text" in b)
+        out.push(cell(b.text), "");
+      else if ("heading" in b)
+        out.push("### " + cell(b.heading), "");
+      else if ("ref" in b) {
+        out.push("### " + cell(b.ref) + " \xB7 " + cell(b.title), "");
+        for (const [key, value] of b.rows)
+          out.push("- **" + cell(key) + "** \xB7 " + cell(value));
         out.push("");
-        if (inst.assignments.length === 0) {
-          out.push("_Sin pines asignados._");
-        } else {
-          out.push("| Pin | Se\xF1al | Net | Funci\xF3n seleccionada | Estado |");
-          out.push("|---|---|---|---|---|");
-          for (const pin of inst.assignments) {
-            out.push(`| ${cell(pin.pinNumber)} | ${cell(pin.signalName)} | ${cell(pin.netName)} | ${cell(pin.selectedFunction)} | ${cell(pin.status)} |`);
-          }
-        }
+      } else {
+        out.push("| " + b.headers.map(cell).join(" | ") + " |", "|" + "---|".repeat(b.headers.length));
+        for (const row of b.rows)
+          out.push("| " + row.map((value) => typeof value === "string" ? cell(value) : value.map((link) => cell(link.text)).join(" / ")).join(" | ") + " |");
         out.push("");
       }
     }
-  }
-  if (active.has("bom") && pkg.bom) {
-    out.push("## 7. Lista de Materiales (BOM)");
-    out.push("");
-    out.push(`L\xEDneas: **${pkg.bom.rowCount}** \xB7 Placas: **${pkg.bom.boardsCount}** \xB7 Coste total estimado: **$${pkg.bom.totalCostUsd.toFixed(2)} USD**`);
-    out.push("");
-    if (pkg.bom.rows.length === 0) {
-      out.push("_Sin l\xEDneas de BOM consolidado._");
-    } else {
-      out.push("| Refs | Descripci\xF3n | MPN | LCSC | Cant/placa | Cant total | Coste l\xEDnea (USD) |");
-      out.push("|---|---|---|---|---|---|---|---|---|---|---|");
-      for (const row of pkg.bom.rows) {
-        out.push(`| ${cell(row.refs.join(", "))} | ${cell(row.title)} | ${cell(row.mpn)} | ${cell(row.lcscCode)} | ${row.qtyPerBoard} | ${row.totalQty} | ${row.lineTotalUsd !== null ? `$${row.lineTotalUsd.toFixed(2)}` : "\u2014"} |`);
-      }
-    }
-    out.push("");
-  }
+  };
+  review.filter((s) => !s.validation && !s.appendix).forEach(renderSection);
   if (active.has("risks") && pkg.risks) {
     out.push("## 8. Registro FMEA de Riesgos");
     out.push("");
@@ -30349,6 +32157,7 @@ function renderDesignPackageMarkdown(pkg, sectionsOverride, options = {}) {
     }
     out.push("");
   }
+  review.filter((s) => s.validation).forEach(renderSection);
   if (active.has("cad") && pkg.cad) {
     out.push("## 10. Dise\xF1o CAD y PCB (KiCad / EasyEDA)");
     out.push("");
@@ -30383,29 +32192,7 @@ function renderDesignPackageMarkdown(pkg, sectionsOverride, options = {}) {
     }
     out.push("");
   }
-  if (active.has("validation") && pkg.validation) {
-    out.push("## 9. Resumen de Validaci\xF3n Integral");
-    out.push("");
-    out.push("| M\xF3dulo | Estado | Errores | Advertencias |");
-    out.push("|---|---|---|---|");
-    for (const m of pkg.validation.moduleSummaries) {
-      out.push(`| ${cell(m.module)} | ${cell(m.status)} | ${m.errorCount} | ${m.warningCount} |`);
-    }
-    out.push("");
-    if (pkg.validation.crossModuleFindings.length > 0) {
-      out.push("### Hallazgos inter-m\xF3dulo (XMOD)");
-      out.push("");
-      const summary = summarizeDocumentXmod(pkg.validation.crossModuleFindings, options.maxXmodFindings ?? Infinity);
-      out.push("| Regla | Severidad | Total |", "|---|---|---|");
-      for (const group of summary.groups)
-        out.push(`| ${cell(group.ruleId)} | ${cell(group.severity)} | ${group.count} |`);
-      out.push("", `Hallazgos: ${summary.total}. Muestra: ${summary.samples.length}${summary.truncated ? " (truncada)" : ""}.`, "");
-      for (const f of summary.samples) {
-        out.push(`- **[${f.ruleId}] (${f.severity})** ${cell(f.message)}`);
-      }
-      out.push("");
-    }
-  }
+  review.filter((s) => s.appendix).forEach(renderSection);
   return out.join("\n");
 }
 
@@ -32562,7 +34349,7 @@ function sendJson(res, status, payload) {
 }
 async function startBridgeDaemon(options) {
   const bridgeToken = options.bridgeToken || crypto6.randomBytes(24).toString("hex");
-  const makeClient = options.clientFactory ?? ((base, token) => new AutoedaApiClient(base, token));
+  const makeClient = options.clientFactory ?? ((base, token2) => new AutoedaApiClient(base, token2));
   const server = http2.createServer(async (req, res) => {
     const origin = req.headers.origin;
     if (!isAllowedBridgeOrigin(origin)) {
@@ -33255,14 +35042,14 @@ async function runBridgeCli(argv) {
   if (command === "export") {
     const auth = await readAuthState2(authPath);
     const link = await readProjectLink(workspaceDir);
-    const token = typeof flags.token === "string" ? flags.token : auth?.accessToken;
+    const token2 = typeof flags.token === "string" ? flags.token : auth?.accessToken;
     const projectId = typeof flags.project === "string" ? flags.project : link?.projectId;
     const effectiveApi = auth?.apiBaseUrl ?? apiUrl;
-    if (!token || !projectId) {
+    if (!token2 || !projectId) {
       console.error("Se requiere sesi\xF3n autenticada (`autoeda-bridge login`) y proyecto enlazado (`autoeda-bridge link --project <id>`).");
       return 1;
     }
-    const client = new AutoedaApiClient(effectiveApi, token);
+    const client = new AutoedaApiClient(effectiveApi, token2);
     const domain = flags.domain === "firmware" ? "firmware" : flags.domain === "cad" ? "cad" : link?.domain ?? "cad";
     if (domain === "firmware") {
       const { hardwareContract } = await client.getFirmwareHardwareContract(projectId, link?.integrationId);
@@ -33295,10 +35082,10 @@ async function runBridgeCli(argv) {
   if (command === "sync") {
     const auth = await readAuthState2(authPath);
     const link = await readProjectLink(workspaceDir);
-    const token = typeof flags.token === "string" ? flags.token : auth?.accessToken;
+    const token2 = typeof flags.token === "string" ? flags.token : auth?.accessToken;
     const projectId = typeof flags.project === "string" ? flags.project : link?.projectId;
     const effectiveApi = auth?.apiBaseUrl ?? apiUrl;
-    if (!token || !projectId) {
+    if (!token2 || !projectId) {
       console.error("Se requiere sesi\xF3n autenticada y proyecto enlazado.");
       return 1;
     }
@@ -33306,7 +35093,7 @@ async function runBridgeCli(argv) {
     const result = await performSync({
       workspaceDir,
       apiUrl: effectiveApi,
-      token,
+      token: token2,
       projectId,
       integrationId: link?.integrationId,
       domain,
@@ -33318,10 +35105,10 @@ async function runBridgeCli(argv) {
   if (command === "watch") {
     const auth = await readAuthState2(authPath);
     const link = await readProjectLink(workspaceDir);
-    const token = typeof flags.token === "string" ? flags.token : auth?.accessToken;
+    const token2 = typeof flags.token === "string" ? flags.token : auth?.accessToken;
     const projectId = typeof flags.project === "string" ? flags.project : link?.projectId;
     const effectiveApi = auth?.apiBaseUrl ?? apiUrl;
-    if (!token || !projectId || !link) {
+    if (!token2 || !projectId || !link) {
       console.error("Se requiere autenticaci\xF3n y `.autoeda/link.json` antes de ejecutar watch.");
       return 1;
     }
@@ -33344,7 +35131,7 @@ async function runBridgeCli(argv) {
           return performSync({
             workspaceDir,
             apiUrl: effectiveApi,
-            token,
+            token: token2,
             projectId,
             integrationId: link.integrationId,
             domain: link.domain

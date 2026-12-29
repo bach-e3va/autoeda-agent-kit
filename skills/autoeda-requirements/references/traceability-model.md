@@ -28,7 +28,7 @@ architecture    component          power_source/rail/load   verification / power
    - `verifies`: análisis/power/pinout/componente -> requisito destino.
    - `validates`: elemento o validación -> requisito/`system_definition` destino.
    - `related_to`: referencia informativa **excluida** de la cobertura real.
-4. **Enlaces sospechosos y revisión:** si cambia cualquiera de los dos extremos tras `createdAt`/`reviewedAt`, la relación se marca `suspect: true` hasta que un humano la revise.
+4. **Enlaces sospechosos y revisión:** si cambia materialmente cualquiera de los dos extremos tras `createdAt`/`reviewedAt` (o si falta historial verificable para demostrar equivalencia, o cambia la aplicabilidad `Obsoleto`/`Rechazado`), la relación de trazabilidad se marca `suspect: true`. Un cambio puramente administrativo de estado con historial completo equivalente no invalida enlaces activos, y `related_to` (referencia informativa) no genera sospecha de cobertura. Un enlace sospechoso puede cerrarse mediante revisión humana en la interfaz o revalidarse técnicamente con evidencia y versiones esperadas vía `resolve_requirement_issue` (`edit`, autoría de agente diferenciada que nunca equivale a aprobación humana).
 5. **Contratos CAD y Firmware externos:** usar `get_requirements_context` (`sections: ["domain_requirements"]`, `domain: "cad" | "firmware"`), `manage_external_requirement_links` (`kicad`, `easyeda`, `esp_idf`, `generic`) y `notify_revalidation` (`target: "requirement_artifact"`, marca vínculos externos como `needs_revalidation` sin sobrescribir requisitos).
 
 ## 3. Qué evitar

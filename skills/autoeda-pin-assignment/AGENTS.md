@@ -1,6 +1,6 @@
 # AGENTS.md — AutoEDA Pin Assignment
 
-Read `SKILL.md` first (and `autoeda-mcp` for shared MCP v3 rules).
+Read `SKILL.md` first (and `autoeda-mcp` for current MCP rules).
 
 ## Rules
 

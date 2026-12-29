@@ -69,7 +69,7 @@ Evaluate requirements against the 9 ISO/IEC/IEEE 29148 quality characteristics (
 
 ## Physical checks
 
-Use a common subject, measurement point, polarity, role, aggregation, mode, scenario, temperature and condition when combining bounds. REQ-Q015 compares mandatory constraints at the same physical point across requirements, including steady DC power. A lower bound need not have a finite upper bound.
+For REQ-Q015, identify the same physical subject, point, reference, direction, role, aggregation and measurement window. Preserve actual mode, scenario, temperature and textual conditions. Check where obligations apply together, including shared temperature endpoints and constraints without a named mode. Different free-text descriptions may need human reconciliation. Review the cited bounds and spec IDs before changing any requirement. Verify the same conclusion when comparable limits are split between requirements. For steady DC power, check a common operating condition for all three quantities. A lower bound need not have a finite upper bound.
 
 For I²C, `payloadBytes` excludes addressing. Each payload byte consumes nine clocks. `extraClocks` counts all non-payload clocks including addressing, with a minimum of nine clocks for a single addressed transfer. Include repeated addresses and register selection explicitly. Include bus-free intervals, stretching and other delays in `waitS`. At 400 kHz a single payload byte with minimum overhead takes at least 45 µs. For UART the independent requirement model assumes 8N1. Verify actual framing against the route.
 

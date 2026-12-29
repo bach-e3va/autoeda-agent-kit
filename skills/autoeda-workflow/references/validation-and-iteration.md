@@ -6,10 +6,10 @@
 
 1. **AutoEDA Deterministic Engine (`@autoeda/engineering`):** Authoritative for modeled structural, traceability, electrical-contract, and consistency checks within its scope:
    - Requirements & FSD: `REQ-Q001..REQ-Q020` (`req-rules-2.0.0`, `check_fsd_readiness`)
-   - Architecture & ICD: `ARC-001..ARC-023` (`get_architecture_overview` / `compute_context({ module: "architecture" })`)
+   - Architecture & ICD: `ARC-001..ARC-026` (`get_architecture_overview` / `compute_context({ module: "architecture" })`)
    - Components & BOM: `COMP-001..COMP-007`, `COMP-PKG-MISMATCH`, `COMP-RATINGS`, `COMP-PROVENANCE`, `BOM-001..BOM-005`, `BOM-LIBTYPE-UNKNOWN`, `BOM-MODE-COMPAT`
    - Power: `PWR-001..PWR-036` (`get_power_budget` / `compute_context({ module: "power" })`)
-   - Pinout: `PIN-001..PIN-026` (`pin-rules-2.4.0` via `compute_pinout({ operation: "evaluate", ... })`)
+   - Pinout: `PIN-001..PIN-026` (`pin-rules-2.5.0` via `compute_pinout({ operation: "evaluate", ... })`)
    - CAD & Firmware: `CAD-001..CAD-015`, `FW-001..FW-016`
    - Risks & Cross-Module: `RSK-001..RSK-004` (AIAG-VDA Action Priority `H/M/L`), `XMOD-001..XMOD-017`, `XMOD-PIN-BOM` (`validate_project`)
 2. **External Verification (Outside AutoEDA's Scope):** Zero engine errors in AutoEDA **does not** prove physical manufacturability, EMC/EMI immunity, thermal layout performance, PCB signal integrity, or firmware timing. Always distinguish:

@@ -9,7 +9,11 @@
 | **Input source `Vin_min` / `Vin_max`** | Cutoff battery (`3.0 V` Li-Ion), cable IR drop, industrial brownout (`18 V`), automotive crank (`5 V`) | Dropout on LDOs or maximum duty-cycle saturation on Buck stages |
 | **Conversion efficiency** | Light-load efficiency in sleep (PFM vs PWM, `Iq`), heavy-load efficiency at `Tamb_max` | Peak 95% curves hide `mA` quiescent losses or inductor DCR heating |
 | **Load current profiles** | Continuous RMS vs millisecond TX/motor spikes (`I_peak`) | Current-limit foldback or rail droop causes MCU brownout resets |
-| **Thermal dissipation** | `P_diss = (Vin - Vout) * Iout` (LDO) or `P_out * (1/eta - 1)` (SMPS) | Compare dissipation including quiescent losses with `(Tj_max - Tamb_max) / R_thetaJA` for the actual board |
+| **Thermal dissipation** | `(Vin − Vout) × Iout + Vin × Iground` (LDO) or `Pout × (1/η − 1)` (SMPS, total efficiency) | Compare dissipation including quiescent losses with `(Tj_max - Tamb_max) / R_thetaJA` for the actual board |
+
+For stage-only efficiency add `Vin × Iq` separately. Total efficiency already includes it. Check the declared voltage, current and temperature domain. Compare the average and peak loads, all intervening efficiency knots, and any interior loss maximum. Source peak must cover the average demand. For a resistive load keep I = Vout/R at the same voltage and check the LDO loss vertex at Vin/2 if in range.
+
+Treat PCB and JEDEC-based derating factors in the engine as project assumptions requiring board validation. For ΨJT, retain the report reference, ambient, measured top temperature, dissipated chip power and coefficient. Verify the actual board, workload and mode. A single observation cannot establish coverage of another ambient, mode or interval. When coverage is missing, require an applicable model or further measurements.
 
 ## 2. Power Sequencing & Protection Review
 

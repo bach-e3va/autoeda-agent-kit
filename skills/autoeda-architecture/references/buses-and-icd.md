@@ -23,7 +23,9 @@
 | **USB 2.0 / 3.x / USB-PD** | Role (`UFP`/`DFP`/`DRP`), `90 Ω` diff impedance, ESD capacitance ceiling, `CC`/`VBUS` fault protection | Missing `VBUS`-to-`CC` short tolerance above `5 V` |
 | **Analog / Sensor Front-End** | Full-scale voltage/current, source impedance, bandwidth/Nyquist anti-aliasing, `Vref` domain | Ground bounce from digital return paths, exceeding absolute max input rating on brownout |
 
-## 3. Resolving Deterministic ERC Findings (`ARC-001..ARC-023`)
+For I²C low, budget each possible driver against the sum of pull-up currents at maximum supply and minimum resistance plus worst-case leakage sourced by every other connected terminal. Exclude the active driver's own input leakage. If leakage consumes IOL, the pull-up window is empty. With 3.3 V, VOL = 0.4 V, 970 Ω and two 10 µA leakages the sink needs 3.010 mA, exceeding 3 mA. For high, check leakage sinking current at minimum supply and maximum resistance, VIH, rise time, bus capacitance and switch states.
+
+## 3. Resolving Deterministic ERC Findings (`ARC-001..ARC-026`)
 
 1. **Cross-voltage connections:** Insert an explicit level shifter block, open-drain pull-up justification, or resistor divider where valid, rather than silencing the mismatch.
 2. **Dangling / single-ended ports:** Connect external ports to explicit connector blocks or mark unused optional interfaces clearly.
@@ -43,6 +45,7 @@ Differential termination uses typed conditioning, e.g. `{ "kind": "termination",
 
 ## Engineering budgets
 
-- ARC-017 checks active assignments, latency and shared transport capacity. Declare common traffic without a scenario and use named scenarios only for mutually exclusive cases. Budget occupancy per flow and direction. A one-byte addressed I²C transfer needs at least 18 clocks including ACK slots. Use the physical frame and any additional wait times.
+- ARC-017 checks active assignments, latency and shared transport capacity. Declare common traffic without a scenario and use named scenarios only for mutually exclusive cases. Verify a transmitter and receiver for every declared direction. Check independent paths before budgeting simultaneous full-duplex traffic. A capacity number cannot establish a return path. A one-byte addressed I²C transfer needs at least 18 clocks including ACK slots. Use the physical frame and any additional wait times.
 - ARC-018 checks shared resources. ARC-019 checks latency dependencies and deadlines. ARC-020 checks power availability through the parent chain, reset and clock conditions.
-- ARC-021 checks sampling, acquisition and analog error. ARC-022 checks protection evidence. ARC-023 checks individual conductors and their electrical limits. Confirm actual interface timing and protection on hardware.
+- ARC-021 checks sampling, acquisition and analog error. Record the rate per channel, concurrent converters and maximum rate per converter. Check aggregate demand independently even when source impedance is missing. ARC-022 checks protection evidence. ARC-023 checks individual conductors and their electrical limits. For ground-referenced digital inputs, document both ground domains or a supported signed offset (destination ground minus source ground). Document isolation separately. For block-level input limits, use the block ID as `context.subject`, the port ID as `context.point` and an input direction. Verify the active assignment and inspect `XMOD-017` for actual attribution. Confirm interface timing and protection on hardware.
+- ARC-024 checks connector pairs and lifecycle. ARC-025 compares contact current capacity with rail demand. ARC-026 flags duplicate pins, missing differential pair groups and missing ground returns on external interfaces.

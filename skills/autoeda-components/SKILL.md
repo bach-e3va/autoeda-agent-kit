@@ -14,6 +14,8 @@ metadata:
 
 Curate electronic parts, Approved Manufacturer Lists (AML), alternates, derating margins, and procurement risk using `toolset=components` and `autoeda-mcp`.
 
+Check these instructions against the current toolset, project requirements and primary manufacturer evidence. Report discrepancies and preserve human approval gates.
+
 ## 1. Context Loading
 
 1. Inspect components (`get_entities({ projectId, type: "component" })`), `get_bom`, `get_architecture_overview`, `get_power_budget`, and persisted commercial data (`get_supplier_snapshot({ projectId })`). Materialize `MISSING`/`STALE` contexts with `compute_context`.
@@ -22,7 +24,7 @@ Curate electronic parts, Approved Manufacturer Lists (AML), alternates, derating
 
 1. **Bounded Commercial Research (`refresh_supplier_parts` + `get_supplier_snapshot`):**
    - Define hard/soft electrical and `MFG-REQ-*` batch constraints before querying suppliers.
-   - Check `get_supplier_snapshot` for non-expired persisted observations first.
+   - Inspect `get_supplier_snapshot` for historical context. An embedded record, missing expiry or `expired: false` alone cannot prove current availability. Match the C-code, MPN, manufacturer and package and check the individual result's channel, `queryId`, timestamps and `jlcpcbVerified` for JLCPCB.
    - Execute explicit external lookups/searches via `refresh_supplier_parts` (1–5 bounded requests per call; supports `search` and LCSC `lookup`). Declare `accessStatus` (`LIVE` | `PARTIAL` | `NONE`), `mechanism`, `checkedAt`, and `observationKey`. Treat `null` stock as `LISTED_STOCK_UNKNOWN` (never `0`) and stop at `TECHNICAL_PRESELECTION` unless `accessStatus === "LIVE"`. Respect `channel: "jlcpcb"` when JLCPCB SMT verification is required, prioritizing `MFG-REQ-*` lot sizes before `2/5/10/20/50`. Follow [Component Research Protocol v2.4](references/component-research-v2.4.md).
 2. **Typed Ratings & Package Alignment (`COMP-REQ-001`, `COMP-REQ-002`, `COMP-REQ-003`, `COMP-RATINGS`, `COMP-PROVENANCE`, `COMP-PKG-MISMATCH`):**
    - Separate Recommended Operating Conditions (`ratings`: `voltageMinV`, `voltageMaxV`, `voltageNomV`, `currentMaxA`, `powerMaxW`, `tempMinC`, `tempMaxC`) from Absolute Maximum Ratings, apply derating, and attach `provenance` (`sourceKind`, `referenceUrl`, `documentTitle`). Verify `component.package` vs `supplier.package` and passive codes (see [Selection & AML Guide](references/selection-and-aml.md)).

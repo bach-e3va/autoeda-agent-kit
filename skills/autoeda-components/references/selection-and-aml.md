@@ -6,10 +6,10 @@
 
 | Component Class | Critical Derating Check | Frequent Trap to Catch |
 |---|---|---|
-| **MLCC Capacitors** | Effective capacitance at DC bias + AC ripple + Temp class (`X5R`/`X7R`/`C0G`) | A `10 uF / 6.3 V 0402` capacitor at `5 V` DC loses > 70% capacitance |
+| **MLCC Capacitors** | Effective capacitance at DC bias + AC ripple + Temp class (`X5R`/`X7R`/`C0G`) | Use the exact MPN’s [bias curve](https://www.murata.com/en-global/support/faqs/capacitor/ceramiccapacitor/char/0005) at operating voltage and temperature. A typical curve alone cannot guarantee minimum effective capacitance. |
 | **Electrolytic / Polymer** | Rated voltage >= 1.5x–2x steady bus, RMS ripple current at `Tamb_max`, lifetime (hours) | Missing ESR margin for buck stability or dry-out near power stages |
 | **MOSFETs / Switches** | `Vds_max` vs ringing + surge, `Rdson` at `Tj_max` (not `25 °C`), SOA during hot-plug | Under-rating `SOA` during linear inrush or inductive switching |
-| **Inductors** | `Isat` (30% drop) >= peak inductor current + startup overshoot, `Irms` thermal rise | Saturating at worst-case `Vin_min` / overload |
+| **Inductors** | Compare peak including startup to `Isat` at the stated temperature and [inductance drop criterion](https://www.coilcraft.com/en-us/resources/application-notes/getting-started-an-introduction-to-inductor-specif/) (e.g. 10%, 20% or 30%). Check RMS current separately against `Irms` and its allowed temperature rise. | Saturating at worst-case `Vin_min` / overload |
 | **TVS / ESD** | `V_RWM` > `Vin_max_steady` (incl. load-dump/charging), `V_C` < downstream abs max rating | Continuous conduction when `V_RWM` sits below charger/adapter tolerance |
 | **Opto / Digital Isolators** | `VIORM`, CMTI (kV/µs), creepage package (`SOIC-8W`/`SOIC-16W`), temperature grade | Narrow-body package violating required `MOPP`/`MOOP` or IEC creepage |
 
@@ -19,7 +19,8 @@
 - For every critical part:
   - Verify active lifecycle status (avoid `NRND`, `Last Time Buy`, or `Obsolete`).
   - Record at least one drop-in or schematic-reviewed alternate when available, checking pinout compatibility (`EP` thermal pad, enable polarity, package pitch).
-  - Match ambient temperature qualification (`-40..+85 °C`, `-40..+105 °C`, AEC-Q) with the project's environmental specs in `get_requirements_context`.
+  - Check the operating temperature range against project requirements via `get_entities({ projectId, type: "requirement" })`. Only use `get_requirements_context` in an authorized toolset that exposes it, such as `requirements`. Record missing environmental limits before recommending a part.
+  - Decode package dimensions with manufacturer data. [TDK C0603X5R1A104K030BC](https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C0603X5R1A104K030BC) uses metric 0603 (EIA 0201). Check maximum resistance and current separately for a [nominal zero-ohm link](https://www.vishay.com/docs/20035/dcrcwe3.pdf#page=3).
 
 ## 3. MCP Usage Notes
 
