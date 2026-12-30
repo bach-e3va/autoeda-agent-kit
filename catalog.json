@@ -20,32 +20,38 @@
       "name": "autoeda-mcp",
       "displayName": "AutoEDA MCP",
       "version": "4.0.0",
-      "description": "Connect an external AI agent to AutoEDA via remote MCP (Streamable HTTP + OAuth 2.1) and orchestrate the AutoEDA v3 Agent Skills ecosystem.",
+      "description": "Connect an external AI agent to AutoEDA via remote MCP (Streamable HTTP + OAuth 2.1) or optional desktop mcp-local, select specialized toolsets, and apply the AutoEDA v4 Agent Skills contract.",
       "skillPath": "skills/autoeda-mcp/SKILL.md",
       "manifestPath": "skills/autoeda-mcp/manifest.json",
       "agentGuidePath": "skills/autoeda-mcp/AGENTS.md",
       "mcpMinVersion": "4.0.0",
-      "publishedAt": "2026-12-19",
-      "changelog": "3.6.0 · Revisión provisional, evidencia eléctrica y exportaciones de Pinout con control de vigencia. Unreleased: Independent FSD/context snapshot routing and partial pending actions; FRESH gate evidence preserved. 3.5.0: referencia compacta por variante de resolve_requirement_issue (references/resolve-requirement-issue.md) para clientes que no despliegan el esquema discriminado completo; 3.4.0: corrección de la recuperación idempotente de resolve_requirement_issue (misma clave y payload, ventana de 7 días), baseline_prepare exige snapshot requirements/overview FRESH y waiver_prepare readiness FRESH (las escrituras no recomputan FSD), caducidad temporal de snapshots por expiración de waivers, epoch de la observación exigido en las preparaciones, eficiencia de llamadas y mcpMinVersion 3.3.0; 3.3.0: resolve_requirement_issue como única vía MCP de cierre técnico (record_semantic_review nunca cierra), idempotencyKey y versiones obligatorias con recibos reutilizados, variantes system_question/system_condition y preparación de baseline/waiver sin decidir; catálogo estable de 47 herramientas.",
-      "sha256": "7c102a98c22f7e1bec08c2fef6062f32111e1b1e2a18103ce05f234d871ae92c",
+      "publishedAt": "2026-12-29",
+      "changelog": "4.0.0 · Guía de instalación multicliente movida a references/client-setup.md, corrección de autenticación OAuth 2.1 de mcp-local en AGENTS.md, tabla de defaults asimétricos de proyección y regla anti-doble-cómputo, soporte documentado de compute_pinout(materializeProposal), FSD/context routing y catálogo estable de 47 herramientas.",
+      "sha256": "166bc4f5cb1e4d1eac8aea3ebb164a932dfdb1f1f6c51a6a9b37d9600314b149",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-mcp/SKILL.md",
-          "sha256": "7c102a98c22f7e1bec08c2fef6062f32111e1b1e2a18103ce05f234d871ae92c",
-          "bytes": 10830
+          "sha256": "166bc4f5cb1e4d1eac8aea3ebb164a932dfdb1f1f6c51a6a9b37d9600314b149",
+          "bytes": 9599
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-mcp/AGENTS.md",
-          "sha256": "96eddf4d88e908d5c01e1b7e51428b1a5f6fc0c8e3d2343a7c80bf97e17f4c4d",
-          "bytes": 1600
+          "sha256": "2c45695ce19cf6c34f507a8e271913d641553d834250dd63d74897eddefd8389",
+          "bytes": 1965
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-mcp/manifest.json",
-          "sha256": "6d95ff0bf4fad4ba4a0a06fbb6ba6a87684629d51f426002e4afc8968fcb95f3",
-          "bytes": 1805
+          "sha256": "dccd08a7bcaa01b400c333ede3d9c390be421a56464f39e0ae8b09930f1cf3cf",
+          "bytes": 1182
+        },
+        {
+          "path": "references/client-setup.md",
+          "url": "skills/autoeda-mcp/references/client-setup.md",
+          "sha256": "7196e75f6e48cc1e1759505c47b30517f5122aa38830e8c8a766666bac820e74",
+          "bytes": 3369
         },
         {
           "path": "references/resolve-requirement-issue.md",
@@ -55,6 +61,11 @@
         }
       ],
       "references": [
+        {
+          "path": "references/client-setup.md",
+          "url": "skills/autoeda-mcp/references/client-setup.md",
+          "sha256": "7196e75f6e48cc1e1759505c47b30517f5122aa38830e8c8a766666bac820e74"
+        },
         {
           "path": "references/resolve-requirement-issue.md",
           "url": "skills/autoeda-mcp/references/resolve-requirement-issue.md",
@@ -74,25 +85,25 @@
       "mcpMinVersion": "4.0.0",
       "publishedAt": "2026-12-29",
       "changelog": "1.7.3 · Cabecera ejecutiva obligatoria de 3 líneas (Decisión permitida, Evidencia que falta, Siguiente acción) antes de tablas de coste o derivaciones matemáticas en todos los informes y turnos de seguimiento, y claridad de lote/divisa en tablas de costes. 1.7.2 · Relectura obligatoria de entidades afectadas tras cambios o cotizaciones reportadas en conversación, separación explícita de ensayos físicos pendientes y prohibición de códigos internos o UUID de snapshot en la narrativa principal. 1.7.1 · Respaldo de límites físicos e incertidumbre. 1.7.0 · Recorrido por revisión y paginación en pending_actions, visibilidad CROSS_MODULE_*, lectura estricta sin recálculo, relectura de contradicciones tras open_item y briefing orientado a ingeniería embebida. 1.6.0 · Revisión provisional, evidencia eléctrica y exportaciones de Pinout con control de vigencia.",
-      "sha256": "d8634373f922ae7e0bff3c972eedad820394c2afd8e0bcfa057bad9b02d57d56",
+      "sha256": "8ed1db7577029ad0a9b35502ba35512b3aaab71c785e9423aa3aa9042947118b",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-workflow/SKILL.md",
-          "sha256": "d8634373f922ae7e0bff3c972eedad820394c2afd8e0bcfa057bad9b02d57d56",
-          "bytes": 21821
+          "sha256": "8ed1db7577029ad0a9b35502ba35512b3aaab71c785e9423aa3aa9042947118b",
+          "bytes": 18038
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-workflow/AGENTS.md",
-          "sha256": "f88b602d4c6385521326707813f0f061433c23490089c7613d4ad8d20b5f5e0c",
-          "bytes": 1188
+          "sha256": "9162e735f2925304c4a8ee456fedad8faea7df3a12cbd596ca4ec518e023b790",
+          "bytes": 1603
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-workflow/manifest.json",
-          "sha256": "ade7d58b8dc3294a30b62f42c769d897a29d06487047b35fa2e61d5fe75584cc",
-          "bytes": 2272
+          "sha256": "259fa6ce351678011825c7e5905981d179748cead056421abdfe9764682a5b43",
+          "bytes": 2382
         },
         {
           "path": "references/engineering-lifecycle.md",
@@ -127,8 +138,14 @@
         {
           "path": "references/operational-efficiency.md",
           "url": "skills/autoeda-workflow/references/operational-efficiency.md",
-          "sha256": "9cd0f54f3f00ed6cdd1511e620990e1d7aed55b9e3c70f97c5119307458518e6",
-          "bytes": 5152
+          "sha256": "a3e9af146095cec68294170c5c2095e98f9eab69a36267f87934889baff0ad24",
+          "bytes": 5960
+        },
+        {
+          "path": "references/requirements-alerts-and-reporting.md",
+          "url": "skills/autoeda-workflow/references/requirements-alerts-and-reporting.md",
+          "sha256": "36ca3099f2db335434345d4f181ec74afa31b313303f51c8041f462acda93492",
+          "bytes": 4061
         },
         {
           "path": "references/workflow-examples.md",
@@ -166,7 +183,12 @@
         {
           "path": "references/operational-efficiency.md",
           "url": "skills/autoeda-workflow/references/operational-efficiency.md",
-          "sha256": "9cd0f54f3f00ed6cdd1511e620990e1d7aed55b9e3c70f97c5119307458518e6"
+          "sha256": "a3e9af146095cec68294170c5c2095e98f9eab69a36267f87934889baff0ad24"
+        },
+        {
+          "path": "references/requirements-alerts-and-reporting.md",
+          "url": "skills/autoeda-workflow/references/requirements-alerts-and-reporting.md",
+          "sha256": "36ca3099f2db335434345d4f181ec74afa31b313303f51c8041f462acda93492"
         },
         {
           "path": "references/workflow-examples.md",
@@ -392,45 +414,56 @@
       "name": "autoeda-architecture",
       "displayName": "AutoEDA Architecture & ICD",
       "version": "3.1.0",
-      "description": "Design, inspect, and validate electronics system architecture, functional blocks, ports, buses/ICD, voltage-domain level shifting, and ERC checks (ARC-001..ARC-026) in AutoEDA via MCP.",
+      "description": "Design, inspect, and validate electronics system architecture, functional blocks (IEC 81346 / IEC 61082-1), ports, buses/ICD, voltage-domain level shifting, and ERC checks (ARC-001..ARC-026) in AutoEDA via MCP.",
       "skillPath": "skills/autoeda-architecture/SKILL.md",
       "manifestPath": "skills/autoeda-architecture/manifest.json",
       "agentGuidePath": "skills/autoeda-architecture/AGENTS.md",
-      "mcpMinVersion": "3.0.0",
-      "publishedAt": "2026-12-19",
-      "changelog": "3.1.0 · Reglas ARC-017 a ARC-023, presupuestos simultáneos y estados de alimentación. 3.0.0: migrado a MCP v3 con readSnapshot + compute_context explícito y mutaciones por lote.",
-      "sha256": "491348a4a61f891d3a50227c0c3b2f0ae7eab10d7d5f06df1972d1a4f0d659de",
+      "mcpMinVersion": "4.0.0",
+      "publishedAt": "2026-12-29",
+      "changelog": "3.1.0 · Estandarización de bloques (IEC 81346-1/-2), enlaces/buses (IEC 61082-1 / ICD), matriz de acondicionamiento/protección/fidelidad progresiva (IEC 61000-4-x, IEC 60664-1, ISO/IEC/IEEE 15288), eliminación de doble cómputo compute_context+validate_project, y flags ligeros includeInterfaceContracts + findingsLimit/findingsOffset. Reglas ARC-017 a ARC-026.",
+      "sha256": "3884536ceed2b4d4a7cb98368df93499695fbb8dffd6c32aef09b62a669bcec6",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-architecture/SKILL.md",
-          "sha256": "491348a4a61f891d3a50227c0c3b2f0ae7eab10d7d5f06df1972d1a4f0d659de",
-          "bytes": 3545
+          "sha256": "3884536ceed2b4d4a7cb98368df93499695fbb8dffd6c32aef09b62a669bcec6",
+          "bytes": 6999
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-architecture/AGENTS.md",
-          "sha256": "191506297756550c250d254aa0b6b544c7768b51db2a40819cc73e3dd61cbc8c",
-          "bytes": 689
+          "sha256": "5c70cd256e1dbbd1489a6c9eef16a042e109373d4b0646e512ac87e2bdc66c34",
+          "bytes": 1650
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-architecture/manifest.json",
-          "sha256": "b5b60e1f34ad987614b2e6b58b31a995a84341751aa59330fa9b485b5f3103a5",
-          "bytes": 789
+          "sha256": "07f40fa7afe4fb62e749b9b5b5747e2d0a31ca624ba3b3c79d4d67c9a09a27ee",
+          "bytes": 1125
+        },
+        {
+          "path": "references/block-partitioning-iec81346.md",
+          "url": "skills/autoeda-architecture/references/block-partitioning-iec81346.md",
+          "sha256": "6fcd37b447ac095dbc007de5b3aba4543c13b098a51de18e2ba9738febb9cc9c",
+          "bytes": 4983
         },
         {
           "path": "references/buses-and-icd.md",
           "url": "skills/autoeda-architecture/references/buses-and-icd.md",
-          "sha256": "6058824afd19c3759f113429276e8a728e0fa3fe95cf6dc487d2cde791a8441b",
-          "bytes": 6395
+          "sha256": "3126dfe0c2d3c5e6c190a01ec60331d0350620ffe4b7a8ac0fcc50ef1c2ff1ab",
+          "bytes": 10769
         }
       ],
       "references": [
         {
+          "path": "references/block-partitioning-iec81346.md",
+          "url": "skills/autoeda-architecture/references/block-partitioning-iec81346.md",
+          "sha256": "6fcd37b447ac095dbc007de5b3aba4543c13b098a51de18e2ba9738febb9cc9c"
+        },
+        {
           "path": "references/buses-and-icd.md",
           "url": "skills/autoeda-architecture/references/buses-and-icd.md",
-          "sha256": "6058824afd19c3759f113429276e8a728e0fa3fe95cf6dc487d2cde791a8441b"
+          "sha256": "3126dfe0c2d3c5e6c190a01ec60331d0350620ffe4b7a8ac0fcc50ef1c2ff1ab"
         }
       ]
     },
@@ -445,39 +478,39 @@
       "agentGuidePath": "skills/autoeda-power/AGENTS.md",
       "mcpMinVersion": "4.0.0",
       "publishedAt": "2026-12-29",
-      "changelog": "4.2.2 · Cabecera ejecutiva obligatoria de 3 líneas (Decisión permitida, Evidencia que falta, Siguiente acción) antes de fórmulas o tablas en conclusiones de viabilidad y autonomía. 4.2.1 · Límites físicos, referencia nominal ideal y criterio de descarte por cotas en autonomía. 4.2.0 · Extremos independientes, arranque simultáneo y descarga bajo pulsos. 4.1.0 · Modelos eléctricos y análisis de alimentación por escenario. 4.0.0 · Contrato de condiciones físicas y cobertura por especificación. 3.1.0: dropout del LDO evaluado en peor caso (Vin_min - Vout_max con tolerancia física propagada entre raíles); 3.0.1: alinea referencia metodológica al rango vigente PWR-001..PWR-036.",
-      "sha256": "53605d1c416da02d54bc210303ac9c4926c00486d98271a0257c12a1407c1118",
+      "changelog": "4.2.2 · Eliminación de doble cómputo compute_context+validate_project, uso explícito de detail:summary/onlyFindings (evitando default full), lote atómico único y matriz estándar de selección de topología (IPC-9592B / JEDEC JESD51 / ISO 16750-2 / IEC 61000-4-5). Cabecera ejecutiva obligatoria de 3 líneas antes de fórmulas o tablas en conclusiones de viabilidad y autonomía. 4.2.1 · Límites físicos, referencia nominal ideal y criterio de descarte por cotas en autonomía. 4.2.0 · Extremos independientes, arranque simultáneo y descarga bajo pulsos.",
+      "sha256": "770879b459b6f1163e86a117ac6866fcee88c1e95f845b5f3b93c74d43df5457",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-power/SKILL.md",
-          "sha256": "53605d1c416da02d54bc210303ac9c4926c00486d98271a0257c12a1407c1118",
-          "bytes": 6342
+          "sha256": "770879b459b6f1163e86a117ac6866fcee88c1e95f845b5f3b93c74d43df5457",
+          "bytes": 7409
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-power/AGENTS.md",
-          "sha256": "7804bb0e06dacc5e61023757a409e78853522b730f597f7f6283cca50508c165",
-          "bytes": 785
+          "sha256": "c7da261111f794504adcc16833ccd8f7a7bd59e8f2e990a374ca00c13c884240",
+          "bytes": 1355
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-power/manifest.json",
-          "sha256": "edc1e5ef1427c2e474373aa5268a67f074132cad7409e3b36000b5cc25c34e93",
-          "bytes": 1314
+          "sha256": "133d3da161ad85bdeffd019c017a566605cdae030c54762356182b5cc1434cfb",
+          "bytes": 1178
         },
         {
           "path": "references/power-budget-methodology.md",
           "url": "skills/autoeda-power/references/power-budget-methodology.md",
-          "sha256": "e1f6ba2c1795b9021af669febd6795de927d922859e2df223ba1bfaa464d6e0d",
-          "bytes": 6765
+          "sha256": "6302d79b376759391b2e37514e23ecc317849e1b19e3eacc7bafb39323730d17",
+          "bytes": 8401
         }
       ],
       "references": [
         {
           "path": "references/power-budget-methodology.md",
           "url": "skills/autoeda-power/references/power-budget-methodology.md",
-          "sha256": "e1f6ba2c1795b9021af669febd6795de927d922859e2df223ba1bfaa464d6e0d"
+          "sha256": "6302d79b376759391b2e37514e23ecc317849e1b19e3eacc7bafb39323730d17"
         }
       ]
     },
@@ -486,56 +519,56 @@
       "name": "autoeda-components",
       "displayName": "AutoEDA Components & AML",
       "version": "3.1.0",
-      "description": "Manage electronic parts selection, ActiveBOM/AML alternates, lifecycle/NRND risk, electrical/thermal derating, and supplier tracking in AutoEDA via MCP.",
+      "description": "Manage electronic parts selection, ActiveBOM/AML alternates (IPC-9592B / ECSS-Q-ST-30-11C / IEC 62402), lifecycle/NRND risk, electrical/thermal derating, and supplier tracking in AutoEDA via MCP.",
       "skillPath": "skills/autoeda-components/SKILL.md",
       "manifestPath": "skills/autoeda-components/manifest.json",
       "agentGuidePath": "skills/autoeda-components/AGENTS.md",
-      "mcpMinVersion": "3.0.0",
-      "publishedAt": "2026-12-19",
-      "changelog": "3.1.0 · Selección con evidencia operativa por magnitud y trazabilidad por especificación. 3.0.0: migrado a MCP v3 con refresh_supplier_parts en lote, get_supplier_snapshot persistido, analyze_impact y mutate_project.",
-      "sha256": "048e4d23152a5db9e1d4f20ba0cc56d4bf94a38fde01685831488241833f7aa6",
+      "mcpMinVersion": "4.0.0",
+      "publishedAt": "2026-12-29",
+      "changelog": "3.1.0 · Estándares de derating (IPC-9592B / ECSS-Q-ST-30-11C) y AML (IEC 62402), regla explícita kind:group vs component, corrección compute_context(bom) vs validate_project(components), acotación de escenarios BOM y carga ligera de contexto/proveedores. Selección con evidencia operativa por magnitud y trazabilidad por especificación.",
+      "sha256": "146e59ecf4257f133b6c0c0ae2f11896aaec5161bf8e37281f3488f2429fefb7",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-components/SKILL.md",
-          "sha256": "048e4d23152a5db9e1d4f20ba0cc56d4bf94a38fde01685831488241833f7aa6",
-          "bytes": 4085
+          "sha256": "146e59ecf4257f133b6c0c0ae2f11896aaec5161bf8e37281f3488f2429fefb7",
+          "bytes": 5537
         },
         {
           "path": "AGENTS.md",
           "url": "skills/autoeda-components/AGENTS.md",
-          "sha256": "6ca79383d05cf510401532920844546050bd12393fa68ce315dd48d3a096421f",
-          "bytes": 749
+          "sha256": "a4fb80adacfc260c27fb11c912a2ec44c55568819e02730e8dcdd06c63a1c866",
+          "bytes": 1448
         },
         {
           "path": "manifest.json",
           "url": "skills/autoeda-components/manifest.json",
-          "sha256": "9c07cb39dd327559a8318f8bf7d45250f4aebdb64f2082db29f1686c517cf5e5",
-          "bytes": 903
+          "sha256": "ac4236dfb1164f6d1d96ae8195eb5d7cdefcbf652846d62880b0b430bc7b36ac",
+          "bytes": 1082
         },
         {
           "path": "references/component-research-v2.4.md",
           "url": "skills/autoeda-components/references/component-research-v2.4.md",
-          "sha256": "30c5dc4034fd349d8907f68d6a515a73de2a1c9787b27cea0a62804ab9b729bd",
-          "bytes": 6581
+          "sha256": "f5c2c570072bc6058cf17bce471af40491c67e7a991e86c1e439919c224fc400",
+          "bytes": 7046
         },
         {
           "path": "references/selection-and-aml.md",
           "url": "skills/autoeda-components/references/selection-and-aml.md",
-          "sha256": "fccbd935333d7af940ce1560927b779b7c539fd71c7331014a2f86349b2625dd",
-          "bytes": 4957
+          "sha256": "110866bb6eb10dfc3d22c7023a5c85b33e161bde14c8511aa841beb0cd13c35e",
+          "bytes": 7279
         }
       ],
       "references": [
         {
           "path": "references/component-research-v2.4.md",
           "url": "skills/autoeda-components/references/component-research-v2.4.md",
-          "sha256": "30c5dc4034fd349d8907f68d6a515a73de2a1c9787b27cea0a62804ab9b729bd"
+          "sha256": "f5c2c570072bc6058cf17bce471af40491c67e7a991e86c1e439919c224fc400"
         },
         {
           "path": "references/selection-and-aml.md",
           "url": "skills/autoeda-components/references/selection-and-aml.md",
-          "sha256": "fccbd935333d7af940ce1560927b779b7c539fd71c7331014a2f86349b2625dd"
+          "sha256": "110866bb6eb10dfc3d22c7023a5c85b33e161bde14c8511aa841beb0cd13c35e"
         }
       ]
     },
@@ -551,13 +584,13 @@
       "mcpMinVersion": "4.0.0",
       "publishedAt": "2026-12-29",
       "changelog": "3.1.2 · Cita textual sin hipervínculo externo para NXP UM10204 Rev. 7, p. 44 en Bus timing evidence. 3.1.1 · Límites de subida/bajada I²C Fast-mode y modelo RC de pull-up pasivo. 3.1.0 · Revisión provisional, evidencia eléctrica y exportaciones de Pinout con control de vigencia. 3.0.0: migrado a MCP v3 con compute_pinout, parse_vendor_pin_profile, export_cad/record_cad_sync separados y analyze_impact.",
-      "sha256": "04f4d4b4b24e5e06549ccc6d85fad6f86aa22376732897486ae8a52b3136f79c",
+      "sha256": "0d8279d791577d37edea7e5a3c0b0258f770e9e80d0d077725ea063e382a26f7",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-pin-assignment/SKILL.md",
-          "sha256": "04f4d4b4b24e5e06549ccc6d85fad6f86aa22376732897486ae8a52b3136f79c",
-          "bytes": 6068
+          "sha256": "0d8279d791577d37edea7e5a3c0b0258f770e9e80d0d077725ea063e382a26f7",
+          "bytes": 7143
         },
         {
           "path": "AGENTS.md",

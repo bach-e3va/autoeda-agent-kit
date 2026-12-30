@@ -3,12 +3,21 @@
   "name": "autoeda-architecture",
   "displayName": "AutoEDA Architecture & ICD",
   "version": "3.1.0",
-  "description": "Design, inspect, and validate electronics system architecture, functional blocks, ports, buses/ICD, voltage-domain level shifting, and ERC checks (ARC-001..ARC-026) in AutoEDA via MCP.",
-  "mcpMinVersion": "3.0.0",
-  "publishedAt": "2026-12-19",
-  "changelog": "3.1.0 · Reglas ARC-017 a ARC-023, presupuestos simultáneos y estados de alimentación. 3.0.0: migrado a MCP v3 con readSnapshot + compute_context explícito y mutaciones por lote.",
+  "description": "Design, inspect, and validate electronics system architecture, functional blocks (IEC 81346 / IEC 61082-1), ports, buses/ICD, voltage-domain level shifting, and ERC checks (ARC-001..ARC-026) in AutoEDA via MCP.",
+  "mcpMinVersion": "4.0.0",
+  "publishedAt": "2026-12-29",
+  "changelog": "3.1.0 · Estandarización de bloques (IEC 81346-1/-2), enlaces/buses (IEC 61082-1 / ICD), matriz de acondicionamiento/protección/fidelidad progresiva (IEC 61000-4-x, IEC 60664-1, ISO/IEC/IEEE 15288), eliminación de doble cómputo compute_context+validate_project, y flags ligeros includeInterfaceContracts + findingsLimit/findingsOffset. Reglas ARC-017 a ARC-026.",
   "skill": "SKILL.md",
   "agentGuide": "AGENTS.md",
-  "files": ["SKILL.md", "AGENTS.md", "manifest.json", "references/buses-and-icd.md"],
-  "references": ["references/buses-and-icd.md"]
+  "files": [
+    "SKILL.md",
+    "AGENTS.md",
+    "manifest.json",
+    "references/block-partitioning-iec81346.md",
+    "references/buses-and-icd.md"
+  ],
+  "references": [
+    "references/block-partitioning-iec81346.md",
+    "references/buses-and-icd.md"
+  ]
 }

@@ -21397,6 +21397,20 @@ function evaluatePinMatrix(context, instanceId, cadSyncState, electrical = prepa
 }
 
 // ../../packages/engineering/dist/pinout/proposer.js
+function extractPinNumericIndex(pinNumber) {
+  const match = pinNumber.match(/(\d+)/);
+  if (!match)
+    return null;
+  const parsed = Number.parseInt(match[1], 10);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function pinHasWarningRestriction(pin, profile2) {
+  const pinKey = norm2(pin.pinNumber);
+  if (pin.restrictions.some((r) => r.enforcement === "advisory" || r.enforcement === "require_waiver" || r.kind === "boot_strapping" || r.kind === "debug_interface")) {
+    return true;
+  }
+  return Boolean(profile2.data.firmwareReservations?.some((fw) => norm2(fw.pinNumber) === pinKey));
+}
 var MAX_CSP_NODES = 5e3;
 function interfaceResourceGroup(signal) {
   if (!signal.data.interfaceId)
@@ -21547,6 +21561,12 @@ function terminationForStatus(status) {
 }
 function proposePinAssignments(context, instanceId, options = {}) {
   const useForwardChecking = options.forwardChecking !== false;
+  const recalculateUnconfirmed = options.recalculateUnconfirmed === true;
+  const lockedInputs = options.lockedAssignments ?? [];
+  const preferences = options.preferences;
+  const assignmentOrigin = options.assignmentOrigin ?? "agent_proposed";
+  const preferredPinSet = new Set((preferences?.preferredPins ?? []).map((p) => norm2(p)));
+  const avoidPinSet = new Set((preferences?.avoidPins ?? []).map((p) => norm2(p)));
   const stateLimit = Number.isFinite(options.maxStates) ? Math.max(1, Math.min(MAX_CSP_NODES, Math.trunc(options.maxStates))) : MAX_CSP_NODES;
   const instance = context.instances.find((i) => i.id === instanceId);
   if (!instance) {
@@ -21659,9 +21679,14 @@ function proposePinAssignments(context, instanceId, options = {}) {
   const groupCurrentMa = currentGroups.map(() => 0);
   const signalMap = new Map(context.signals.map((s) => [s.id, s]));
   const pinByKey = new Map(profile2.data.pins.map((p) => [norm2(p.pinNumber), p]));
+  const keptExistingAssignments = [];
   for (const assignment of matrix?.data.assignments ?? []) {
     if (assignment.usage === "unused")
       continue;
+    if (recalculateUnconfirmed && assignment.usage === "signal" && assignment.confirmationStatus !== "confirmed") {
+      continue;
+    }
+    keptExistingAssignments.push(assignment);
     const pinKey = norm2(assignment.pinNumber);
     occupiedPins.add(pinKey);
     for (const pad of sharedPads.get(pinKey) ?? [])
@@ -21700,6 +21725,265 @@ function proposePinAssignments(context, instanceId, options = {}) {
         groupCurrentMa[gIdx] = (groupCurrentMa[gIdx] ?? 0) + loadMa;
       }
     }
+  }
+  const lockCauses = [];
+  const lockedMatrixEntries = [];
+  const lockedProposalItems = [];
+  const seenLockSignals = /* @__PURE__ */ new Set();
+  const seenLockPins = /* @__PURE__ */ new Set();
+  for (const lock of lockedInputs) {
+    const pinKey = norm2(lock.pinNumber);
+    const sig = signalMap.get(lock.signalId);
+    if (!sig) {
+      lockCauses.push({
+        kind: "lock_conflict",
+        signalIds: [lock.signalId],
+        pinNumbers: [lock.pinNumber],
+        detail: `La se\xF1al bloqueada \xAB${lock.signalId}\xBB no existe en el proyecto.`,
+        suggestedAction: "Verifica el signalId en get_pinout_context antes de fijar la asignaci\xF3n."
+      });
+      continue;
+    }
+    if (seenLockSignals.has(sig.id)) {
+      lockCauses.push({
+        kind: "lock_conflict",
+        signalIds: [sig.id],
+        pinNumbers: [lock.pinNumber],
+        detail: `La se\xF1al \xAB${sig.data.name}\xBB aparece duplicada en lockedAssignments.`,
+        suggestedAction: "Indica una sola fijaci\xF3n por se\xF1al."
+      });
+      continue;
+    }
+    seenLockSignals.add(sig.id);
+    if (seenLockPins.has(pinKey)) {
+      lockCauses.push({
+        kind: "lock_conflict",
+        signalIds: [sig.id],
+        pinNumbers: [lock.pinNumber],
+        detail: `El pin ${lock.pinNumber} fue solicitado en m\xE1s de un bloqueo.`,
+        suggestedAction: "Asigna pines f\xEDsicos distintos a cada se\xF1al bloqueada."
+      });
+      continue;
+    }
+    seenLockPins.add(pinKey);
+    const pin = pinByKey.get(pinKey);
+    if (!pin) {
+      lockCauses.push({
+        kind: "lock_conflict",
+        signalIds: [sig.id],
+        pinNumbers: [lock.pinNumber],
+        detail: `El pin ${lock.pinNumber} no existe en el perfil ${profile2.data.mpn} (${profile2.data.package}).`,
+        suggestedAction: "Usa un n\xFAmero de pin declarado en el perfil del componente."
+      });
+      continue;
+    }
+    if (isHardForbidden(pin) || forbiddenPins.has(pinKey)) {
+      lockCauses.push({
+        kind: "hard_forbid",
+        signalIds: [sig.id],
+        pinNumbers: [pin.pinNumber],
+        detail: `El pin ${pin.pinNumber} tiene prohibici\xF3n estricta (hard_forbid o restricci\xF3n de dise\xF1o) y no puede bloquearse para \xAB${sig.data.name}\xBB.`,
+        suggestedAction: "Elige otro pin permitido; hard_forbid no puede anularse."
+      });
+      continue;
+    }
+    if (occupiedPins.has(pinKey) || sharedPads.get(pinKey)?.some((p) => usedPads.has(p))) {
+      const sameExisting = keptExistingAssignments.find((a) => norm2(a.pinNumber) === pinKey && a.signalId === sig.id);
+      if (sameExisting) {
+        continue;
+      }
+      lockCauses.push({
+        kind: "lock_conflict",
+        signalIds: [sig.id],
+        pinNumbers: [pin.pinNumber],
+        detail: `El pin ${pin.pinNumber} ya est\xE1 ocupado por otra asignaci\xF3n fija o comparte pad f\xEDsico.`,
+        suggestedAction: "Libera el pin ocupado (o usa recalculateUnconfirmed: true si era una propuesta sin confirmar)."
+      });
+      continue;
+    }
+    if (alreadyAssignedSignalIds.has(sig.id)) {
+      lockCauses.push({
+        kind: "lock_conflict",
+        signalIds: [sig.id],
+        pinNumbers: [pin.pinNumber],
+        detail: `La se\xF1al \xAB${sig.data.name}\xBB ya tiene una asignaci\xF3n confirmada/fija en otro pin.`,
+        suggestedAction: "Retira el bloqueo o desconfirma/modifica la asignaci\xF3n existente primero."
+      });
+      continue;
+    }
+    const sigVoltageV = typeof sig.data.voltageV === "number" && Number.isFinite(sig.data.voltageV) ? sig.data.voltageV : void 0;
+    const bankKey = sigVoltageV !== void 0 ? configurableBankByPin.get(pinKey) : void 0;
+    if (bankKey && sigVoltageV !== void 0) {
+      const lockedBank = fixedBankVoltage.get(bankKey);
+      if (lockedBank && !voltagesCompatibleOnBank(lockedBank.voltageV, sigVoltageV)) {
+        lockCauses.push({
+          kind: "bank_voltage_conflict",
+          signalIds: [sig.id],
+          pinNumbers: [pin.pinNumber],
+          detail: `Conflicto de banco VDDIO (${bankKey}): el pin ${pin.pinNumber} requiere ${sigVoltageV} V pero el banco ya est\xE1 fijado a ${lockedBank.voltageV} V.`,
+          suggestedAction: "Mueve la se\xF1al a un banco compatible o ajusta el rail del banco."
+        });
+        continue;
+      }
+    }
+    const matches = matchFunctionsForSignal(pin, sig, profile2).filter(({ af, viaMatrix }) => {
+      if (lock.selectedFunction && norm2(viaMatrix ? pin.originalName : af.name) !== norm2(lock.selectedFunction) && norm2(af.name) !== norm2(lock.selectedFunction)) {
+        return false;
+      }
+      return isSignalCompatibleWithPin({
+        pin,
+        af,
+        viaMatrix,
+        signal: sig,
+        profile: profile2,
+        powerById,
+        forbiddenPins,
+        context,
+        instance
+      });
+    });
+    if (matches.length === 0) {
+      lockCauses.push({
+        kind: "lock_conflict",
+        signalIds: [sig.id],
+        pinNumbers: [pin.pinNumber],
+        detail: `El pin ${pin.pinNumber} no es compatible con la se\xF1al \xAB${sig.data.name}\xBB${lock.selectedFunction ? ` usando la funci\xF3n ${lock.selectedFunction}` : ""}.`,
+        suggestedAction: "Comprueba la funci\xF3n alternativa, clase el\xE9ctrica y nivel de tensi\xF3n del pin."
+      });
+      continue;
+    }
+    const chosenMatch = matches[0];
+    const resourceKey = chosenMatch.af.exclusivity === "exclusive" ? exclusiveResourceKey(chosenMatch.af) : void 0;
+    if (resourceKey && occupiedResources.has(resourceKey)) {
+      lockCauses.push({
+        kind: "resource_conflict",
+        signalIds: [sig.id],
+        pinNumbers: [pin.pinNumber],
+        resourceKeys: [resourceKey],
+        detail: `El recurso interno exclusivo ${resourceKey} del pin ${pin.pinNumber} ya est\xE1 ocupado.`,
+        suggestedAction: "Selecciona un pin con otro recurso interno o libera la se\xF1al competidora."
+      });
+      continue;
+    }
+    const peripheralRaw = chosenMatch.viaMatrix ? sig.data.protocol : chosenMatch.af.peripheral;
+    const peripheralKey = !chosenMatch.viaMatrix && peripheralRaw ? norm2(peripheralRaw) : void 0;
+    const group = interfaceResourceGroup(sig);
+    if (group && peripheralKey) {
+      const existingPeriph = fixedInterfacePeripheral.get(group);
+      if (existingPeriph && existingPeriph !== peripheralKey) {
+        lockCauses.push({
+          kind: "peripheral_conflict",
+          signalIds: [sig.id],
+          pinNumbers: [pin.pinNumber],
+          detail: `El pin ${pin.pinNumber} pertenece a ${peripheralKey}, incompatible con el perif\xE9rico ${existingPeriph} ya fijado para la interfaz ${group}.`,
+          suggestedAction: `Selecciona un pin perteneciente al perif\xE9rico ${existingPeriph}.`
+        });
+        continue;
+      }
+      if (!existingPeriph)
+        fixedInterfacePeripheral.set(group, peripheralKey);
+    }
+    const loadMa = signalLoadCurrentMa(sig);
+    if (loadMa > 0) {
+      const sinkOnly = sig.data.electricalClass === "open_drain";
+      let overflowGroup = null;
+      for (const gIdx of groupIndicesByPin.get(pinKey) ?? []) {
+        const cg = currentGroups[gIdx];
+        if (sinkOnly && cg.direction === "source")
+          continue;
+        const nextTotal = (groupCurrentMa[gIdx] ?? 0) + loadMa;
+        const eps = Number.EPSILON * Math.max(nextTotal, cg.maxTotalMa) * 2;
+        if (nextTotal > cg.maxTotalMa + eps) {
+          overflowGroup = cg.name;
+          break;
+        }
+      }
+      if (overflowGroup) {
+        lockCauses.push({
+          kind: "current_group_overflow",
+          signalIds: [sig.id],
+          pinNumbers: [pin.pinNumber],
+          detail: `Bloquear \xAB${sig.data.name}\xBB (${loadMa} mA) en ${pin.pinNumber} excede el l\xEDmite del grupo de corriente ${overflowGroup}.`,
+          suggestedAction: "Redistribuye las cargas en otro grupo de corriente o reduce la carga."
+        });
+        continue;
+      }
+      for (const gIdx of groupIndicesByPin.get(pinKey) ?? []) {
+        if (sinkOnly && currentGroups[gIdx].direction === "source")
+          continue;
+        groupCurrentMa[gIdx] = (groupCurrentMa[gIdx] ?? 0) + loadMa;
+      }
+    }
+    occupiedPins.add(pinKey);
+    for (const pad of sharedPads.get(pinKey) ?? [])
+      usedPads.add(pad);
+    alreadyAssignedSignalIds.add(sig.id);
+    if (resourceKey)
+      occupiedResources.add(resourceKey);
+    if (bankKey && sigVoltageV !== void 0) {
+      const prev = fixedBankVoltage.get(bankKey);
+      if (prev)
+        prev.count += 1;
+      else
+        fixedBankVoltage.set(bankKey, { voltageV: sigVoltageV, count: 1 });
+    }
+    const selectedFunction = chosenMatch.viaMatrix ? pin.originalName : chosenMatch.af.name;
+    lockedMatrixEntries.push({
+      pinNumber: pin.pinNumber,
+      selectedFunction,
+      ...peripheralRaw ? { peripheral: peripheralRaw } : {},
+      ...resourceKey ? { resourceKey } : {},
+      signalId: sig.id,
+      netName: sig.data.netName,
+      usage: "signal",
+      origin: assignmentOrigin,
+      confirmationStatus: "proposed"
+    });
+    lockedProposalItems.push({
+      signalId: sig.id,
+      signalName: sig.data.name,
+      netName: sig.data.netName,
+      recommended: {
+        pinNumber: pin.pinNumber,
+        originalName: pin.originalName,
+        selectedFunction,
+        ...peripheralRaw ? { peripheral: peripheralRaw } : {},
+        score: 200,
+        penalties: [],
+        benefits: ["Asignaci\xF3n bloqueada por solicitud"],
+        evidence: profile2.data.provenance
+      },
+      alternatives: []
+    });
+  }
+  if (lockCauses.length > 0) {
+    return {
+      status: "PROVEN_UNSAT",
+      instanceId,
+      refDes: instance.data.refDes,
+      profileId: profile2.id,
+      proposals: lockedProposalItems,
+      unassignedRequiredSignals: [
+        ...new Set(lockCauses.flatMap((cause) => cause.signalIds))
+      ],
+      conflicts: lockCauses.map((cause) => ({
+        signalIds: cause.signalIds,
+        reason: cause.detail,
+        ...cause.suggestedAction ? { suggestions: [cause.suggestedAction] } : {}
+      })),
+      solver: {
+        status: "PROVEN_UNSAT",
+        statesVisited: 0,
+        stateLimit,
+        prunedByForwardChecking: 0,
+        termination: "infeasible"
+      },
+      diagnostics: {
+        summary: `Se detectaron ${lockCauses.length} conflicto(s) en lockedAssignments antes de iniciar la b\xFAsqueda.`,
+        causes: lockCauses
+      },
+      notes: lockCauses.map((c) => c.detail)
+    };
   }
   const pendingSignals = context.signals.filter((sig) => {
     if (alreadyAssignedSignalIds.has(sig.id))
@@ -21832,6 +22116,18 @@ function proposePinAssignments(context, instanceId, options = {}) {
           score += 30;
           benefits.push("Coincide con pin requerido por decisi\xF3n de dise\xF1o (PIN-015)");
         }
+        if (preferredPinSet.has(pinKey)) {
+          score += 15;
+          benefits.push("Pin preferido por solicitud");
+        }
+        if (avoidPinSet.has(pinKey)) {
+          score -= 20;
+          penalties.push("Pin marcado para evitar en preferencias");
+        }
+        if (preferences?.avoidWarningPins && pinHasWarningRestriction(pin, profile2)) {
+          score -= 25;
+          penalties.push("Pin con advertencia o reserva (preferencia avoidWarningPins)");
+        }
         candidates.push({
           pinKey,
           resourceKey,
@@ -21957,16 +22253,19 @@ function proposePinAssignments(context, instanceId, options = {}) {
   function electricalAssessment() {
     if (![...currentAssignment.keys()].some((id) => connectedSignals.has(id)))
       return;
+    const lockedPinKeys = new Set(lockedMatrixEntries.map((entry) => norm2(entry.pinNumber)));
     const assignments = [
-      ...(matrix?.data.assignments ?? []).filter((assignment) => ![...currentAssignment.values()].some((candidate) => norm2(assignment.pinNumber) === candidate.pinKey)),
-      ...[...currentAssignment].map(([id, { option }]) => ({
+      ...keptExistingAssignments.filter((assignment) => !lockedPinKeys.has(norm2(assignment.pinNumber)) && ![...currentAssignment.values()].some((candidate) => norm2(assignment.pinNumber) === candidate.pinKey)),
+      ...lockedMatrixEntries,
+      ...[...currentAssignment].map(([id, { option, resourceKey }]) => ({
         pinNumber: option.pinNumber,
         selectedFunction: option.selectedFunction,
         peripheral: option.peripheral ?? void 0,
+        ...resourceKey ? { resourceKey } : {},
         signalId: id,
         netName: signalMap.get(id)?.data.netName,
         usage: "signal",
-        origin: "agent_proposed",
+        origin: assignmentOrigin,
         confirmationStatus: "proposed"
       }))
     ];
@@ -22070,15 +22369,34 @@ function proposePinAssignments(context, instanceId, options = {}) {
     return count;
   }
   const attainable = orderedSignals.filter((s) => candidatesBySignalId.get(s.id)?.length);
+  const groupByInterfacePref = preferences?.groupByInterface === true;
+  const pinNumIndexByKey = new Map(profile2.data.pins.map((p) => [norm2(p.pinNumber), extractPinNumericIndex(p.pinNumber)]));
+  const maxSignalScoreById = /* @__PURE__ */ new Map();
   const groups = new Set(fixedInterfacePeripheral.keys());
   const upperScore = attainable.reduce((sum, signal) => {
     const group = signalIfaceGroupById.get(signal.id) ?? null;
-    const bonus = group && groups.has(group) ? 20 : 0;
+    const ifaceBonus = group && groups.has(group) ? 20 : 0;
+    const groupBonus = groupByInterfacePref && signal.data.interfaceId ? 10 : 0;
     if (group)
       groups.add(group);
-    return sum + candidatesBySignalId.get(signal.id)[0].option.score + bonus;
+    const maxForSig = candidatesBySignalId.get(signal.id)[0].option.score + ifaceBonus + groupBonus;
+    maxSignalScoreById.set(signal.id, maxForSig);
+    return sum + maxForSig;
   }, 0);
   let fullCoverage = false;
+  const backtrackCountBySignal = /* @__PURE__ */ new Map();
+  const prunedCountBySignal = /* @__PURE__ */ new Map();
+  const prunedReasonBySignal = /* @__PURE__ */ new Map();
+  const recordSignalContention = (signalId, kind, reason) => {
+    if (kind === "backtrack") {
+      backtrackCountBySignal.set(signalId, (backtrackCountBySignal.get(signalId) ?? 0) + 1);
+    } else {
+      prunedCountBySignal.set(signalId, (prunedCountBySignal.get(signalId) ?? 0) + 1);
+    }
+    if (!prunedReasonBySignal.has(signalId)) {
+      prunedReasonBySignal.set(signalId, reason);
+    }
+  };
   function runBacktrack(strictRequired) {
     function backtrack(idx, reqCount, totCount, totalScore) {
       if (foundComplete)
@@ -22098,18 +22416,27 @@ function proposePinAssignments(context, instanceId, options = {}) {
         return;
       }
       let remainingRequired = 0;
+      let maxRemainingScore = 0;
       for (let j = idx; j < orderedSignals.length; j += 1) {
-        if (orderedSignals[j].data.required)
+        const remSig = orderedSignals[j];
+        if (remSig.data.required)
           remainingRequired += 1;
+        maxRemainingScore += maxSignalScoreById.get(remSig.id) ?? 0;
       }
       if (reqCount + remainingRequired < bestRequiredCount) {
         return;
       }
       if (fullCoverage && totCount + orderedSignals.length - idx < attainable.length)
         return;
+      if (fullCoverage && totCount + orderedSignals.length - idx === attainable.length && totalScore + maxRemainingScore <= bestScore) {
+        prunedByForwardChecking += 1;
+        return;
+      }
       let selected = idx;
       let selectedTier = Number.POSITIVE_INFINITY;
       let selectedCount = Number.POSITIVE_INFINITY;
+      let selectedActiveIface = 0;
+      let selectedWeight = -1;
       let selectedDegree = -1;
       let selectedId = "";
       for (let i = idx; i < orderedSignals.length; i += 1) {
@@ -22117,17 +22444,24 @@ function proposePinAssignments(context, instanceId, options = {}) {
         const isViableReq = initiallyViableRequiredIds.has(candidateSig.id);
         const tier = strictRequired ? isViableReq ? 0 : 1 : 0;
         const count = countFeasible(candidateSig.id);
+        const candGroup = signalIfaceGroupById.get(candidateSig.id);
+        const activeIface = candGroup && usedIfacePeripheral.has(candGroup) ? 1 : 0;
+        const weight = (backtrackCountBySignal.get(candidateSig.id) ?? 0) + (prunedCountBySignal.get(candidateSig.id) ?? 0);
         const degree = degreeBySignalId.get(candidateSig.id) ?? 0;
-        const isBetter = tier < selectedTier || tier === selectedTier && (count < selectedCount || count === selectedCount && (!strictRequired && candidateSig.data.required !== orderedSignals[selected].data.required && candidateSig.data.required || candidateSig.data.required === orderedSignals[selected].data.required && (degree > selectedDegree || degree === selectedDegree && candidateSig.id.localeCompare(selectedId) < 0)));
+        const isBetter = tier < selectedTier || tier === selectedTier && (count < selectedCount || count === selectedCount && (!strictRequired && candidateSig.data.required !== orderedSignals[selected].data.required && candidateSig.data.required || candidateSig.data.required === orderedSignals[selected].data.required && (activeIface > selectedActiveIface || activeIface === selectedActiveIface && (weight > selectedWeight || weight === selectedWeight && (degree > selectedDegree || degree === selectedDegree && candidateSig.id.localeCompare(selectedId) < 0)))));
         if (selected === idx && i === idx) {
           selectedTier = tier;
           selectedCount = count;
+          selectedActiveIface = activeIface;
+          selectedWeight = weight;
           selectedDegree = degree;
           selectedId = candidateSig.id;
         } else if (isBetter) {
           selected = i;
           selectedTier = tier;
           selectedCount = count;
+          selectedActiveIface = activeIface;
+          selectedWeight = weight;
           selectedDegree = degree;
           selectedId = candidateSig.id;
         }
@@ -22145,6 +22479,7 @@ function proposePinAssignments(context, instanceId, options = {}) {
       const domain = (candidatesBySignalId.get(sig.id) ?? []).filter((candidate) => feasible(sig.id, candidate));
       if (strictRequired && sigIsViableReq && domain.length === 0) {
         prunedByForwardChecking += 1;
+        recordSignalContention(sig.id, "prune", "Sin pines factibles tras las asignaciones previas");
         [orderedSignals[idx], orderedSignals[selected]] = [
           orderedSignals[selected],
           orderedSignals[idx]
@@ -22215,6 +22550,8 @@ function proposePinAssignments(context, instanceId, options = {}) {
         if (useForwardChecking) {
           let remReqViable = 0;
           let remTotViable = 0;
+          let remViableReqCount = 0;
+          const remViableReqPins = strictRequired ? /* @__PURE__ */ new Set() : null;
           const trackGroupCap = currentGroups.length > 0;
           const forcedGroupCurrent = trackGroupCap && strictRequired ? currentGroups.map(() => 0) : null;
           let totalGroupedReqCurrent = 0;
@@ -22234,6 +22571,8 @@ function proposePinAssignments(context, instanceId, options = {}) {
                 if (!feasible(rem.id, rc))
                   continue;
                 remCount += 1;
+                if (remViableReqPins && remIsViableReq)
+                  remViableReqPins.add(rc.pinKey);
                 const applicableGroups = [];
                 for (let k = 0; k < rc.currentGroupIndices.length; k += 1) {
                   const gIdx = rc.currentGroupIndices[k];
@@ -22253,11 +22592,14 @@ function proposePinAssignments(context, instanceId, options = {}) {
               if (remCount === 0) {
                 if (strictRequired && remIsViableReq) {
                   forwardPruned = true;
+                  recordSignalContention(rem.id, "prune", "Dominio agotado al propagar restricciones de corriente/pines");
                   break;
                 }
               } else {
                 remTotViable += 1;
                 remReqViable += 1;
+                if (remIsViableReq)
+                  remViableReqCount += 1;
                 if (alwaysGrouped) {
                   totalGroupedReqCurrent += remCurrent;
                   groupedReqCurrents.push(remCurrent);
@@ -22269,18 +22611,35 @@ function proposePinAssignments(context, instanceId, options = {}) {
                 }
               }
             } else {
-              const remCount = countFeasible(rem.id);
+              let remCount = 0;
+              if (remList && remList.length > 0) {
+                for (let cIdx = 0; cIdx < remList.length; cIdx += 1) {
+                  const rc = remList[cIdx];
+                  if (!feasible(rem.id, rc))
+                    continue;
+                  remCount += 1;
+                  if (remViableReqPins && remIsViableReq)
+                    remViableReqPins.add(rc.pinKey);
+                }
+              }
               if (remCount === 0) {
                 if (strictRequired && remIsViableReq) {
                   forwardPruned = true;
+                  recordSignalContention(rem.id, "prune", "Sin pines compatibles tras asignar se\xF1ales vecinas");
                   break;
                 }
               } else {
                 remTotViable += 1;
                 if (rem.data.required)
                   remReqViable += 1;
+                if (remIsViableReq)
+                  remViableReqCount += 1;
               }
             }
+          }
+          if (!forwardPruned && strictRequired && remViableReqPins && remViableReqPins.size < remViableReqCount) {
+            forwardPruned = true;
+            recordSignalContention(sig.id, "prune", "Contenci\xF3n de pines f\xEDsicos: menos pines disponibles que se\xF1ales obligatorias pendientes");
           }
           if (!forwardPruned && trackGroupCap) {
             let totalHeadroom = 0;
@@ -22327,8 +22686,32 @@ function proposePinAssignments(context, instanceId, options = {}) {
         if (forwardPruned) {
           prunedByForwardChecking += 1;
         } else {
-          const bonus = activeIfacePeriph && cand.peripheralKey === activeIfacePeriph.peripheral ? 20 : 0;
-          backtrack(idx + 1, nextReq, nextTot, totalScore + cand.option.score + bonus);
+          const ifaceBonus = activeIfacePeriph && cand.peripheralKey === activeIfacePeriph.peripheral ? 20 : 0;
+          let groupBonus = 0;
+          if (groupByInterfacePref && sig.data.interfaceId) {
+            const candPinNum = pinNumIndexByKey.get(cand.pinKey) ?? null;
+            if (candPinNum !== null) {
+              let minDist = Number.POSITIVE_INFINITY;
+              for (const [otherId, otherCand] of currentAssignment.entries()) {
+                if (otherId === sig.id)
+                  continue;
+                if (signalMap.get(otherId)?.data.interfaceId !== sig.data.interfaceId)
+                  continue;
+                const otherNum = pinNumIndexByKey.get(otherCand.pinKey) ?? null;
+                if (otherNum !== null) {
+                  minDist = Math.min(minDist, Math.abs(candPinNum - otherNum));
+                }
+              }
+              if (minDist <= 2)
+                groupBonus = 10;
+              else if (minDist <= 4)
+                groupBonus = 5;
+            }
+          }
+          backtrack(idx + 1, nextReq, nextTot, totalScore + cand.option.score + ifaceBonus + groupBonus);
+          if (!foundComplete) {
+            recordSignalContention(sig.id, "backtrack", "Retroceso durante exploraci\xF3n de asignaciones");
+          }
         }
         currentAssignment.delete(sig.id);
         if (sigCurrent > 0 && cand.currentGroupIndices.length > 0) {
@@ -22441,12 +22824,135 @@ function proposePinAssignments(context, instanceId, options = {}) {
   const missingRole = unassignedRequiredSignals.some((id) => unknownFunctions.has(id));
   const hasInsufficientProfileData = missingRole || profile2.data.pins.length === 0 || unassignedRequiredSignals.length > 0 && profile2.data.completeness !== "complete";
   const solverStatus = hasInsufficientProfileData ? "INSUFFICIENT_DATA" : unassignedRequiredSignals.length === 0 && (fullCoverage || !budgetExhausted) ? "SOLVED" : budgetExhausted ? "SEARCH_BUDGET_EXCEEDED" : "PROVEN_UNSAT";
+  const allProposals = [...lockedProposalItems, ...proposals];
+  let matrixDraft;
+  if (solverStatus === "SOLVED") {
+    const newEntries = [
+      ...lockedMatrixEntries,
+      ...[...bestAssignment.entries()].map(([sigId, cand]) => ({
+        pinNumber: cand.option.pinNumber,
+        selectedFunction: cand.option.selectedFunction,
+        ...cand.option.peripheral ? { peripheral: cand.option.peripheral } : {},
+        ...cand.resourceKey ? { resourceKey: cand.resourceKey } : {},
+        signalId: sigId,
+        netName: signalMap.get(sigId)?.data.netName ?? null,
+        usage: "signal",
+        origin: assignmentOrigin,
+        confirmationStatus: "proposed"
+      }))
+    ];
+    const replacedPins = new Set(newEntries.map((entry) => norm2(entry.pinNumber)));
+    const mergedAssignments = [
+      ...keptExistingAssignments.filter((a) => !replacedPins.has(norm2(a.pinNumber))),
+      ...newEntries
+    ].sort((a, b) => a.pinNumber.localeCompare(b.pinNumber, void 0, { numeric: true }));
+    matrixDraft = {
+      schemaVersion: 1,
+      kind: "pin_matrix",
+      instanceId: instance.id,
+      componentId: instance.data.componentId,
+      profileId: profile2.id,
+      assignments: mergedAssignments,
+      ...matrix?.data.notes ? { notes: matrix.data.notes } : {}
+    };
+  }
+  const unmetPreferences = [];
+  if (preferences && solverStatus === "SOLVED") {
+    const usedPinKeys = /* @__PURE__ */ new Set();
+    for (const [sigId, cand] of bestAssignment.entries()) {
+      usedPinKeys.add(cand.pinKey);
+      const pin = pinByKey.get(cand.pinKey);
+      if (avoidPinSet.has(cand.pinKey)) {
+        unmetPreferences.push({
+          preference: "avoidPins",
+          signalId: sigId,
+          pinNumber: cand.option.pinNumber,
+          detail: `No hubo alternativa factible fuera de avoidPins para \xAB${signalMap.get(sigId)?.data.name ?? sigId}\xBB (se asign\xF3 ${cand.option.pinNumber}).`
+        });
+      }
+      if (preferences.avoidWarningPins && pin && pinHasWarningRestriction(pin, profile2)) {
+        unmetPreferences.push({
+          preference: "avoidWarningPins",
+          signalId: sigId,
+          pinNumber: cand.option.pinNumber,
+          detail: `La se\xF1al \xAB${signalMap.get(sigId)?.data.name ?? sigId}\xBB tuvo que usar ${cand.option.pinNumber}, que tiene advertencias o reserva de firmware.`
+        });
+      }
+    }
+    if (preferredPinSet.size > 0 && bestAssignment.size > 0 && ![...preferredPinSet].some((p) => usedPinKeys.has(p))) {
+      unmetPreferences.push({
+        preference: "preferredPins",
+        detail: "Ninguno de los pines en preferredPins pudo utilizarse respetando las restricciones obligatorias."
+      });
+    }
+    if (groupByInterfacePref) {
+      const pinsByInterface = /* @__PURE__ */ new Map();
+      for (const [sigId, cand] of bestAssignment.entries()) {
+        const iface = signalMap.get(sigId)?.data.interfaceId;
+        if (!iface)
+          continue;
+        const num = pinNumIndexByKey.get(cand.pinKey);
+        if (num === null || num === void 0)
+          continue;
+        const list = pinsByInterface.get(iface) ?? [];
+        list.push(num);
+        pinsByInterface.set(iface, list);
+      }
+      for (const [iface, nums] of pinsByInterface.entries()) {
+        if (nums.length < 2)
+          continue;
+        const span = Math.max(...nums) - Math.min(...nums);
+        if (span > 4) {
+          unmetPreferences.push({
+            preference: "groupByInterface",
+            detail: `La interfaz ${iface} qued\xF3 distribuida en un rango de ${span} pines al no existir agrupaci\xF3n m\xE1s cercana compatible.`
+          });
+        }
+      }
+    }
+  }
+  const diagnosticCauses = [];
+  for (const conflictItem of conflicts) {
+    const firstSigId = conflictItem.signalIds[0];
+    const firstSig = signalMap.get(firstSigId);
+    const cands = candidatesBySignalId.get(firstSigId) ?? [];
+    const kind = solverStatus === "SEARCH_BUDGET_EXCEEDED" ? "search_budget" : cands.length === 0 ? "no_compatible_pin" : conflictItem.reason.toLowerCase().includes("banco") || conflictItem.reason.toLowerCase().includes("vddio") ? "bank_voltage_conflict" : conflictItem.reason.toLowerCase().includes("perif\xE9rico") ? "peripheral_conflict" : "resource_conflict";
+    diagnosticCauses.push({
+      kind,
+      signalIds: conflictItem.signalIds,
+      detail: conflictItem.reason,
+      ...conflictItem.suggestions?.[0] ? { suggestedAction: conflictItem.suggestions[0] } : {
+        suggestedAction: kind === "no_compatible_pin" ? `Verifica el perfil de pines o el protocolo/tensi\xF3n de \xAB${firstSig?.data.name ?? firstSigId}\xBB.` : "Revisa pines ocupados, fija manualmente las se\xF1ales cr\xEDticas o usa recalculateUnconfirmed: true."
+      }
+    });
+  }
+  const bottlenecks = solverStatus === "SEARCH_BUDGET_EXCEEDED" ? pendingSignals.map((sig) => ({
+    signalId: sig.id,
+    signalName: sig.data.name,
+    backtrackCount: backtrackCountBySignal.get(sig.id) ?? 0,
+    prunedCount: prunedCountBySignal.get(sig.id) ?? 0,
+    primaryReason: prunedReasonBySignal.get(sig.id) ?? "Alta ramificaci\xF3n en el \xE1rbol de b\xFAsqueda de pines"
+  })).filter((b) => b.backtrackCount > 0 || b.prunedCount > 0).sort((a, b) => b.backtrackCount + b.prunedCount - (a.backtrackCount + a.prunedCount) || a.signalId.localeCompare(b.signalId)).slice(0, 5) : [];
+  if (solverStatus === "SEARCH_BUDGET_EXCEEDED" && diagnosticCauses.length === 0) {
+    diagnosticCauses.push({
+      kind: "search_budget",
+      signalIds: bottlenecks.map((b) => b.signalId),
+      detail: `Se agot\xF3 el presupuesto de ${stateLimit} estados antes de completar la b\xFAsqueda; esto no demuestra inviabilidad.`,
+      suggestedAction: bottlenecks.length > 0 ? `Fija primero con lockedAssignments las se\xF1ales con mayor contenci\xF3n (${bottlenecks.slice(0, 3).map((b) => b.signalName).join(", ")}) o ejecuta local_propose_pinout con mayor presupuesto.` : "Fija las se\xF1ales cr\xEDticas con lockedAssignments o ejecuta local_propose_pinout."
+    });
+  }
+  const diagnostics2 = {
+    summary: solverStatus === "SOLVED" ? unmetPreferences.length > 0 ? `Soluci\xF3n factible encontrada con ${unmetPreferences.length} preferencia(s) suave(s) no satisfecha(s).` : "Soluci\xF3n factible encontrada respetando todas las restricciones." : solverStatus === "SEARCH_BUDGET_EXCEEDED" ? `Presupuesto de b\xFAsqueda agotado (${nodesVisited}/${stateLimit} estados). No demuestra inviabilidad.` : solverStatus === "INSUFFICIENT_DATA" ? "Datos insuficientes en el perfil o se\xF1ales para determinar factibilidad." : `No existe asignaci\xF3n factible (${diagnosticCauses.length} causa(s) identificada(s)).`,
+    causes: diagnosticCauses,
+    ...bottlenecks.length > 0 ? { bottlenecks } : {},
+    ...unmetPreferences.length > 0 ? { unmetPreferences } : {}
+  };
   return {
     status: solverStatus,
     instanceId,
     refDes: instance.data.refDes,
     profileId: profile2.id,
-    proposals,
+    proposals: allProposals,
     solver: {
       status: solverStatus,
       statesVisited: nodesVisited,
@@ -22456,6 +22962,8 @@ function proposePinAssignments(context, instanceId, options = {}) {
     },
     unassignedRequiredSignals,
     ...conflicts.length > 0 ? { conflicts } : {},
+    ...matrixDraft ? { matrixDraft } : {},
+    diagnostics: diagnostics2,
     notes: [
       ...solverStatus === "SEARCH_BUDGET_EXCEEDED" ? [
         "Presupuesto agotado. No se garantiza la puntuaci\xF3n \xF3ptima ni se demuestra inviabilidad."
@@ -27744,6 +28252,8 @@ function computeBomModel(input) {
     const neededQty = row.quantityPurchase * scenario.boards;
     const moq = Math.max(row._moq, resolveMoqFromBreaks(row._breaks));
     const totalPurchaseQty = neededQty > 0 ? Math.max(neededQty, moq) : 0;
+    if (moq > 1 && totalPurchaseQty === moq)
+      row.requestedQtyPerBoard = row.quantityPurchase;
     if (moq > 1 && neededQty > 0 && totalPurchaseQty > neededQty) {
       row.quantityPurchase = Number((totalPurchaseQty / scenario.boards).toFixed(4));
     }
@@ -33375,6 +33885,9 @@ function createMcpLocalHandler(options) {
         const instanceId = asString(args.instanceId, "instanceId");
         const includeSignalIds = Array.isArray(args.includeSignalIds) ? args.includeSignalIds.filter((s) => typeof s === "string") : void 0;
         const maxStates = typeof args.maxStates === "number" ? args.maxStates : void 0;
+        const recalculateUnconfirmed = typeof args.recalculateUnconfirmed === "boolean" ? args.recalculateUnconfirmed : void 0;
+        const lockedAssignments = Array.isArray(args.lockedAssignments) ? args.lockedAssignments.filter((item) => Boolean(item && typeof item === "object" && typeof item.signalId === "string" && typeof item.pinNumber === "string")) : void 0;
+        const preferences = args.preferences && typeof args.preferences === "object" ? args.preferences : void 0;
         const [entities, relations] = await Promise.all([
           client.listAllEntities(projectId),
           client.listProjectRelations(projectId)
@@ -33382,7 +33895,10 @@ function createMcpLocalHandler(options) {
         const context = assemblePinoutContextFromEntities(projectId, entities, relations);
         const proposal = proposePinAssignments(context, instanceId, {
           ...includeSignalIds ? { includeSignalIds } : {},
-          ...maxStates !== void 0 ? { maxStates } : {}
+          ...maxStates !== void 0 ? { maxStates } : {},
+          ...recalculateUnconfirmed !== void 0 ? { recalculateUnconfirmed } : {},
+          ...lockedAssignments ? { lockedAssignments } : {},
+          ...preferences ? { preferences } : {}
         });
         const fingerprint = semanticFingerprint({
           engineVersion: ENGINEERING_EVALUATOR_VERSION,
@@ -33390,6 +33906,9 @@ function createMcpLocalHandler(options) {
           tool: name,
           instanceId,
           maxStates: maxStates ?? null,
+          recalculateUnconfirmed: recalculateUnconfirmed ?? false,
+          lockedAssignments: lockedAssignments ?? [],
+          preferences: preferences ?? null,
           solverStatus: proposal.solver?.status ?? proposal.status,
           proposals: proposal.proposals,
           unassignedRequiredSignals: proposal.unassignedRequiredSignals

@@ -2,7 +2,20 @@
 
 > Use this methodology alongside `get_power_budget` to eliminate hidden power bottlenecks before schematic capture.
 
-## 1. Worst-Case vs Typical Engineering Checkpoints
+## 1. Standard Topology Selection & Baseline Margins (IPC-9592B / JEDEC JESD51 / ISO 16750-2 / IEC 61000-4-5)
+
+Use these objective criteria so different agents design consistent power trees before component selection:
+
+| Condition / Need | Preferred `topology` | Baseline Margin & Rationale |
+| :--- | :--- | :--- |
+| `Vin_min > Vout_max + V_headroom` with significant step-down or load power (`(Vin_max - Vout) × I_out` exceeds thermal budget or efficiency matters) | `buck` | >= 20–30% continuous current headroom (IPC-9592B); `Tj <= Tj_max - 20 °C` at `Tamb_max` |
+| `Vin_max < Vout_min` | `boost` | Account for input current amplification `I_in ≈ (Vout × I_out) / (η × Vin_min)` and inductor `Isat` at startup |
+| Input range crosses output (`Vin_min < Vout < Vin_max`, e.g., 1S Li-Ion `3.0–4.2 V` -> `3.3 V`) | `buck_boost` | Avoid LDO brownout at low SOC or overvoltage near full charge |
+| Low dropout (`Vin_min >= Vout_max + V_do`), low dissipated power (`Tj <= Tj_max - 20 °C`), or low-noise analog/RF post-regulation after a switching pre-regulator | `ldo` | Check worst-case dropout `Vin_min - Vout_max` (`PWR-005`) and thermal dissipation at `Vin_max`, `I_out_max`, `Tamb_max` (JEDEC JESD51-3/-7/-12) |
+| Gated power domain (disabled in `sleep` to cut leakage) on an existing regulated rail | `load_switch` | Model `Rds_on` drop, soft-start inrush, and `reverseA` / back-powering when disabled (`PWR-026`) |
+| Unregulated direct feed / bus pass-through (with protection) | `direct` | Apply domain transient envelope (ISO 16750-2 / ISO 7637-2 automotive crank & load-dump; IEC 61000-4-5 industrial 24 V surge) |
+
+## 2. Worst-Case vs Typical Engineering Checkpoints
 
 | Parameter | What to Model | Why Typical Values Fail |
 |---|---|---|
@@ -15,20 +28,20 @@ For stage-only efficiency add `Vin × Iq` separately. Total efficiency already i
 
 Treat PCB and JEDEC-based derating factors in the engine as project assumptions requiring board validation. For ΨJT, retain the report reference, ambient, measured top temperature, dissipated chip power and coefficient. Verify the actual board, workload and mode. A single observation cannot establish coverage of another ambient, mode or interval. When coverage is missing, require an applicable model or further measurements.
 
-## 2. Power Sequencing & Protection Review
+## 3. Power Sequencing & Protection Review
 
 1. **Sequencing dependencies:** Check MCU/FPGA core (`1.0 V`/`1.2 V`/`1.8 V`) vs I/O (`3.3 V`) power-up/down order, `PG` -> `EN` daisy-chains, and back-feeding via ESD clamp diodes when one rail is unpowered.
 2. **Inrush & hot-plug transients:** Account for input bulk capacitance on USB-C, 24 V buses, and hot-swapped packs; flag uncontrolled voltage overshoot (MLCC ringing) or source OC trips.
 3. **Sleep & leakage paths:** Include voltage dividers, pull-ups across rails, load switches, and charger reverse leakage when auditing µA-level battery budgets.
 
-## 3. Resolving `PWR-001..PWR-036` Diagnostics
+## 4. Resolving `PWR-001..PWR-036` Diagnostics
 
 - **Rail overload or insufficient design margin:** Split high-current loads, upgrade regulator stage, or revise worst-case duty cycle with explicit evidence.
 - **LDO dropout or thermal violations:** The engine evaluates dropout at worst case, `Vin_min - Vout_max` (output tolerance is a physical range, also propagated to chained rails), against the declared dropout at the operating current — a nominally sufficient margin can still fail PWR-005. Switch to Buck pre-regulation or lower the worst-case drop before the final LDO cleanup stage.
 - **Missing mode coverage / disconnected loads:** Ensure every active hardware block in `get_architecture_overview` maps to a power load or explicitly declared unpowered passive role.
 - **Traceability:** Link critical rails and thermal limits to corresponding `REQ-*` items via `mutate_project` (`"create_relation"`) or `create_proposal`.
 
-## 4. Physical analysis
+## 5. Physical analysis
 
 Check assumptions against independent equations and the actual component data. For a resistive load through a fixed-efficiency buck, verify maximum input current using `Vout_max² / (R × efficiency × Vin_min)`. Treat input sources as independent unless correlation is proven. The engine limits peak evaluations to 256 corner and ramp combinations per mode. If the limit is exceeded, the envelope remains unresolved.
 
