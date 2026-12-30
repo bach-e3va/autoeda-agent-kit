@@ -421,13 +421,13 @@
       "mcpMinVersion": "4.0.0",
       "publishedAt": "2026-12-29",
       "changelog": "3.1.0 · Estandarización de bloques (IEC 81346-1/-2), enlaces/buses (IEC 61082-1 / ICD), matriz de acondicionamiento/protección/fidelidad progresiva (IEC 61000-4-x, IEC 60664-1, ISO/IEC/IEEE 15288), eliminación de doble cómputo compute_context+validate_project, y flags ligeros includeInterfaceContracts + findingsLimit/findingsOffset. Reglas ARC-017 a ARC-026.",
-      "sha256": "3884536ceed2b4d4a7cb98368df93499695fbb8dffd6c32aef09b62a669bcec6",
+      "sha256": "5daf008ebecfe8ce6c3e44f7506699701a59c46139f3dc108607aedb90272aac",
       "files": [
         {
           "path": "SKILL.md",
           "url": "skills/autoeda-architecture/SKILL.md",
-          "sha256": "3884536ceed2b4d4a7cb98368df93499695fbb8dffd6c32aef09b62a669bcec6",
-          "bytes": 6999
+          "sha256": "5daf008ebecfe8ce6c3e44f7506699701a59c46139f3dc108607aedb90272aac",
+          "bytes": 7747
         },
         {
           "path": "AGENTS.md",
