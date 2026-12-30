@@ -59,7 +59,7 @@ Prefer a focused `?toolset=<profile>` URL parameter to reduce schema tokens; unk
 
 ### 3. Batch Mutations, Correlation & Governance
 
-- **`propose` (default):** use `create_proposal` (`dryRun: true`, `tempId`/`$tempId`, `dataPatch`).
+- **`propose` (default):** use `create_proposal` (`dryRun: true`, `tempId`/`$tempId`, `dataPatch`). Write `title` and `description` in plain electronics engineering language for human review (state affected blocks, signals, rails, MPNs, electrical rationale, and impact — avoid internal storage/schema jargon like `D1`, `dataPatch`, `railId`, or raw JSON key names).
 - **`edit`:** use `mutate_project` (`idempotencyKey`: `ts:<unix_ms>:<id>` or UUIDv7, max 10 ops, `expectedVersion`).
 - **Correlation (`reviewContext`):** attach optional `reviewContext` (`snapshotId`, `findingIds`, `missingDataRequestIds`, `gate: "FSD" | "PDR" | "CDR"`, `decisionRequested`, `correlationId`) to `create_proposal`, `submit_technical_evidence`, `add_comment`, and `manage_task`.
 - **Strict governance:** Never set `verificationState: "human_verified"`, `requirement.state: "Aprobado"`, `fw_test_case` `passed`/`waived`, or `waived` findings; never approve proposals/baselines/pin revisions/`sync_diff_sets`; never self-assign tasks.
