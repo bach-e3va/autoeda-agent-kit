@@ -4,7 +4,7 @@
 
 ## 1. Persistent UID Tracking (`AutoEDA_*` Properties)
 
-When exporting netlists (`export_cad` with `scope: "project"` or `"pinout"`), AutoEDA injects immutable identifiers so 3-way synchronization survives schematic re-annotation:
+When exporting netlists (`export_cad` with `scope: "project"` or `"pinout"`), AutoEDA injects immutable identifiers to match entities after schematic re-annotation. A three-way comparison also needs an independent synchronized revision:
 
 - `AutoEDA_InstanceId`: binds physical schematic symbols (`U1`, `R12`, `C4`) to `component_instance` entities.
 - `AutoEDA_ComponentId`: binds symbol instances to catalog/ActiveBOM parts (`component`).
@@ -21,6 +21,12 @@ Never manually strip `AutoEDA_*` attributes in KiCad or EasyEDA Pro symbols; oth
 | `CAD-011..CAD-015` | KiCad `.kicad_pro`/`.kicad_sch` structural contracts, board layer stack / impedance / differential specs, UID consistency, and pending `sync_diff_sets` alerts | Complete `cad_pcb_spec` constraints and resolve queued `sync_diff_sets` in UI |
 | `CAD-PASSIVE-001..004` | Presence of external support passives in CAD netlist: I2C pull-ups, IC decoupling capacitors, crystal load capacitors, reset/strapping resistors | Add missing passives in schematic or verify ref prefix/net bindings |
 | `XMOD-009..XMOD-016` | Cross-module parity between Pinout revisions, BOM selection (`XMOD-PIN-BOM`), CAD symbols/nets, and Firmware hardware bindings | Re-run `validate_project` after Pinout, Component, or CAD edits |
+
+### PCB constraints in project exports
+
+Keep `autoeda-pcb-constraints-v1` and its `canonicalHash` with the exported revision. Check `summary.appliedRules` and `summary.dataRequired`, then review `warnings`, `netClasses`, `differentialPairs`, `groundDomains`, `groundCrossings` and `protections`. Verify TVS or filter placement near the connector in CAD. An impedance target alone cannot determine pair width or gap.
+
+IPC-2221 guidance depends on the declared copper, voltage and coating. Request missing evidence instead of inferring certification or substituting geometry. Review applicable IEC 62368-1 and IEC 60664-1 requirements separately, including altitude and pollution degree.
 
 ## 3. Agent Sync & Diff Queue Workflow
 

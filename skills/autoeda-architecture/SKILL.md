@@ -8,7 +8,7 @@ license: MIT
 compatibility: AutoEDA MCP >= 4.0.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "3.1.0"
+  version: "3.2.0"
 ---
 
 # AutoEDA Architecture & ICD
@@ -36,11 +36,13 @@ Design and audit electronic block diagrams, electrical interfaces (ICD), and det
    - Model **functional channels and shared buses**, never individual pin wires (e.g., 1 I²C `bus` instead of separate `SDA`/`SCL` lines; bundle related GPIO/analog lines with `signalCount` and leave pin-level nets to Pinout).
    - Use `data.kind: "connection"` for 1:1 point-to-point links (power rails with `railId`, UART, USB, SWD/JTAG, clock, RF, analog channel, control/reset) and `data.kind: "bus"` for shared multipoint topologies (`I²C`, `SMBUS`, multi-slave `SPI`/`QSPI`, `CAN`/`CAN-FD`, `RS-485`/`422`, `I²S`/`TDM`) with explicit `members[]` (`blockId`, `portId`, `role`).
    - Always use official `connectionType`/`busType` presets (`Alimentación`, `I²C`, `SPI`, `UART`, `CAN`, `USB`, `I²S`, `Ethernet`, `RS-485`, `LIN`, `SWD/JTAG`, `MIPI`, `PWM`, `GPIO`, `Reloj`, `RF`, `Señales digitales`, `Señales analógicas`), set `protocolId` on typed buses, wire `fromPortId`/`toPortId` and `railId` on power feeds from the first batch, and declare `medium`, `connectorAssembly`, and boundary `conditioning[]` on external links (see [Buses and ICD](references/buses-and-icd.md)).
-4. **Interface Contract v2:** For I2C/SMBus, SPI/QSPI/OSPI, UART, I2S/TDM, CAN/CAN-FD (including common-mode window `busBiasMin/Max`, `groundPotentialDifferenceMin/Max`, `commonModeNoise`, `commonModeMin/Max` checked by `IC-CAN-PHYSICAL`), and RS-485/422, populate `interfaceContract` with `contractVersion: 2`, typed profile, endpoint/segment IDs, and evidence refs. Inspect `interfaceContracts` lightly via `get_architecture_overview({ projectId, includeIcd: false, includeFindings: false, includeInterfaceContracts: true })`.
+4. **Interface Contract v2:** For I2C/SMBus, SPI/QSPI/OSPI, UART, I2S/TDM, CAN/CAN-FD (including common-mode window `busBiasMin/Max`, `groundPotentialDifferenceMin/Max`, `commonModeNoise`, `commonModeMin/Max` checked by `IC-CAN-PHYSICAL`), RS-485/422, `ANALOG`, `USB`, `USB_PD`, `PWM` and `GPIO_CTRL`, populate `interfaceContract` with `contractVersion: 2`, typed profile, endpoint/segment IDs, and evidence refs. Inspect `interfaceContracts` lightly via `get_architecture_overview({ projectId, includeIcd: false, includeFindings: false, includeInterfaceContracts: true })`.
+   - Use the five additional profiles only for explicit contracts or critical controls. Keep simple signals unblocked. Report `DATA_REQUIRED` when a required limit or evidence is missing.
 5. **Single Atomic Batch Persistence & Traceability:** Create blocks (with their ports), connections/buses (with `fromPortId`/`toPortId` and `railId`), and traceability relations (`allocates`/`implements` to `REQ-*`, rail links to `PWR-*`) in **one** `create_proposal` (`propose`) or `mutate_project` (`edit`) batch using `tempId` / `$<tempId>` to avoid multi-round recomputes.
 6. **Verify ERC & Cross-Module (No Duplicate Compute):**
    - After writes, run **one** `compute_context({ projectId, module: "architecture", includeIcd: false, includeLayout: false, findingsLimit: 50 })` — it already materializes and returns `ARC-001..ARC-026` findings. Do **not** also call `validate_project({ projectId, module: "architecture" })` right afterward (that triggers a redundant full server evaluation).
    - Call `validate_project({ projectId, module: "cross_module" })` only at milestone/gate checks to evaluate `XMOD-001..XMOD-017` and `XMOD-PIN-BOM`. Review `XMOD-017` at project level and inspect the specific requirement IDs it identifies; an allocation alone does not establish which input limit was violated.
+7. **Optional trade studies.** Use `get_architecture_overview({ projectId, detail: "summary", includeIcd: false, includeFindings: false })` to inspect `tradeStudies`. Compare `winnerId`, `selectedAlternativeId`, `sensitivityMarginPct` and `diagnostics`. Request `detail: "full"` for scores and evidence. Follow the [decision workflow](references/buses-and-icd.md) for drafts.
 
 ## 3. Domain Rules & Governance
 

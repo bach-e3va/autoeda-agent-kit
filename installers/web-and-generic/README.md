@@ -5,7 +5,7 @@ Los clientes web **no** disponen de acceso al sistema de archivos local, CLI ni 
 ## Alcance real en clientes web
 
 - **No automatizable por el agente:** escribir carpetas de Skills en disco, ejecutar `scripts/install.mjs` / `npx skills`, editar configuración MCP o completar el inicio de sesión OAuth en el navegador.
-- **Automatizable tras la conexión manual:** leer los Skills adjuntados en el proyecto/chat y verificar el servidor MCP en vivo mediante `get_workspace_info` (**47 herramientas** en catálogo completo y permisos efectivos).
+- **Automatizable tras la conexión manual:** leer los Skills adjuntados en el proyecto/chat y verificar el servidor MCP en vivo mediante `get_workspace_info` (**51 herramientas** en catálogo completo y permisos efectivos).
 
 ## Descarga e importación manual de paquetes ZIP
 

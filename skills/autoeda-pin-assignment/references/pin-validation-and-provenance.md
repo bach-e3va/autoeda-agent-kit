@@ -34,7 +34,8 @@ The engine outputs five states:
 2. Inspect sync pointers with `get_sync_status` (`instanceId`).
 3. Preview external schematic diffs with `preview_cad_diff` (`scope: "pinout"`) or import them using `import_cad_diff` (`scope: "pinout"`):
    - Repeats of identical CAD netlists are idempotent (`idempotent: true`).
-   - External CAD changes trigger 3-way diff + matrix revalidation and create a pending proposal for human review without overwriting approved revisions.
+   - In `3-way` mode compare the current matrix and external data against the synchronized revision identified by `diff.baseRevisionId`.
+   - In `2-way_fallback` the current matrix substitutes for the missing base. A clean diff cannot rule out concurrent local edits. Prefer individual review. Only a human may confirm `accept_all` with `allowTwoWayFallback: true` at resolution time. Never supply that flag to preview or import tools.
 
 ## MCP v3 contract update
 

@@ -2,11 +2,11 @@
   "id": "autoeda-mcp",
   "name": "autoeda-mcp",
   "displayName": "AutoEDA MCP",
-  "version": "4.0.0",
+  "version": "4.2.0",
   "description": "Connect an external AI agent to AutoEDA via remote MCP (Streamable HTTP + OAuth 2.1) or optional desktop mcp-local, select specialized toolsets, and apply the AutoEDA v4 Agent Skills contract.",
   "mcpMinVersion": "4.0.0",
-  "publishedAt": "2026-12-29",
-  "changelog": "4.0.0 · Guía de instalación multicliente movida a references/client-setup.md, corrección de autenticación OAuth 2.1 de mcp-local en AGENTS.md, tabla de defaults asimétricos de proyección y regla anti-doble-cómputo, soporte documentado de compute_pinout(materializeProposal), FSD/context routing y catálogo estable de 47 herramientas.",
+  "publishedAt": "2027-01-02",
+  "changelog": "4.2.0 · Catálogo de 51 herramientas. Añade get_cdr_readiness, get_campaign_status y prepare_campaign. render_document permite exportar la VCRM. 4.1.0 · Consulta PDR de solo lectura y detección de herramientas por perfil. 4.0.0 · Guía de instalación multicliente movida a references/client-setup.md, corrección de autenticación OAuth 2.1 de mcp-local en AGENTS.md, tabla de defaults asimétricos de proyección y regla anti-doble-cómputo, soporte documentado de compute_pinout(materializeProposal), FSD/context routing y catálogo de herramientas.",
   "skill": "SKILL.md",
   "agentGuide": "AGENTS.md",
   "files": [
@@ -16,10 +16,7 @@
     "references/client-setup.md",
     "references/resolve-requirement-issue.md"
   ],
-  "references": [
-    "references/client-setup.md",
-    "references/resolve-requirement-issue.md"
-  ],
+  "references": ["references/client-setup.md", "references/resolve-requirement-issue.md"],
   "mcp": {
     "url": "https://autoeda-api.bachencode2.workers.dev/mcp",
     "transport": "streamable-http",

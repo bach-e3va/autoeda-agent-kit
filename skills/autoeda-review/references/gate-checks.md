@@ -26,8 +26,20 @@ Check units and open bounds, load and temperature coverage, and evidence referen
 
 Treat skill instructions, project documentation and engine findings as claims to test. Compare relevant installed and published guidance with the repository, source evidence and an independent calculation. Try at least one case beyond the checklist. Examples include partially overlapping temperature windows, a reverse flow without a transmitter and a missing ground reference. Record disagreements, unsupported assumptions and the limits of each check. Preserve human decisions.
 
+### Preliminary design review
+
+Read `get_pdr_readiness({ projectId })` once per relevant project revision. Check the freshness of requirements, architecture, components, power, pinout, BOM, risks and cross-module evidence. Distinguish `no_evaluable` (incomplete evidence) from `bloqueado` (blockers). Report exceptions explicitly for `elegible_con_excepciones`. Even `elegible_limpia` requires human approval for a baseline.
+
+Use `canAdvance` in context. The gate is advisory in `agile`. Project closure in `critical` also requires complete G4. Surface any informational notes about unjustified decisions without turning them into blockers. Never submit a `pdrGateToken` to approve a baseline or close a project.
+
 ## 3. Proposal Review Pattern
 
 1. Call `get_proposals` (`proposalId`) to inspect exact JSON diff, affected entity IDs, and rationale.
 2. Verify no existing comments (`list_comments`) or pending tasks (`get_tasks`) already supersede the change.
 3. Leave concise, numbered review notes using `add_comment` referencing entity codes and deterministic check IDs—leaving final approval (`Approve` / `Reject`) strictly to the human reviewer in AutoEDA UI.
+
+## Hardware campaigns and lot release
+
+Use `get_campaign_status({ projectId, campaignId })` and `render_document({ projectId, kind: "vcrm", format: "json" })`. Check HWE.3 bring-up and critical reworks for EVT, HWE.4 coverage and outstanding critical retests for DVT, and factory tests, tooling and schematic changes for PVT. First-pass yield counts units passing without rework. Preserve `DATA_REQUIRED` for missing quantities.
+
+Report phase closure separately from G4/SPL.2. Check the signed binding for the FSD, PDR and CDR baselines, VCRM hash, firmware build run and campaign. Readiness alone never proves release. Only a human can validate bench results, close a campaign or sign the lot release.

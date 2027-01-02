@@ -4,6 +4,8 @@ Read `SKILL.md` first. Connect via `https://autoeda-api.bachencode2.workers.dev/
 
 ## Rules
 
+- Use `get_pdr_readiness` only when advertised. Never approve a PDR baseline or choose a Trade Study alternative.
+
 - Use remote MCP as the authoritative source. The official optional `autoeda-bridge mcp-local` (`stdio`) router reuses OAuth 2.1 MCP authorization (`~/.autoeda/mcp-oauth.json`) for local preliminary compute (`authoritative: false`); legacy `abridge_*` Bridge credentials apply only to local KiCad/EasyEDA/ESP-IDF folders — never replace D1, use human cookies as technical credentials, write OAuth tokens to configs, or overwrite unrelated MCP servers.
 - Install complete skill folders (`SKILL.md`, `AGENTS.md`, `manifest.json`, `references/`).
 - Startup in one call via `get_workspace_info` (pass `projectId` if known).

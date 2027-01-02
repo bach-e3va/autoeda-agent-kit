@@ -4,6 +4,8 @@ Read `SKILL.md` first (and `autoeda-mcp` for current MCP rules and compatibility
 
 ## Rules
 
+- Agents may propose `trade_study` drafts and evaluations only. Never select an alternative, supply decision fields or reopen a human decision.
+
 - Start with lightweight `get_architecture_overview({ projectId, includeIcd: false, includeFindings: false })`; run `compute_context({ projectId, module: "architecture" })` only if `MISSING`/`STALE` (never `force: true` on `FRESH`). Use `includeInterfaceContracts: true` (in `summary`) to audit bus contracts without downloading `detail: "full"`, and `findingsLimit`/`findingsOffset` to bound ERC output.
 - Partition hardware blocks using IEC 81346-1/-2 & IEC 61082-1 (`references/block-partitioning-iec81346.md`) mapped to official `data.category` presets and `data.blockType` (`functional` | `physical` | `external`); never model software layers (`L0/L1/L2`) or passive micro-blocks.
 - Model links as functional channels (`connection` for 1:1 links with `railId`/`fromPortId`/`toPortId`) and shared multipoint `bus` entities (never individual pin wires; use `signalCount` and official presets + `protocolId` per `references/buses-and-icd.md`).

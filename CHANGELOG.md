@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Unreleased]
 
+## [4.2.0] - 2027-01-02
+
+- El catálogo completo reúne 51 herramientas MCP. Incluye consultas PDR, CDR y de campañas, preparación de borradores y observaciones, y exportación de la VCRM con `render_document`.
+- Se sincronizan las diez skills y el Integration Bridge de AutoEDA 4.2.0. Las guías distinguen la preparación de evidencias del cierre de fase y la liberación de lote, que requieren firma humana.
+
 ## [4.1.0] - 2026-12-29
 
 - Sincronización de Skills y Bridge autocontenido desde AutoEDA `v4.1.0` (`d071845`): `autoeda-workflow` 1.7.3, `autoeda-requirements` 4.2.3, `autoeda-architecture` 3.1.0, `autoeda-power` 4.2.2, `autoeda-components` 3.1.0, `autoeda-pin-assignment` 3.1.2 y `autoeda-review` 3.7.2.

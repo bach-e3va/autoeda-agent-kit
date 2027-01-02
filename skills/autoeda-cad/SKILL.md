@@ -2,18 +2,18 @@
 name: autoeda-cad
 description: >-
   Organize schematic sheets, symbols, nets, and PCB specs; run deterministic CAD
-  validation (CAD-001..CAD-015); export/import UID-tracked 3-way diffs for KiCad and EasyEDA;
+  validation (CAD-001..CAD-015); export/import UID-tracked diffs for KiCad and EasyEDA;
   inspect pending sync diff queues and import external ERC/DRC reports into AutoEDA via MCP.
 license: MIT
-compatibility: AutoEDA MCP >= 3.0.0 (Streamable HTTP + OAuth 2.1).
+compatibility: AutoEDA MCP >= 4.0.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "3.0.0"
+  version: "3.1.0"
 ---
 
 # AutoEDA CAD Integration & Governance
 
-Organize schematic/PCB metadata, maintain 3-way KiCad 9 / EasyEDA Pro synchronization, and run deterministic checks (`CAD-001..CAD-015`, `XMOD-009..XMOD-011`, `XMOD-014..XMOD-016`) using `toolset=cad` and `autoeda-mcp`.
+Organize schematic/PCB metadata, maintain KiCad 9 / EasyEDA Pro synchronization, and run deterministic checks (`CAD-001..CAD-015`, `XMOD-009..XMOD-011`, `XMOD-014..XMOD-016`) using `toolset=cad` and `autoeda-mcp`.
 
 ## 1. Context Loading
 
@@ -25,8 +25,10 @@ Organize schematic/PCB metadata, maintain 3-way KiCad 9 / EasyEDA Pro synchroniz
 1. **Structural CAD Entities:** Propose `cad` entities (`cad_schematic_sheet`, `cad_symbol_instance`, `cad_net`, `cad_pcb_spec` with `boardWidthMm`/`boardHeightMm`) via `create_proposal` (`propose`) or `mutate_project` (`edit`), mapping symbols to `componentId`/`instanceId` and nets to `signalId`/`interfaceId`/`railId`.
 2. **Export vs Sync Recording (Strict Separation):**
    - Generate canonical `.net` / `.enet.json` or exchange JSON without DB writes via `export_cad({ scope: "project" | "pinout", projectId, cadTool, outputMode })`.
+   - For KiCad or EasyEDA Pro, use `scope: "project"` and `outputMode: "artifact"` or `"both"`. Inspect `artifact.pcbConstraintsFile` for `autoeda-pcb-constraints.json`. The default summary omits the artifact.
    - Explicitly record a sync checkpoint in BD only via `record_cad_sync({ scope: "project" | "pinout", projectId, cadTool })` (`propose`). See [CAD Integration & 3-Way UID Sync Reference](references/cad-sync-and-erc.md).
-3. **Preview vs Import 3-Way Diffs:**
+3. **Preview and import CAD changes.**
+   - For Pinout, inspect `diff.comparisonMode` and `diff.baseRevisionId`. Surface `diff.warning` on `2-way_fallback` and defer reconciliation to a human.
    - Preview netlist comparison with zero writes via `preview_cad_diff({ scope: "project" | "pinout", projectId, cadTool, format, content })`.
    - Persist sync log, `sync_diff_set`, and human proposal via `import_cad_diff({ scope: "project" | "pinout", ... })` (reconciles via `AutoEDA_InstanceId` / `AutoEDA_ComponentId`).
    - Inspect diff queues read-only via `get_sync_status({ projectId, domain?, diffId?, instanceId? })`.

@@ -11,7 +11,7 @@ compatibility: AutoEDA MCP >= 4.0.0 (Streamable HTTP + OAuth 2.1). Requires a se
   exposing the Readiness section of `get_requirements_context`.
 metadata:
   author: AutoEDA
-  version: "1.7.3"
+  version: "1.8.0"
 ---
 
 # AutoEDA Engineering Workflow Coordinator
@@ -112,6 +112,8 @@ This skill coordinates; it does not duplicate `autoeda-requirements` readiness l
 - **Resume:** Identify project and permissions if unknown; read the pertinent live state; recover proposals, tasks, and decisions; reuse `FRESH` evaluations; evaluate before writing only when the decision depends on the result. If drafts to complete are already known, batch the elaboration and evaluate after the block — do not compute a snapshot that an already-determined modification will immediately invalidate.
 
 ---
+
+At a preliminary design review, use `get_pdr_readiness({ projectId })` when available and route gaps to the responsible module. Share `policyProfile`, `status`, `canAdvance` and blockers with the engineer. Preserve advisory findings in `agile`. An architecture `trade_study` is optional. Route comparisons to `autoeda-architecture` and leave the final choice to a human.
 
 ## 6. On-Demand Reference Library
 

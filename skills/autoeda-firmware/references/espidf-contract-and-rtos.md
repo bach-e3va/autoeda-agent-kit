@@ -15,14 +15,21 @@ AutoEDA synthesizes the hardware-to-firmware interface from verified Pinout, Pow
 - **Draft safety flag (`isDraft`):**
   - If an MCU pin matrix is not yet in an approved revision (`approved`), the exported header injects `#define AUTOEDA_HW_IS_DRAFT 1` and a compile-time `#warning` noting draft status so unapproved pinmaps never ship silently to production builds.
 
-## 2. Deterministic Firmware Rules (`FW-001..FW-016`)
+## 2. Deterministic Firmware Rules (`FW-001..FW-017`)
 
 | Rule Group | Scope Checked by AutoEDA | Common Fixes |
 |---|---|---|
-| `FW-001..FW-006` | Component taxonomy (`application`..`driver`), hardware bindings (`signalIds`, `instanceId`, `componentId`), interface contracts, and orphaned modules | Bind drivers via `hardwareBindings` to existing Pinout signals/instances rather than raw GPIO numbers |
-| `FW-007..FW-012` | RTOS task definitions (`executionKind`, priority bounds, period/WCET/stack margins), shared-resource mutexes, and ISR safety | Declare `periodMs`, `wcetMs`, `stackBytes`, shared primitives, and avoid blocking calls from `isr` contexts |
-| `FW-013..FW-016` | Hierarchical FSM completeness (`initialState`, unreachable/dead-end states, `error`/`recovery` paths), ESP-IDF component dependency integrity, and `fw_test_case` requirement traceability | Add recovery transitions and link `fw_test_case` entities via `verifies` relations |
+| `FW-001..FW-005` | Components, interfaces, bindings and driver coverage | Check instance and signal IDs against Pinout |
+| `FW-006..FW-009` | Task constraints, state machines, references and test evidence | Verify timing and state reachability. Leave test acceptance to a human |
+| `FW-010..FW-012` | External builds, requirement coverage and stale links | Inspect the recorded build and pending synchronization |
+| `FW-013` | Observed GPIO conflicts or unresolved dynamic pins | Compare observed uses with the hardware contract |
+| `FW-014..FW-016` | Target and bus rates, compiled components and build baseline | Compare the build evidence against the current contract |
+| `FW-017` | Partial ESP-IDF source inspection | Report omitted files and the scan source. This warning can coexist with `FW-013` |
 | `XMOD-012..XMOD-016` | Cross-module parity between Pinout revisions, Power operating modes, Firmware `sdkconfig`/GPIO bindings, and Verification status | Run `notify_revalidation` (`target: "firmware_integration"`) and inspect `get_sync_status` after Pinout or Power changes |
+
+### Source coverage
+
+Bridge uses `compile_commands` or `main_fallback` and accepts a positive adapter option `maxSourceFiles` (default 250). Inspect `scanSource`, `scannedFilesCount`, `totalCandidateFiles`, `excludedFilesCount` and `truncated`. If truncated, check missing or oversized files as well as the limit. A fallback covers only the candidate set under `main`. Never infer project-wide coverage from a clean GPIO report.
 
 ## 3. ESP-IDF Artifact Import & Build Evidence
 

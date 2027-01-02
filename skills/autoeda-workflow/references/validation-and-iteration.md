@@ -10,7 +10,7 @@
    - Components & BOM: `COMP-001..COMP-007`, `COMP-PKG-MISMATCH`, `COMP-RATINGS`, `COMP-PROVENANCE`, `BOM-001..BOM-005`, `BOM-LIBTYPE-UNKNOWN`, `BOM-MODE-COMPAT`
    - Power: `PWR-001..PWR-036` (`get_power_budget` / `compute_context({ module: "power" })`)
    - Pinout: `PIN-001..PIN-026` (`pin-rules-2.5.0` via `compute_pinout({ operation: "evaluate", ... })`)
-   - CAD & Firmware: `CAD-001..CAD-015`, `FW-001..FW-016`
+   - CAD & Firmware: `CAD-001..CAD-015`, `FW-001..FW-017`
    - Risks & Cross-Module: `RSK-001..RSK-004` (AIAG-VDA Action Priority `H/M/L`), `XMOD-001..XMOD-017`, `XMOD-PIN-BOM` (`validate_project`)
 2. **External Verification (Outside AutoEDA's Scope):** Zero engine errors in AutoEDA **does not** prove physical manufacturability, EMC/EMI immunity, thermal layout performance, PCB signal integrity, or firmware timing. Always distinguish:
    - *Model validation* (AutoEDA checks pass on complete `FRESH` inputs)

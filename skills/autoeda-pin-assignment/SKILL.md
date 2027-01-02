@@ -3,12 +3,12 @@ name: autoeda-pin-assignment
 description: >-
   Investigate IC pin capabilities from official manufacturer datasheets, define
   physical component instances and signals, generate and validate pin matrices
-  (PIN-001..PIN-026, pin-rules-2.5.0), and run 3-way KiCad/EasyEDA CAD sync via AutoEDA MCP.
+  (PIN-001..PIN-026, pin-rules-2.5.0), and review KiCad/EasyEDA CAD sync with or without a common base via AutoEDA MCP.
 license: MIT
 compatibility: AutoEDA MCP >= 4.0.0 (Streamable HTTP + OAuth 2.1).
 metadata:
   author: AutoEDA
-  version: "3.1.2"
+  version: "3.2.0"
 ---
 
 # AutoEDA Pin Assignment & Validation
@@ -35,6 +35,7 @@ Design, verify, and synchronize IC pin assignments (`PIN-001..PIN-026`, `pin-rul
    - Record an explicit sync checkpoint via `record_cad_sync({ scope: "pinout", projectId, instanceId, cadTool })` (`propose`).
    - Read sync state via `get_sync_status({ projectId, instanceId })`.
    - Preview netlist diffs without writes via `preview_cad_diff({ scope: "pinout", ... })`, or import with proposal & `CAD-PASSIVE-001..004` audit via `import_cad_diff({ scope: "pinout", ... })` (these two tools live in `toolset=cad` or `full`, not `toolset=pinout`).
+   - With `scope: "pinout"`, require an independent `diff.baseRevisionId` before describing a comparison as `3-way`. In `2-way_fallback` the base is null. Quote `diff.warning` and request human review of concurrent local edits.
 
 For sequential SAR channels verify settling and reserve conversion and switching time inside each sample slot. Check the actual ADC mode and any parallelism against primary evidence.
 

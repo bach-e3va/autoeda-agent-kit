@@ -71,6 +71,15 @@ Missing component evidence remains visible. ARC-014 covers protocol compatibilit
 - **Populate only when driven by quantitative `REQ-*` or shared critical paths:** `engineering.transport`, `resources`, `latency`, `states`, `analog`, and `physicalLink`. Do **not** fabricate placeholder estimates on simple blocks — omit unrequired budget sub-objects to save tokens and avoid false precision.
 - **`engineering.decisions[]`:** record only real architectural trade-offs (isolation scheme, bus topology, protection tier) with rejected alternative and evidence.
 
+## Optional architecture decisions
+
+When a comparison matters, propose an `architecture` entity with `kind: "trade_study"`, `schemaVersion: 1`, `code`, `title`, `problemStatement` and the relevant `linkedRequirementIds` and `linkedBlockIds`. Use `draft` or `evaluated` only. Keep existing decisions intact.
+
+- Use stable criterion IDs, explicit units, `direction` (`higher_better` or `lower_better`) and weights `weightPct` totaling 100. Record documented `mandatoryMin` and `mandatoryMax` separately from preferences.
+- Give each alternative an ID, name and summary. Key `scores` by criterion ID. Each score carries a value and basis (`measured`, `calculated`, `datasheet` or `estimated`). Cite the source in `note`. Missing evidence stays missing, never zero.
+- Report `DATA_REQUIRED` and `disqualified` separately. Use the engine ranking over viable alternatives. Flag `LOW_MARGIN` (less than five percentage points) and `ESTIMATED_WINNER`. A ranking never authorizes a selection.
+- Only a human may choose a viable alternative and enter `selectionRationale`. Omit `selectedAlternativeId`, `selectionRationale`, `decidedBy` and `decidedAt` from agent writes. The server records authorship and time.
+
 ## 6. Engineering Budgets
 
 - ARC-017 checks active assignments, latency and shared transport capacity. Declare common traffic without a scenario and use named scenarios only for mutually exclusive cases. Verify a transmitter and receiver for every declared direction. Check independent paths before budgeting simultaneous full-duplex traffic. A capacity number cannot establish a return path. A one-byte addressed I²C transfer needs at least 18 clocks including ACK slots. Use the physical frame and any additional wait times.

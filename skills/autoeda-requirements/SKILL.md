@@ -9,7 +9,7 @@ compatibility: AutoEDA MCP >= 4.0.0 (Streamable HTTP + OAuth 2.1). Requires a se
   exposing the Readiness section of `get_requirements_context`.
 metadata:
   author: AutoEDA
-  version: "4.2.3"
+  version: "4.3.0"
 ---
 
 # AutoEDA Requirements & Functional Specification (FSD)
@@ -62,6 +62,8 @@ After each material decision, prepare the corresponding change under the active 
 ## 4. Quality Gate, Preparation Loop & Semantic Review
 
 Deterministic checks are `REQ-Q001..REQ-Q020` (`req-rules-2.0.0`) via `check_fsd_readiness` (plus `XMOD-017` propagating architecture failures to assigned requirements). Judge gates by each finding's `gateImpact` (G1–G4) and derived per-requirement states (`approvalReadiness`, `designReadiness`, `baselineReadiness`), never by severity alone and never by "zero findings". Record ISO/IEC/IEEE 29148 semantic observations (`necessary`, `appropriate`, `unambiguous`, `complete`, `singular`, `feasible`, `verifiable`, `correct`, `conforming`) with `record_semantic_review` (`outcome: "observed" | "pending"` only for agents; this tool never closes anything, at any permission level). During semantic review, also check solution neutrality: contrast part numbers, MPNs, or proprietary brand names appearing in `title`, `description`, `acceptance`, or `verification.plan` against the project component catalog and owner `system_definition.constraints` (using `advisoryCommercialReferences` when present). Distinguish a candidate part (when selection remains open — express protocols, interfaces, and measurable performance instead) from an imposed compatibility constraint, and ignore historical mentions in `provenance`. A commercial-reference match alone never blocks approvals, deletes parts, changes links, or rewrites requirements without semantic review and owner decision. After correcting the content, an `edit`-permitted agent closes evidence-backed observations **only** with `resolve_requirement_issue` (`kind: "semantic_review"`, basis + evidence of at least 10 characters + mandatory `expectedVersion` + MCP `idempotencyKey`); it can close only other agents' admissible observations — never human reviews/dictámenes — and the backend marks it `technically_resolved` **on the content it was registered on**: a later material change makes the resolution stale and the observation pending again, while administrative changes do not. Distinct from a human dictamen, and never a substitute for mandatory independent human review under `critical`. Semantic currency follows the content fingerprint, not version increments alone. Render previews with `render_document({ kind: "fsd", projectId, profile, baselineId, format })` when a document is actually needed — not after every task.
+
+For a **preliminary design review**, use `get_pdr_readiness({ projectId })` if available. FSD readiness is just one input. Report missing snapshots, the linked `fsdBaselineId` and `g4` separately from the PDR status. Leave baseline approval and project closure to a human.
 
 ### SKL-01 — No silent fabrication
 

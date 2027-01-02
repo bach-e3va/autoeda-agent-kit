@@ -16,8 +16,5 @@
     "references/component-research-v2.4.md",
     "references/selection-and-aml.md"
   ],
-  "references": [
-    "references/component-research-v2.4.md",
-    "references/selection-and-aml.md"
-  ]
+  "references": ["references/component-research-v2.4.md", "references/selection-and-aml.md"]
 }
